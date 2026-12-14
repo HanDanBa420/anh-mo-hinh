@@ -1,0 +1,57 @@
+# Dự án edit video mô hình (G:\anh mo hinh)
+
+Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15–30 giây, từ ảnh/clip mô hình (Gundam, figure). Trả lời bằng tiếng Việt.
+
+## Thư mục
+- `anh lam edit` – ảnh để edit · `clip lam edit` – clip tự quay · `mau video` – video mẫu Douyin · `mau` – ảnh mẫu
+- `nhac` – nhạc người dùng chọn (mp3/wav/m4a, hoặc video có nhạc)
+- `ket qua/video` – video xuất ra (luôn kèm bản `_khong_nhac`) · `_tools` – công cụ · `_work` – kế hoạch (plan .json) và file trung gian
+- Python: `C:\Users\teo`\AppData\Local\Programs\Python\Python39\python.exe` (tên user có dấu ` → dùng Bash, để đường dẫn trong nháy đơn). FFmpeg lấy từ imageio_ffmpeg. Skill `ffmpeg-skill` (cài bằng `npx ffmpeg-skill`) chạy bằng `py -3.14 <skill>/scripts/<tên>.py` và dùng ffmpeg/ffprobe 9.1 trên PATH (`C:\Users\teo`\tools\ffmpeg\bin`).
+- Dựng video từ ảnh: `python _tools/beat_edit2.py <plan.json>`; plan mẫu yêu thích: `_work/plan_neko_v7.json`. Dựng từ clip: `_tools/clip_edit.py` (chưa chạy trên clip thật lần nào).
+- Người dùng tự chạy (ngoài app): `rua_raw.bat` (nhấp đúp = rửa mọi .dng trong `anh lam edit`, hoặc kéo thả .dng; hỏi làm nét/khử nhiễu/khử sương) và `dung_video.bat` (hỏi tiêu đề, độ dài, nhạc, kiểu chuyển cảnh 1 mạnh/2 khung vuông/3 chill → `_tools/tao_plan.py` lấy mọi ảnh dọc theo thứ tự tên rồi chạy beat_edit2). Python ngoài app không thấy gói cài trong app (vùng riêng `Packages\Claude_*`): người dùng đã tự cài rawpy, numpy, pillow bằng `pip install --user`; dung_video cần thêm `imageio-ffmpeg`.
+
+## Những điều người dùng đã dặn (mặc định, không cần hỏi lại)
+**Nhịp và chuyển cảnh – "công thức v7" (thích nhất)**
+- Nhịp dồn dập theo mẫu `SnapTik.Net_7655347721603255566.mp4` (thích hơn mẫu 7513).
+- Mọi điểm cắt đều có chuyển cảnh (`ti_le_chuyen` 1.0, `so_kieu` 0, `chuyen_canh` "manh"); cảnh cận zoom 1.7 vào mặt.
+- Thư viện chuyển cảnh `_tools/transitions.py` còn 44 kiểu. Nhóm mạnh đang dùng 13 kiểu; 14 kiểu bị TẮT (không xóa, danh sách `TAT` trong transitions.py): trượt lên/xuống, xoay 360, dập nảy, chớp trắng, rung, ba dải, VHS, khung vuông (`khung_vuong`), bong bóng kính (`bong_kinh`), ống ngắm (`ong_ngam`), phát sáng mơ màng (`mo_mong`), loang mực (`loang_muc`), chớp đen (`chop_den`) – 6 kiểu cuối tắt 2026-12-14 – chỉ bật lại khi người dùng bảo. Ngoài ra chia 6 nhóm theo kiểu chuyển động (`NHOM` trong transitions.py: nhom_truot, nhom_zoom_xoay, nhom_khung, nhom_mem, nhom_ky_thuat_so, nhom_phim_co) – người dùng có thể nói "chỉ dùng nhóm 1 và 3". Nhóm nhẹ (20 kiểu) không dùng mặc định, chỉ dùng khi người dùng kêu (`chuyen_canh` "nhe"/"chill"/"dien_anh"...). Các kiểu người dùng chê (lật 3D, khối lập phương, vệt lóe, viền đen khép, vạch tốc độ, chém chéo, tia sáng, kéo giãn, gợn sóng, mở cửa, quét sáng/HUD/nhiễu TV, nhấp nháy, giật khung, âm bản, và mọi kiểu lấy từ D:\WORKSHOP) đã bị XÓA – không bao giờ thêm lại. Người dùng ghét chuyển cảnh màu mè. Kiểu mới phải làm demo đánh số cho người dùng chọn trước.
+
+**Chuyển động trong cảnh**
+- KHÔNG lắc, đung đưa, nghiêng, trôi (`hieu_ung` = []). Chỉ giữ zoom chậm sẵn có. Không rung khi zoom.
+- Zoom vào đúng giữa mặt (tự dò mặt `_tools/face.py`; mặt nào dò sai thì chấm tay `"khoa": true`).
+
+**Tiêu đề và viền**
+- Luôn có title card hiện đầy đủ ngay khung hình đầu (làm ảnh bìa). Nếu chưa có tên thì hỏi hoặc đề xuất tên.
+- Kiểu chữ: chữ Nhật to ở giữa + chữ Anh nhỏ bên dưới (vd 戦術メイド / TACTICAL MAID, kiểu `nhat_anh`), tối giản: không viền đen quanh chữ, chỉ bóng mờ nhẹ.
+- Viền mảnh (`vien` "mong") chỉ hiện cùng tiêu đề ở đầu video, tắt cùng lúc với chữ.
+- Mở đầu: ảnh nhân vật đầu tiên hiện dần (fade in 0.8 giây từ độ sáng 20%, `fade_vao`/`fade_tu`) trong khi chữ tiêu đề hiện đủ ngay khung đầu; giữ cảnh nhân vật đầu ít nhất 1.6 giây rồi mới cắt nhanh (`giu_dau`). Cảnh thứ 2 giữ ít nhất 1 giây (`giu_canh_2`). Kết: cảnh cuối giữ ~1.8 giây (`giu_cuoi`) rồi tối dần 1 giây (`fade_ra`).
+
+**Lớp phủ**
+- Bật mặc định 4 vệt sáng (`_tools/lop_phu`: vet_sang_phim, vet_sang_nhieu_mau, vet_sang_am_1, vet_sang_am_6), 4 lần × 1.4 giây, quét qua điểm cắt sau phần tiêu đề. Các lớp phủ khác (mưa, cháy phim, lóa, bụi, VHS, glitch, GIF, sticker) đã bị loại.
+
+**Âm thanh**
+- Không hiệu ứng âm thanh (sfx tắt).
+- Nhạc fade in 0.6 giây, fade out 1.2 giây; cắt hình đúng/nhỉnh trước beat, nhạc không được đi trước hình (`lech_nhac` 0.03).
+- Không tải nhạc TikTok từ trang ngoài; dùng nhạc của video mẫu để canh nhịp và xuất thêm bản `_khong_nhac` để người dùng gắn nhạc trong app.
+
+**Chọn nhạc**
+- Nhạc để trong thư mục `nhac`. Trong plan ghi `"nhac": "<tên bài hoặc một phần tên>"` (hoặc `"ngau_nhien"`) → cắt cảnh theo beat bài đó, tự chọn đoạn sôi động nhất (`"nhac_tu"` để chọn giây bắt đầu), `"do_dai"` để đặt độ dài. Cắt theo LƯỚI NHỊP ĐỀU (`beat.grid`, khớp tempo + pha với onset, không dùng beat dò từng cái vì hay lệch) và độ dày theo độ to từng ô nhịp: nhạc to → cắt mỗi phách (dồn dập), vừa → 2 lần/ô, nhạc lắng xuống → giữ cảnh nửa ô (~0.9 giây) rồi cắt nhanh lại cho hình "thở" (không 2 ô thở liền; dồn dập quá 4 ô thì thưa 1 chút). Độ dày `"mat_do"`: "day" | "vua" (mặc định) | "thua". Có `"nhac"` thì nó được ưu tiên hơn `"video_mau"`.
+- Bỏ bớt beat: `"canh_toi_thieu": <giây>` → chỉ giữ điểm cắt (vẫn đúng beat) sao cho mỗi cảnh dài ít nhất chừng đó; `"toc_do_chuyen": <hệ số>` làm chuyển cảnh chậm hơn (vd 1.6). Khi ít cảnh, mỗi cảnh dùng 1 ảnh khác nhau.
+- Người dùng nói tên bài nào thì dùng bài đó; không nói thì vẫn theo nhịp mẫu 7655 như công thức v7.
+
+**Xử lý ảnh**
+- Giữ ảnh gốc: không chỉnh màu, không làm tối, không làm nét AI, KHÔNG đổi nền – trừ khi người dùng yêu cầu.
+- Khi làm theo mẫu chỉ lấy nhịp, nhạc, chuyển cảnh; không bắt chước đến mức làm xấu ảnh.
+
+**Chọn ảnh**
+- Tự chọn và sắp xếp ảnh: bỏ ảnh ngang và ảnh lệch tông, xen kẽ nhân vật, mở đầu bằng ảnh toàn thân sạch. Không để cùng một ảnh nằm liền nhau.
+- Nếu tên file được đánh số `01_`, `02_`… thì dựng đúng theo thứ tự số.
+
+**Xóa vật thể / làm sạch nền (chỉ khi người dùng yêu cầu)**
+- `_tools/xoa_vat.py <ảnh> --vung x0,y0,x1,y1` (tọa độ 0..1, nhiều vùng được) hoặc `--mask <png trắng=xóa>`; mặc định tự bảo vệ mô hình (rembg). Mẫu LaMa ONNX ở `_tools/models/lama_fp32.onnx`. Kết quả `ket qua/xoa vat`.
+- Tốt cho vật nhỏ/vừa (logo, đèn, dây, hộp). Vùng quá lớn (vd cả bàn phím chiếm 40% ảnh) bị nhòe kiểu tranh vẽ → khi đó dùng `doi_nen.py` (nền studio) hoặc làm mờ nền.
+
+## Cách làm việc
+- Tải/cài gì mới phải hỏi người dùng trước.
+- Sau khi dựng, bộ dựng tự chạy `_tools/kiem_tra.py` (ffmpeg-skill): kiểm tra chuẩn TikTok, chuẩn hóa độ to về -14 LUFS nếu lệch > 1 LU hoặc đỉnh > -1 dBTP, xuất bản `_khong_nhac` và bản `_nhe` (khi > 30 MB). Tắt bằng `"kiem_tra": false`.
+- Sau khi dựng: xem lại vị trí mặt máy dò trên từng ảnh (chấm tay `khoa` nếu sai), trích khung hình kiểm tra, gửi bản nhẹ, báo ngắn gọn.

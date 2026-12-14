@@ -1,0 +1,86 @@
+{
+ "thu_muc": "G:\\anh mo hinh\\anh lam edit",
+ "ra": "G:\\anh mo hinh\\ket qua\\video\\CELESTIAL_BEING_10s_khung_vuong.mp4",
+ "tieu_de": "CELESTIAL BEING",
+ "phu_de": "",
+ "zoom_can": 1.7,
+ "chuyen_canh": [
+  "khung_vuong"
+ ],
+ "so_kieu": 0,
+ "hieu_ung": [],
+ "seed": 1,
+ "anh": [
+  {
+   "file": "SnapTik.Net_7615427444266257682_5.jpeg",
+   "cx": 0.38,
+   "cy": 0.2,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7635949245408840980_2.jpeg",
+   "cx": 0.48,
+   "cy": 0.42,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7615427444266257682_1.jpeg",
+   "cx": 0.23,
+   "cy": 0.5,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7635949245408840980_1.jpeg",
+   "cx": 0.47,
+   "cy": 0.41,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7615427444266257682_6.jpeg",
+   "cx": 0.33,
+   "cy": 0.3,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7635949245408840980_4.jpeg",
+   "cx": 0.25,
+   "cy": 0.52,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7615427444266257682_3.jpeg",
+   "cx": 0.36,
+   "cy": 0.46,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7635949245408840980_5.jpeg",
+   "cx": 0.52,
+   "cy": 0.66,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7615427444266257682_4.jpeg",
+   "cx": 0.35,
+   "cy": 0.45,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7615427444266257682_2.jpeg",
+   "cx": 0.61,
+   "cy": 0.41,
+   "khoa": true
+  }
+ ],
+ "ti_le_chuyen": 1.0,
+ "tu_do_mat": true,
+ "kieu_tieu_de": "nhat_anh",
+ "tieu_de_nhat": "ソレスタルビーイング",
+ "vien": "mong",
+ "lop_phu": true,
+ "so_lop_phu": 2,
+ "do_dai": 10,
+ "video_mau": "G:\\anh mo hinh\\mau video\\SnapTik.Net_7655347721603255566.mp4",
+ "canh_toi_thieu": 1.1,
+ "toc_do_chuyen": 1.6
+}

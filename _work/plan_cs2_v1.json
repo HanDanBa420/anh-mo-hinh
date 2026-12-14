@@ -1,0 +1,72 @@
+{
+ "thu_muc": "G:/anh mo hinh/clip lam edit",
+ "ra": "G:/anh mo hinh/ket qua/video/CS2_highlight_v1.mp4",
+ "doan": [
+  {
+   "file": "1208(3)-1.mp4",
+   "kills": [
+    5.9,
+    37.6
+   ]
+  },
+  {
+   "file": "1208(4)-1.mp4",
+   "kills": [
+    1.1,
+    2.4,
+    7.6,
+    16.2
+   ]
+  },
+  {
+   "file": "1208-1.mp4",
+   "kills": [
+    18.8,
+    55.13,
+    113.23
+   ]
+  },
+  {
+   "file": "1208(6)-1.mp4",
+   "kills": [
+    0.8,
+    7.87,
+    13.43,
+    16.33,
+    24.6,
+    32.2,
+    38.3
+   ]
+  }
+ ],
+ "truoc": 1.0,
+ "sau": 0.45,
+ "truoc_dau": 2.0,
+ "gop": 1.6,
+ "chuyen_canh": [
+  "truot_trai",
+  "truot_phai",
+  "truot_len",
+  "truot_xuong",
+  "lia_nhanh_trai",
+  "lia_nhanh_phai",
+  "zoom_vao",
+  "zoom_xoay",
+  "dap_nay",
+  "dap_kep",
+  "ba_dai",
+  "xoay_trai",
+  "xoay_phai"
+ ],
+ "seed": 1,
+ "tieu_de": "RAMPAGE",
+ "tieu_de_nhat": "猛攻",
+ "kieu_tieu_de": "nhat_anh",
+ "tieu_de_giay": 1.6,
+ "vien": "mong",
+ "lop_phu": true,
+ "so_lop_phu": 4,
+ "lop_phu_giay": 1.4,
+ "am_thanh_game": true,
+ "fade_out": 1.2
+}

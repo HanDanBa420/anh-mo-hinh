@@ -1,0 +1,76 @@
+{
+ "thu_muc": "G:\\anh mo hinh\\anh lam edit",
+ "video_mau": "G:\\anh mo hinh\\mau video\\SnapTik.Net_7705344225374835442.mp4",
+ "nhac": "G:\\anh mo hinh\\mau video\\SnapTik.Net_7705344225374835442.mp4",
+ "nhac_tu": "tu_dong",
+ "do_dai": 20,
+ "nhip_canh": 0.85,
+ "ra": "G:\\anh mo hinh\\ket qua\\video\\DYNAMES_20s_v6.mp4",
+ "tieu_de": "",
+ "phu_de": "",
+ "zoom_can": 1.7,
+ "chuyen_canh": "phonk",
+ "so_kieu": 5,
+ "hieu_ung": [
+  "troi_cham"
+ ],
+ "lam_net": "that",
+ "seed": 2,
+ "anh": [
+  {
+   "file": "oYfnANf8britWMAXhffwafWMAQJPheATrr1MAA~tplv-dy-vqe2-v2_1440_1080_q82.jpeg",
+   "cx": 0.53,
+   "cy": 0.24
+  },
+  {
+   "file": "o01rorAAQfMA1h9Wf4nTbtffXArMaPAAhefW8N~tplv-dy-vqe2-v2_1080_1440_q82.jpeg",
+   "cx": 0.47,
+   "cy": 0.22
+  },
+  {
+   "file": "oMabNMfrAXAAWAft4fhWQfN1hnT8QAerjAMfPr~tplv-dy-vqe2-v2_1440_1177_q82.jpeg",
+   "cx": 0.36,
+   "cy": 0.19
+  },
+  {
+   "file": "oszffXAAhQXrf3AMfftPrMfn1APThNA8AArWba~tplv-dy-vqe2-v2_1080_1440_q82.jpeg",
+   "cx": 0.47,
+   "cy": 0.37
+  },
+  {
+   "file": "o4viaAAMBjiAAoDKAnPEInAZxwzONa3q2wspo~tplv-dy-aweme-images-v2_1440_1419_q75.jpeg",
+   "cx": 0.43,
+   "cy": 0.32
+  },
+  {
+   "file": "oEElKvAPMorIDwawpxjinia2zYBaCsAZAA3AN~tplv-dy-aweme-images-v2_1080_1591_q75.jpeg",
+   "cx": 0.47,
+   "cy": 0.18
+  },
+  {
+   "file": "oo2MNnawAKzqDiivp3dAswjBmxZaPqEJAIAAo~tplv-dy-aweme-images-v2_1440_1278_q75.jpeg",
+   "cx": 0.54,
+   "cy": 0.47
+  },
+  {
+   "file": "o8aAArsDojBUi2YEA3KwZxwoPnNIAviMQpzaA~tplv-dy-aweme-images-v2_1440_1168_q75.jpeg",
+   "cx": 0.42,
+   "cy": 0.15
+  },
+  {
+   "file": "oMEjKvAPMoqIDwawpxjinin2zlBatsAZAA3AN~tplv-dy-aweme-images-v2_1080_1440_q75.jpeg",
+   "cx": 0.62,
+   "cy": 0.24
+  },
+  {
+   "file": "okBkEAn2xwKj0AAoAAwNzDApioavnaMZ3isIP~tplv-dy-aweme-images-v2_1440_828_q75.jpeg",
+   "cx": 0.48,
+   "cy": 0.25
+  }
+ ],
+ "fade_nhac": [
+  0.6,
+  1.2
+ ],
+ "lech_nhac": 0.03
+}

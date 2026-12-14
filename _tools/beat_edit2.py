@@ -1,0 +1,522 @@
+"""Beat edit v2: dung video tu anh, cat dung diem cat cua video mau, co chuyen canh
+xoay (rotate) / truot (slide) / zoom / flash, zoom nhe trong moi canh, dung am thanh video mau.
+Ve tung khung hinh bang Python roi day vao FFmpeg.
+Cach dung: python beat_edit2.py <plan.json>"""
+import os, sys, json, re, math, subprocess
+import numpy as np
+import cv2
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+import imageio_ffmpeg
+
+ff = imageio_ffmpeg.get_ffmpeg_exe()
+W, H, FPS = 1080, 1920, 30
+FONT = r"C:\Windows\Fonts\impact.ttf"
+TR = 0.22   # do dai chuyen canh (giay), nam giua diem cat
+
+
+# ---------- tien ich ----------
+
+# ================= LOP PHU (vet sang tu WORKSHOP) =================
+LOP_PHU_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lop_phu")
+LOP_PHU = ["vet_sang_phim", "vet_sang_nhieu_mau", "vet_sang_am_1", "vet_sang_am_6"]
+
+
+def load_leak(name, start, dur, fps=30):
+    """Doc mot doan video vet sang, cat cho day khung 9:16, luu nua do phan giai (vet sang von mo)."""
+    cap = cv2.VideoCapture(os.path.join(LOP_PHU_DIR, name + ".mp4"))
+    src_fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    n_src = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    start = min(start, max(0.0, n_src / src_fps - dur - 0.1))
+    cap.set(cv2.CAP_PROP_POS_MSEC, start * 1000)
+    out, n = [], int(round(dur * fps))
+    while len(out) < n:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        fr = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
+        h, w = fr.shape[:2]
+        sc = max(540 / w, 960 / h)
+        fr = cv2.resize(fr, (int(w * sc + 0.5), int(h * sc + 0.5)), interpolation=cv2.INTER_AREA)
+        y0, x0 = (fr.shape[0] - 960) // 2, (fr.shape[1] - 540) // 2
+        out.append(fr[y0:y0 + 960, x0:x0 + 540])
+    cap.release()
+    return out
+
+
+def screen(frame, leak, k):
+    L = cv2.resize(leak, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255 * k
+    a = frame.astype(np.float32) / 255
+    return ((1 - (1 - a) * (1 - L)) * 255).astype(np.uint8)
+
+
+def ease(p):  # easeInOutCubic
+    return 4 * p ** 3 if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
+
+
+def crop_916(im, cx, cy, zoom, margin=1.08):
+    """Cat 9:16 quanh (cx,cy), tra ve anh lon hon khung margin lan (de zoom nhe khong bi ho vien)."""
+    iw, ih = im.size
+    ch = min(ih, iw * 16 / 9) / zoom
+    cw = ch * 9 / 16
+    x0 = min(max(cx * iw - cw / 2, 0), iw - cw)
+    y0 = min(max(cy * ih - ch / 2, 0), ih - ch)
+    out = im.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((int(W * margin), int(H * margin)), Image.LANCZOS)
+    return np.asarray(out)
+
+
+def crop_face(im, fx, fy, zoom, margin=1.08, pos=0.42):
+    """Cat 9:16 sao cho MAT nam o giua ngang va o ~42% chieu cao khung (bo cuc chan dung).
+    Tra ve (anh lon, u, v) voi (u, v) = vi tri mat trong anh lon (0..1) de zoom huong vao mat."""
+    iw, ih = im.size
+    ch = min(ih, iw * 16 / 9) / zoom
+    cw = ch * 9 / 16
+    x0 = min(max(fx * iw - cw / 2, 0), iw - cw)
+    y0 = min(max(fy * ih - pos * ch, 0), ih - ch)
+    out = im.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((int(W * margin), int(H * margin)), Image.LANCZOS)
+    return np.asarray(out), (fx * iw - x0) / cw, (fy * ih - y0) / ch
+
+
+def kenburns_at(big, q, u, v, direction=1):
+    """Zoom cham ma diem (u, v) (mat) dung yen tren man hinh -> khong troi lech khoi mat."""
+    bh, bw = big.shape[:2]
+    s = 1 + (bw / W - 1) * (q if direction > 0 else 1 - q)
+    cw, ch = bw / s, bh / s
+    x0 = min(max(u * bw - u * cw, 0), bw - cw)
+    y0 = min(max(v * bh - v * ch, 0), bh - ch)
+    return crop_subpx(big, x0, y0, cw, ch)
+
+
+def crop_subpx(big, x0, y0, cw, ch):
+    """Cat vung (x0, y0, cw, ch) toa do so thuc -> W x H, muot den duoi 1 pixel (cat nguyen pixel lam zoom cham bi rung giat)."""
+    bh, bw = big.shape[:2]
+    ix0, iy0 = int(np.floor(x0)), int(np.floor(y0))
+    fx, fy = x0 - ix0, y0 - iy0
+    ix1, iy1 = min(bw, int(np.ceil(x0 + cw)) + 1), min(bh, int(np.ceil(y0 + ch)) + 1)
+    crop = big[iy0:iy1, ix0:ix1]
+    sx, sy = W / cw, H / ch
+    ow, oh = max(W, int(round(crop.shape[1] * sx))), max(H, int(round(crop.shape[0] * sy)))
+    r = cv2.resize(crop, (ow, oh), interpolation=cv2.INTER_AREA)
+    rx, ry = ow / crop.shape[1], oh / crop.shape[0]
+    M = np.float32([[1, 0, -fx * rx], [0, 1, -fy * ry]])
+    return cv2.warpAffine(r, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def kenburns(big, q, direction):
+    """q 0..1 trong canh; zoom nhe vao hoac ra trong pham vi margin."""
+    bh, bw = big.shape[:2]
+    s = 1 + (bw / W - 1) * (q if direction > 0 else 1 - q)  # muc cat
+    cw, ch = int(bw / s), int(bh / s)
+    x0, y0 = (bw - cw) // 2, (bh - ch) // 2
+    return cv2.resize(big[y0:y0 + ch, x0:x0 + cw], (W, H), interpolation=cv2.INTER_AREA)
+
+
+def affine(img, angle, scale, dx=0.0, dy=0.0):
+    M = cv2.getRotationMatrix2D((W / 2, H / 2), angle, scale)
+    M[0, 2] += dx
+    M[1, 2] += dy
+    return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+def motion_blur_h(img, k):
+    k = int(k)
+    if k < 3:
+        return img
+    return cv2.blur(img, (k, 1))
+
+
+def motion_blur_v(img, k):
+    k = int(k)
+    if k < 3:
+        return img
+    return cv2.blur(img, (1, k))
+
+
+# ---------- chuyen canh: p 0..1, A = canh cu, B = canh moi ----------
+def tr_slide(A, B, p, dirx, diry):
+    e = ease(p)
+    speed = math.sin(math.pi * p)  # nhanh nhat o giua
+    if dirx:
+        off = int(round(e * W)) * dirx
+        canvas = np.empty_like(A)
+        # A troi ra, B troi vao (lien nhau)
+        sa = affine(A, 0, 1, -off, 0)
+        sb = affine(B, 0, 1, dirx * W - off, 0)
+        mask = np.zeros((H, W), bool)
+        if dirx > 0:
+            mask[:, max(0, W - abs(off)):] = True
+        else:
+            mask[:, :min(W, abs(off))] = True
+        canvas[:] = sa
+        canvas[mask] = sb[mask]
+        return motion_blur_h(canvas, 1 + speed * 90)
+    off = int(round(e * H)) * diry
+    sa = affine(A, 0, 1, 0, -off)
+    sb = affine(B, 0, 1, 0, diry * H - off)
+    canvas = sa.copy()
+    mask = np.zeros((H, W), bool)
+    if diry > 0:
+        mask[max(0, H - abs(off)):, :] = True
+    else:
+        mask[:min(H, abs(off)), :] = True
+    canvas[mask] = sb[mask]
+    return motion_blur_v(canvas, 1 + speed * 120)
+
+
+def tr_rotate(A, B, p, sign, amax=70):
+    """Xoay: A quay di + phong to, B quay toi tu goc nguoc lai. Mo xoay bang trung binh nhieu goc."""
+    src, q = (A, p * 2) if p < 0.5 else (B, (p - 0.5) * 2)
+    if p < 0.5:
+        ang = sign * amax * (q ** 2)
+        sc = 1 + 0.35 * q ** 2
+    else:
+        ang = -sign * amax * ((1 - q) ** 2)
+        sc = 1 + 0.35 * (1 - q) ** 2
+    spread = sign * 14 * math.sin(math.pi * p)  # do mo theo toc do
+    acc = np.zeros((H, W, 3), np.float32)
+    n = 11
+    for i in range(n):
+        acc += affine(src, ang + spread * (i / (n - 1) - 0.5), sc)
+    return (acc / n).astype(np.uint8)
+
+
+def tr_zoom(A, B, p):
+    """Zoom xuyen: A phong to nhanh, B tu to ve vua + mo huong tam."""
+    if p < 0.5:
+        q = p * 2
+        src, sc = A, 1 + 0.6 * q ** 2
+    else:
+        q = (p - 0.5) * 2
+        src, sc = B, 1 + 0.6 * (1 - q) ** 2
+    acc = np.zeros((H, W, 3), np.float32)
+    n = 8
+    spread = 0.12 * math.sin(math.pi * p)
+    for i in range(n):
+        acc += affine(src, 0, sc * (1 + spread * i / n))
+    return (acc / n).astype(np.uint8)
+
+
+def tr_flash(A, B, p):
+    base = A if p < 0.5 else B
+    w = 1 - abs(p - 0.5) * 2
+    return np.clip(base.astype(np.float32) + 255 * 0.85 * w, 0, 255).astype(np.uint8)
+
+
+TRANSITIONS = [
+    lambda A, B, p: tr_slide(A, B, p, 1, 0),      # truot trai
+    lambda A, B, p: tr_rotate(A, B, p, 1),        # xoay cung chieu
+    lambda A, B, p: tr_slide(A, B, p, 0, 1),      # truot len
+    lambda A, B, p: tr_zoom(A, B, p),             # zoom xuyen
+    lambda A, B, p: tr_rotate(A, B, p, -1),       # xoay nguoc chieu
+    lambda A, B, p: tr_slide(A, B, p, -1, 0),     # truot phai
+    lambda A, B, p: tr_flash(A, B, p),            # chop trang
+    lambda A, B, p: tr_slide(A, B, p, 0, -1),     # truot xuong
+    lambda A, B, p: tr_rotate(A, B, p, 1, 120),   # xoay manh
+]
+
+
+def title_overlay(big, small):
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    size = 400
+    while size > 60 and d.textlength(big, font=ImageFont.truetype(FONT, size)) > W * 0.9:
+        size -= 10
+    f1, f2 = ImageFont.truetype(FONT, size), ImageFont.truetype(FONT, 44)
+    small = " ".join(small)
+    bw, sw = d.textlength(big, font=f1), d.textlength(small, font=f2)
+    y = int(H * 0.52)
+    d.text(((W - bw) / 2 + 6, y + 6), big, font=f1, fill=(0, 0, 0, 150))
+    st = max(3, size // 40)              # vien toi: doc ro tren ca nen trang
+    d.text(((W - bw) / 2, y), big, font=f1, fill=(255, 255, 255, 255), stroke_width=st, stroke_fill=(20, 22, 30, 230))
+    d.text(((W - sw) / 2, y + int(size * 1.08)), small, font=f2, fill=(240, 240, 240, 255), stroke_width=2,
+           stroke_fill=(20, 22, 30, 220))
+    a = np.asarray(ov).astype(np.float32)
+    return a[..., :3], a[..., 3:] / 255
+
+
+def sample_cuts(video):
+    r = subprocess.run([ff, "-hide_banner", "-i", video, "-vf", "select='gt(scene,0.25)',showinfo", "-an", "-f", "null", "-"],
+                       capture_output=True, text=True, errors="ignore").stderr
+    cuts = [float(x) for x in re.findall(r"pts_time:([\d.]+)", r)]
+    dur = re.search(r"Duration: (\d+):(\d+):([\d.]+)", r)
+    total = int(dur.group(1)) * 3600 + int(dur.group(2)) * 60 + float(dur.group(3))
+    return cuts, total
+
+
+def audio_filter(plan, total):
+    """Fade in/out nhac + tre nhac nhe (lech_nhac, giay) de cu cat roi dung/nhinh truoc beat - nghe 'chuan' hon."""
+    fi, fo = plan.get("fade_nhac", [0.6, 1.2])
+    lag = int(round(plan.get("lech_nhac", 0.03) * 1000))
+    f = []
+    if lag > 0:
+        f.append(f"adelay={lag}|{lag}")
+    f.append(f"afade=t=in:st=0:d={fi}")
+    f.append(f"afade=t=out:st={max(total - fo, 0):.2f}:d={fo}")
+    return ",".join(f)
+
+
+def main(plan_path):
+    plan = json.load(open(plan_path, encoding="utf-8-sig"))
+    src = plan["thu_muc"]
+    pics = plan["anh"]
+    net = plan.get("lam_net")          # "that" | "anime" | "tron" | true | null
+    if net is True:
+        net = "that"
+
+    def src_path(fn):
+        p = os.path.join(src, fn)
+        if net:
+            import lam_net as LN
+            p = LN.ensure(p, net, 2)
+        nen = plan.get("doi_nen")      # studio | neon | khoi | mo | toi | mau:#xxxxxx | file trong thu muc "nen"
+        if nen:
+            import hashlib, doi_nen as DN
+            mau_nen = plan.get("mau_nen", "tu_dong")
+            key = hashlib.md5(f"{p}|{os.path.getmtime(p)}|{nen}|{mau_nen}".encode("utf-8")).hexdigest()[:12]
+            cdir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "nen_cache")
+            os.makedirs(cdir, exist_ok=True)
+            q = os.path.join(cdir, os.path.splitext(os.path.basename(p))[0][:40] + f"_{key}.jpg")
+            if not os.path.exists(q):
+                DN.replace(ImageOps.exif_transpose(Image.open(p)).convert("RGB"), nen, mau_nen).save(q, quality=95)
+            p = q
+        return p
+    if plan.get("doi_nen"):
+        print(f"Doi nen: {plan['doi_nen']} (lan dau hoi lau)", flush=True)
+    if net:
+        print(f"Lam net AI ({net}) {len(pics)} anh (lan dau hoi lau, sau do dung lai)...", flush=True)
+    imgs = {p["file"]: ImageOps.exif_transpose(Image.open(src_path(p["file"]))).convert("RGB") for p in pics}
+    # nhip: tu bai nhac ("nhac", cat theo beat) hoac tu video mau; "do_dai" cat ngan lai
+    import clip_edit as CE
+    cuts, total, audio_src, a_start = CE.timeline(plan)
+    cuts = list(cuts)
+    # bo bot beat (skip beat): giu diem cat sao cho moi canh dai it nhat 'canh_toi_thieu' giay (cac diem giu lai van dung beat)
+    _mn = float(plan.get("canh_toi_thieu", 0) or 0)
+    if _mn > 0 and cuts:
+        _k, _last = [], 0.0
+        for _c in cuts:
+            if _c - _last >= _mn:
+                _k.append(_c); _last = _c
+        cuts = _k
+    # mo dau: giu canh nhan vat dau lau hon (bo cac diem cat truoc giay 'giu_dau'; diem cat dau tien van dung beat)
+    giu = float(plan.get("giu_dau", 1.6))
+    if giu > 0 and cuts:
+        cuts = [c for c in cuts if c >= giu] or cuts
+    giu2 = float(plan.get("giu_canh_2", 1.0))   # canh thu 2 (sau mo dau) cung giu lau hon
+    if giu2 > 0 and len(cuts) > 1:
+        cuts = cuts[:1] + [c for c in cuts[1:] if c >= cuts[0] + giu2]
+    giu_c = float(plan.get("giu_cuoi", 1.8))   # canh ket giu lau roi toi dan
+    if giu_c > 0 and len(cuts) > 2:
+        cuts = [c for c in cuts if c <= total - giu_c] or cuts
+        if cuts and total - cuts[-1] > giu_c + 0.6:   # canh ket qua dai (nhac co khoang trong) -> them 1 diem cat dung beat
+            bb = [b for b in getattr(CE.timeline, 'beats', []) if cuts[-1] + 0.4 < b <= total - giu_c + 0.15]
+            if bb:
+                cuts.append(float(min(bb, key=lambda b: abs(b - (total - giu_c)))))
+    bounds = [0.0] + cuts + [total]
+    n_shots = len(bounds) - 1
+    lens = [bounds[i + 1] - bounds[i] for i in range(n_shots)]
+
+    # --- gan anh + khung cat cho tung canh ---
+    zc = plan.get("zoom_can", 1.7)
+    seq = []
+    for p in pics[2:] + pics[:2]:                      # vong 1: rong -> can mat
+        seq += [(p, "rong"), (p, "can")]
+    for p in reversed(pics):                           # vong 2: trung binh
+        seq += [(p, "vua")]
+    if n_shots <= len(pics) + 1:                       # it canh (bo bot beat): moi canh 1 anh khac nhau, xen vua/can/rong
+        seq = [(q, ("vua", "can", "rong")[j % 3]) for j, q in enumerate(pics[2:] + pics[:2])]
+    long_idx = [i for i, L in enumerate(lens) if L > 1.2 and i > 1]
+    if len(long_idx) > max(1, n_shots // 4):            # canh nao cung dai (bo bot beat): khong dung luat canh dai, chi ket la anh dau
+        long_idx = []
+    shots, k = [], 0
+    for i in range(n_shots):
+        if i < 2:
+            shots.append((pics[i], "rong"))
+        elif i == n_shots - 1 or (i in long_idx and i >= n_shots - 3):
+            shots.append((pics[0], "rong"))            # ket: canh rong
+        elif i in long_idx:
+            shots.append((pics[len(pics) // 2], "vua"))  # canh giu lau giua video
+        else:
+            shots.append(seq[k % len(seq)]); k += 1
+    # khong de cung 1 anh nam lien nhau (nhin nhu dung hinh, kho hieu): doi cho voi canh xa hon
+    fn = lambda s: s[0]["file"]
+    for i in range(1, n_shots - 1):
+        if fn(shots[i]) != fn(shots[i - 1]):
+            continue
+        for j in list(range(i + 1, n_shots - 1)) + list(range(2, i)):
+            ok_i = fn(shots[j]) not in (fn(shots[i - 1]), fn(shots[i + 1]))
+            ok_j = fn(shots[i]) not in (fn(shots[j - 1]), fn(shots[j + 1]) if j + 1 < n_shots else None)
+            if ok_i and ok_j:
+                shots[i], shots[j] = shots[j], shots[i]
+                break
+    # tam mat: tu do (face.py) tru khi anh co "khoa": true (toa do chinh tay)
+    if plan.get("tu_do_mat", True):
+        import face as FD
+        for p in pics:
+            if p.get("khoa"):
+                continue
+            r = FD.find(os.path.join(src, p["file"]))
+            if r and r[1] < 0.65:
+                p["cx"], p["cy"] = round(r[0], 3), round(r[1], 3)
+    bigs, anchors = [], []
+    for i, (p, kind) in enumerate(shots):
+        im = imgs[p["file"]]
+        if kind == "rong":
+            big, u, v = crop_face(im, p["cx"], 0.5, 1.0, pos=0.5)
+            v = (p["cy"] * im.size[1] - (0.5 * im.size[1] - 0.5 * min(im.size[1], im.size[0] * 16 / 9))) /                 min(im.size[1], im.size[0] * 16 / 9)
+        elif kind == "can":
+            big, u, v = crop_face(im, p["cx"], p["cy"], zc, pos=0.42)
+        else:
+            big, u, v = crop_face(im, p["cx"], p["cy"], 1.35, pos=0.33)
+        bigs.append(big)
+        anchors.append((min(max(u, 0), 1), min(max(v, 0), 1)))
+
+    show_title = bool(plan.get("tieu_de"))
+    if show_title:
+        # kieu title card: nhat_anh (mac dinh) | anh_nhat | nhat_gothic | nhat_doc | nhat_khung | anh
+        import title_card as TC
+        t_rgb, t_a = TC.render(plan.get("kieu_tieu_de", "nhat_anh"), plan["tieu_de"], plan.get("tieu_de_nhat", ""),
+                               plan.get("phu_de", ""))
+    out = plan["ra"]
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+           "-ss", f"{a_start:.3f}", "-i", audio_src, "-map", "0:v", "-map", "1:a",
+           "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-af", audio_filter(plan, total),
+           "-t", f"{total:.3f}", "-movflags", "+faststart", out]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    nframes = int(round(total * FPS))
+    # --- chuyen canh tu thu vien: ten + do dai cho tung diem cat (diem cat c = bounds[c], c=1..n-1) ---
+    import transitions as TL
+    import clip_fx as CF
+    fx = plan.get("hieu_ung", [])          # mac dinh: khong troi, khong nghieng (cong thuc v7)
+    import beat as BT
+    beats = CE.timeline.beats
+    strength = CE.timeline.strength
+    # chi dat hieu ung o beat manh (ti_le_chuyen), con lai cat thang; gioi han so kieu (so_kieu)
+    picked = TL.plan_cuts(bounds[1:-1], strength, plan.get("chuyen_canh", "manh"),
+                          plan.get("ti_le_chuyen"), plan.get("so_kieu", 5), plan.get("seed", 1))
+    cut_name, cut_half = {}, {}
+    for c in range(1, n_shots):
+        nm = picked.get(c, "cat_thang")
+        d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * plan.get("toc_do_chuyen", 1.0)
+        d = min(d, 0.8 * min(lens[c - 1], lens[c]))   # khong dai hon canh
+        cut_name[c], cut_half[c] = nm, d / 2
+    tr_windows = [(bounds[c] - cut_half[c], bounds[c] + cut_half[c]) for c in range(1, n_shots) if cut_half[c] > 0]
+    # --- canh mo dau motion graphic (chu sau mo hinh + mat sang), thay cho cac canh dau ---
+    intro, K = None, 0
+    md = plan.get("mo_dau")
+    if md:
+        import mograph as MG
+        K = next((k for k in range(1, n_shots) if bounds[k] >= md.get("dai_toi_thieu", 2.8)), 1)
+        D = bounds[K] + cut_half[K] + 0.05
+        im0 = ImageOps.exif_transpose(Image.open(src_path(md["anh"]))).convert("RGB")
+        w_goc = ImageOps.exif_transpose(Image.open(os.path.join(src, md["anh"]))).width
+        k_mat = im0.width / w_goc                      # toa do mat ghi theo anh goc
+        intro = list(MG.intro_frames(im0, md["chu"].split("|"), md.get("phu", ""), D, md.get("mau", "tu_dong"),
+                                     md.get("font", "bodoni"), md.get("bo_cuc", "tu_dong"),
+                                     [(x * k_mat, y * k_mat, r * k_mat) for x, y, r in md.get("mat") or []],
+                                     md.get("mau_mat", "#7dff5a"), md.get("toi_nen", 0.0), md.get("cx", 0.5),
+                                     md.get("cy", 0.5)))
+        print(f"Mo dau motion graphic: {bounds[K]:.2f}s (thay {K} canh dau)")
+    leaks = []      # (t0, t1, frames)
+    lp = plan.get("lop_phu", True)   # mac dinh: bat vet sang (nguoi dung chon 2026-12-10)
+    if lp:
+        names = LOP_PHU if lp is True or lp == "tat_ca" else ([lp] if isinstance(lp, str) else list(lp))
+        n_lp = int(plan.get("so_lop_phu", 4))
+        dur = float(plan.get("lop_phu_giay", 1.4))
+        t_lo = (bounds[2] if show_title else 0.0) + 0.5
+        t_hi = total - dur - 1.0
+        rng = np.random.default_rng(plan.get("seed", 1) + 77)
+        cuts = [b for b in bounds[1:-1] if t_lo <= b - 0.35 <= t_hi]
+        for k in range(n_lp):
+            if not cuts:
+                break
+            target = t_lo + (t_hi - t_lo) * (k + 0.5) / n_lp
+            c = min(cuts, key=lambda b: abs(b - target))
+            cuts.remove(c)
+            t0 = c - 0.35                      # vet sang quet qua diem cat
+            nm = names[k % len(names)]
+            leaks.append((t0, t0 + dur, load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS), nm))
+        print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
+    used = []
+    for f in range(nframes):
+        t = f / FPS
+        i = max(j for j in range(n_shots) if bounds[j] <= t + 1e-9)
+        i = min(i, n_shots - 1)
+
+        def shot_frame(j, tt):
+            if intro is not None and j < K:
+                return intro[min(int(round(tt * FPS)), len(intro) - 1)]
+            q = np.clip((tt - bounds[j]) / lens[j], 0, 1)
+            return kenburns_at(bigs[j], q, *anchors[j], 1 if j % 2 == 0 else -1)   # zoom quanh mat
+
+        frame = None
+        # gan diem cat phia sau (dau canh i) hoac phia truoc (cuoi canh i)?
+        if i > 0 and t - bounds[i] < cut_half[i]:
+            ci = i
+        elif i < n_shots - 1 and bounds[i + 1] - t < cut_half[i + 1]:
+            ci = i + 1
+        else:
+            ci = None
+        if ci is not None and ci < K:
+            ci = None                       # khong chuyen canh ben trong canh mo dau
+        if ci is not None:
+            c, hh = bounds[ci], cut_half[ci]
+            p = (t - (c - hh)) / (2 * hh)
+            fn = TL.LIB[cut_name[ci]][0] if cut_name[ci] != "cat_thang" else (lambda A, B, p: B)
+            # dung khung DANG CHAY cua 2 canh (khong dong bang tai diem cat) -> dau/cuoi chuyen canh khong bi nhay
+            frame = fn(shot_frame(ci - 1, min(t, c - 1e-3)), shot_frame(ci, max(t, c)), p)
+            used.append(cut_name[ci])
+        else:
+            frame = shot_frame(i, t)
+        in_intro = intro is not None and t < bounds[K] - cut_half[K]
+        if fx and not in_intro:
+            base = {"can": 0.25, "vua": 0.6}.get(shots[i][1], 1.0)     # canh can (zoom) gan nhu khong lac
+            muc = CF.sway_level(t, tr_windows, base)
+            frame = CF.apply_fx(frame, fx, {"t": t, "since_cut": t - bounds[i] if i > 0 else 9, "shot": i,
+                                            "seed": plan.get("seed", 1), "beats": beats, "muc": muc,
+                                            "len": lens[i], "muc_canh": {"can": 0.6, "vua": 0.8}.get(shots[i][1], 1.0)})
+        for (l0, l1, lfr, _nm) in leaks:
+            if l0 <= t < l1 and lfr:
+                u = (t - l0) / (l1 - l0)
+                env = min(1.0, u / 0.25, (1 - u) / 0.3)
+                frame = screen(frame, lfr[min(int((t - l0) * FPS), len(lfr) - 1)], float(plan.get("lop_phu_do", 0.9)) * env)
+        fv = float(plan.get("fade_vao", 0.8))   # mo dau: anh hien dan (tu do sang 'fade_tu'), chu tieu de hien du tu khung dau
+        if not md and fv > 0 and t < fv:
+            lo = float(plan.get("fade_tu", 0.2))
+            u = t / fv
+            k = lo + (1 - lo) * (u * u * (3 - 2 * u))
+            frame = (frame.astype(np.float32) * k).astype(np.uint8)
+        if show_title and not md and t < bounds[2] - cut_half[2]:  # tieu de tren 2 canh dau
+            fr = frame.astype(np.float32)
+            fade = 1.0                       # title card hien du ngay khung dau (anh bia TikTok)
+            frame = (fr * (1 - t_a * fade) + t_rgb * t_a * fade).astype(np.uint8)
+        if plan.get("vien"):                       # vien khung: mong | kep | goc | day | bo_goc
+            if plan.get("vien_ca_clip"):
+                frame = CF.border(frame, plan["vien"])
+            elif show_title and not md:
+                # mac dinh: vien chi di cung title card o dau, tat dan cung luc voi chu
+                t_end = bounds[2] - cut_half[2]
+                if t < t_end:
+                    k = min(1.0, (t_end - t) / 0.15)
+                    bf = CF.border(frame, plan["vien"])
+                    frame = bf if k >= 1 else cv2.addWeighted(bf, k, frame, 1 - k, 0)
+        fra = float(plan.get("fade_ra", 1.0))
+        if t > total - fra:
+            u = max(0.0, (total - t) / fra)
+            frame = (frame.astype(np.float32) * (u * u * (3 - 2 * u))).astype(np.uint8)
+        proc.stdin.write(np.ascontiguousarray(frame).tobytes())
+    proc.stdin.close()
+    proc.wait()
+    nfx = sum(1 for c in range(1, n_shots) if cut_name[c] != "cat_thang")
+    print(f"Xong: {out}  {n_shots} canh, {total:.1f}s, {nfx} chuyen canh co hieu ung / {n_shots - 1} diem cat, "
+          f"{len(set(used))} kieu")
+    print("Thu tu chuyen canh:", ", ".join(cut_name[c] for c in range(1, n_shots)))
+    # buoc cuoi: kiem tra chuan TikTok + chuan hoa do to (-14 LUFS) + ban khong nhac/ban nhe (ffmpeg-skill)
+    if plan.get("kiem_tra", True):
+        import kiem_tra
+        kiem_tra.main(out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

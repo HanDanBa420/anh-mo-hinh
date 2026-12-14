@@ -1,0 +1,31 @@
+# Chi luu CONG CU va QUY TAC, khong luu anh/video/nhac/mau AI (nang, va co noi dung cua nguoi khac)
+# Mac dinh bo qua tat ca, roi mo lai tung phan can luu.
+/*
+!/.gitignore
+!/CLAUDE.md
+!/rua_raw.bat
+!/dung_video.bat
+
+# cong cu (chi file code)
+!/_tools/
+/_tools/*
+!/_tools/*.py
+!/_tools/*.bat
+!/_tools/*.md
+!/_tools/*.txt
+
+# LUT mau
+!/preset/
+/preset/*
+!/preset/*.cube
+
+# ke hoach dung video (plan) - nhe, giup xem lai lich su
+!/_work/
+/_work/*
+!/_work/plan_*.json
+
+# huong dan dan vao muc Chat
+!/chat claude/
+
+__pycache__/
+*.pyc

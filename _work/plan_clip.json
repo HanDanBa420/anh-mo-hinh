@@ -1,0 +1,37 @@
+{
+ "thu_muc": "G:/anh mo hinh/clip lam edit",
+ "ra": "G:/anh mo hinh/ket qua/video/CLIP_edit_15s.mp4",
+ "video_mau": "G:/anh mo hinh/mau video/SnapTik.Net_7655347721603255566.mp4",
+ "nhac": null,
+ "nhac_tu": "tu_dong",
+ "nhip_canh": 0.55,
+ "do_dai": 15,
+ "fade_nhac": [
+  0.6,
+  1.0
+ ],
+ "lech_nhac": 0.03,
+ "chong_rung": "vua",
+ "khung": "tu_dong",
+ "lut": null,
+ "dong_bo_mau": 0.7,
+ "chuyen_canh": "manh",
+ "ti_le_chuyen": 0.35,
+ "so_kieu": 5,
+ "toc_do": "tu_dong",
+ "hieu_ung": [
+  "troi_cham",
+  "vignette",
+  "hat_phim"
+ ],
+ "sfx": false,
+ "tieu_de": "",
+ "phu_de": "",
+ "the_thong_so": [],
+ "mau_nhan": "#39d5ff",
+ "chu": [],
+ "ket_thuc": null,
+ "ban_khong_nhac": true,
+ "seed": 1,
+ "vien": "mong"
+}

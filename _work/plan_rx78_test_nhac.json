@@ -1,0 +1,69 @@
+{
+ "thu_muc": "G:\\anh mo hinh\\anh lam edit",
+ "ra": "G:\\anh mo hinh\\ket qua\\video\\RX78_GUNDAM_nhac_7712.mp4",
+ "tieu_de": "RX-78-2 GUNDAM",
+ "phu_de": "",
+ "zoom_can": 1.7,
+ "chuyen_canh": "manh",
+ "so_kieu": 0,
+ "hieu_ung": [],
+ "seed": 3,
+ "anh": [
+  {
+   "file": "SnapTik.Net_7491296026930859271_1.jpeg",
+   "cx": 0.45,
+   "cy": 0.43,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_6.jpeg",
+   "cx": 0.54,
+   "cy": 0.19,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_2.jpeg",
+   "cx": 0.71,
+   "cy": 0.285,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_4.jpeg",
+   "cx": 0.5,
+   "cy": 0.22,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_3.jpeg",
+   "cx": 0.26,
+   "cy": 0.3,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_7.jpeg",
+   "cx": 0.41,
+   "cy": 0.31,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_5.jpeg",
+   "cx": 0.34,
+   "cy": 0.22,
+   "khoa": true
+  },
+  {
+   "file": "SnapTik.Net_7491296026930859271_8.jpeg",
+   "cx": 0.3,
+   "cy": 0.34,
+   "khoa": true
+  }
+ ],
+ "ti_le_chuyen": 1.0,
+ "tu_do_mat": true,
+ "kieu_tieu_de": "nhat_anh",
+ "tieu_de_nhat": "ガンダム",
+ "vien": "mong",
+ "lop_phu": true,
+ "do_dai": 14.5,
+ "nhac": "7712784305764764442"
+}
