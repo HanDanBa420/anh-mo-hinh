@@ -55,3 +55,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Tải/cài gì mới phải hỏi người dùng trước.
 - Sau khi dựng, bộ dựng tự chạy `_tools/kiem_tra.py` (ffmpeg-skill): kiểm tra chuẩn TikTok, chuẩn hóa độ to về -14 LUFS nếu lệch > 1 LU hoặc đỉnh > -1 dBTP, xuất bản `_khong_nhac` và bản `_nhe` (khi > 30 MB). Tắt bằng `"kiem_tra": false`.
 - Sau khi dựng: xem lại vị trí mặt máy dò trên từng ảnh (chấm tay `khoa` nếu sai), trích khung hình kiểm tra, gửi bản nhẹ, báo ngắn gọn.
+
+## Lưu lịch sử (git)
+- Thư mục là kho git (nhánh `main`). `.gitignore` chỉ giữ công cụ (`_tools/*.py`, `.bat`), `CLAUDE.md`, LUT `preset/*.cube`, plan `_work/plan_*.json`, `chat claude/`; KHÔNG lưu ảnh, video, nhạc, mẫu AI.
+- Người dùng muốn: mỗi lần sửa/thêm công cụ, plan hay quy tắc thì commit ngay (lời nhắn tiếng Việt, ngắn, nói đã đổi gì) để xem lịch sử. Khi đã có remote GitHub thì push sau mỗi commit.
