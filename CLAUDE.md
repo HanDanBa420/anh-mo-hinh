@@ -59,3 +59,5 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 ## Lưu lịch sử (git)
 - Thư mục là kho git (nhánh `main`). `.gitignore` chỉ giữ công cụ (`_tools/*.py`, `.bat`), `CLAUDE.md`, LUT `preset/*.cube`, plan `_work/plan_*.json`, `chat claude/`; KHÔNG lưu ảnh, video, nhạc, mẫu AI.
 - Người dùng muốn: mỗi lần sửa/thêm công cụ, plan hay quy tắc thì commit ngay (lời nhắn tiếng Việt, ngắn, nói đã đổi gì) để xem lịch sử. Khi đã có remote GitHub thì push sau mỗi commit.
+
+- GitHub CLI: `C:\Users\teo`\tools\gh\bin\gh.exe` (v2.107.0, đã thêm vào PATH người dùng). Người dùng tự đăng nhập bằng `gh auth login`.
