@@ -316,6 +316,10 @@ def main(plan_path):
 
     log("3) Dung video...")
     nframes = int(round(total * FPS))
+    import bia_caption as BC
+    t_bia = BC.thoi_diem(plan, bounds, cut_half, 0.9)
+    f_bia = int(round(t_bia * FPS)) if plan.get("anh_bia", True) else -1
+    bia_base = None
     for fi in range(nframes):
         t = fi / FPS
         i = min(max(j for j in range(n) if bounds[j] <= t + 1e-9), n - 1)
@@ -336,6 +340,8 @@ def main(plan_path):
         frame = CF.apply_fx(frame, fx, {"t": t, "since_cut": since if i > 0 else 9, "shot": i,
                                         "seed": plan.get("seed", 1), "beats": timeline.beats, "muc": muc,
                                         "len": lens[i]})
+        if fi == f_bia:
+            bia_base = np.array(frame, dtype=np.uint8, copy=True)
         frame = TX.render(frame, specs, t, bounds[1:-1])
         if plan.get("vien"):
             t_end = next((sp["den"] for sp in specs if sp["kieu"] == "tieu_de"), None)
@@ -382,6 +388,10 @@ def main(plan_path):
     if plan.get("kiem_tra", True):
         import kiem_tra
         kiem_tra.main(out)
+    # anh bia (kieu 2) + caption/hashtag
+    sp_td = [sp for sp in specs if sp["kieu"] == "tieu_de"]
+    ve_chu = (lambda im: TX.render(im, sp_td, t_bia, bounds[1:-1])) if sp_td else None
+    BC.sau_dung(plan, out, bia_base, ve_chu, t_bia, music)
 
 
 if __name__ == "__main__":

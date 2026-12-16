@@ -452,6 +452,11 @@ def main(plan_path):
             leaks.append((t0, t0 + dur, load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS), nm))
         print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
     used = []
+    # anh bia: lay khung (chua co chu) vua het fade in, truoc diem cat dau -> bia_caption ve chu + dai toi duoi chu
+    import bia_caption as BC
+    t_bia = BC.thoi_diem(plan, bounds, cut_half, float(plan.get("fade_vao", 0.8)) + 0.1)
+    f_bia = int(round(t_bia * FPS)) if (plan.get("anh_bia", True) and not md) else -1
+    bia_base = None
     for f in range(nframes):
         t = f / FPS
         i = max(j for j in range(n_shots) if bounds[j] <= t + 1e-9)
@@ -500,6 +505,8 @@ def main(plan_path):
             u = t / fv
             k = lo + (1 - lo) * (u * u * (3 - 2 * u))
             frame = (frame.astype(np.float32) * k).astype(np.uint8)
+        if f == f_bia:
+            bia_base = np.array(frame, dtype=np.uint8, copy=True)
         if show_title and not md and t < bounds[2] - cut_half[2]:  # tieu de tren 2 canh dau
             fr = frame.astype(np.float32)
             fade = 1.0                       # title card hien du ngay khung dau (anh bia TikTok)
@@ -529,6 +536,11 @@ def main(plan_path):
     if plan.get("kiem_tra", True):
         import kiem_tra
         kiem_tra.main(out)
+    # anh bia (kieu 2) + caption/hashtag
+    ve_chu = None
+    if show_title and not md:
+        ve_chu = lambda im: (im.astype(np.float32) * (1 - t_a) + t_rgb * t_a).astype(np.uint8)
+    BC.sau_dung(plan, out, bia_base, ve_chu, t_bia, audio_src)
 
 
 if __name__ == "__main__":
