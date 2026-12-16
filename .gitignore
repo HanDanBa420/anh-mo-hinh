@@ -34,3 +34,5 @@ __pycache__/
 !/gif convert/
 /gif convert/*
 !/gif convert/*.html
+# tool trich chu (13 MB, chua mau doc chu Tesseract ben trong) - khong luu
+/gif convert/trich-chu*.html
