@@ -1,12 +1,18 @@
 @echo off
 rem Cach 1: nhap dup file nay -> rua TAT CA file .dng trong thu muc "anh lam edit"
 rem Cach 2: keo tha 1 hoac nhieu file .dng vao file nay -> chi rua nhung file do
-rem Truoc khi chay se hoi: lam net, khu nhieu, khu suong. Bam Enter = dung mac dinh.
-rem Ket qua: ket qua\raw\<ten>_<tuy chon>.jpg
+rem Truoc khi chay se hoi: keo sang/toi, lam net, khu nhieu, khu suong. Bam Enter = dung mac dinh.
+rem Ban 2 (2026-12-17): bu toi goc theo bang cua may (GainMap trong DNG), keo sang/toi kieu Lightroom,
+rem tu dat diem den/trang theo histogram.
+rem Ket qua: ket qua\raw\<ten>_v2_<tuy chon>.jpg
 set "PY=C:\Users\teo`\AppData\Local\Programs\Python\Python39\python.exe"
 set "OUT=%~dp0ket qua\raw"
 
-echo ==================== RUA RAW ====================
+echo ==================== RUA RAW (ban 2) ====================
+echo.
+echo KEO SANG/TOI (lay lai chi tiet vung chay + vung toi): 0 = tat   1 = nhe   2 = vua   3 = manh
+set "T=2"
+set /p "T=  Chon (Enter = 2 vua): "
 echo.
 echo LAM NET:   0 = tat   1 = nhe   2 = vua   3 = manh
 set "N=0"
@@ -20,6 +26,11 @@ echo KHU SUONG: 0 = tat   1 = nhe   2 = vua   3 = manh
 set "S=2"
 set /p "S=  Chon (Enter = 2 vua): "
 echo.
+
+set KEO_SANG_TOI=0.25
+if "%T%"=="0" set KEO_SANG_TOI=0
+if "%T%"=="1" set KEO_SANG_TOI=0.15
+if "%T%"=="3" set KEO_SANG_TOI=0.40
 
 set LAM_NET=0
 if "%N%"=="1" set LAM_NET=0.5
@@ -35,9 +46,9 @@ if "%S%"=="0" set KHU_SUONG=0
 if "%S%"=="1" set KHU_SUONG=0.3
 if "%S%"=="3" set KHU_SUONG=0.9
 
-rem ten file theo tuy chon de khong ghi de ban khac: vd _net2_nhieu1_suong2
-set "DUOI=_net%N%_nhieu%K%_suong%S%"
-echo Lam net=%LAM_NET%  Khu nhieu=%KHU_NHIEU%  Khu suong=%KHU_SUONG%  ^(duoi file: %DUOI%^)
+rem ten file theo tuy chon de khong ghi de ban khac: vd _v2_keo2_net0_nhieu1_suong2
+set "DUOI=_v2_keo%T%_net%N%_nhieu%K%_suong%S%"
+echo Keo sang/toi=%KEO_SANG_TOI%  Lam net=%LAM_NET%  Khu nhieu=%KHU_NHIEU%  Khu suong=%KHU_SUONG%  ^(duoi file: %DUOI%^)
 echo.
 
 if not "%~1"=="" (
