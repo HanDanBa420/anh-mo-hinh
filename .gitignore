@@ -18,6 +18,9 @@
 !/preset/
 /preset/*
 !/preset/*.cube
+!/preset/lightroom/
+/preset/lightroom/*
+!/preset/lightroom/*.xmp
 
 # ke hoach dung video (plan) - nhe, giup xem lai lich su
 !/_work/
