@@ -559,75 +559,6 @@ def scope(A, B, p):
 
 
 
-
-# ================= 3 kieu moi tim tren mang (2026-12-16, nhom thu - cho nguoi dung chon) =================
-def velocity_zoom(A, B, p):
-    """Speed ramp: A zoom rat cham roi tang toc vot vao diem cat, B bat dau phong to va ham phanh nhanh ve 1."""
-    if p < 0.5:
-        q = p * 2
-        src, sc = A, 1 + 0.75 * q ** 4                 # cham -> vot
-        spread = 0.10 * q ** 3
-    else:
-        q = (p - 0.5) * 2
-        src, sc = B, 1 + 0.45 * (1 - q) ** 3           # nhanh -> dung lai
-        spread = 0.10 * (1 - q) ** 3
-    if spread < 0.004:
-        return affine(src, 0, sc)
-    return avg([affine(src, 0, sc * (1 + spread * i / 7)) for i in range(8)])
-
-
-def luma_fade(A, B, p):
-    """Hoa tan theo do sang: vung sang nhat cua B hien truoc, lan dan sang vung toi."""
-    L = cv2.cvtColor(B, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
-    L = cv2.GaussianBlur(L, (0, 0), 6)
-    t = 1.25 - 1.5 * ease(p)                          # nguong troi tu tren xuong
-    m = np.clip((L - t) / 0.25 + 0.5, 0, 1)
-    if p > 0.85:
-        m = np.maximum(m, (p - 0.85) / 0.15)
-    m = m[..., None]
-    return (A.astype(np.float32) * (1 - m) + B.astype(np.float32) * m).astype(np.uint8)
-
-
-_lo_dang = {"p": 9.0, "m": None}
-
-
-def _mask_dang(A):
-    from PIL import Image
-    import chu_sau
-    h, w = A.shape[:2]
-    sm = Image.fromarray(A).resize((320, int(320 * h / w)))
-    m = chu_sau.cutout(sm)
-    return cv2.resize(m.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
-
-
-def subject_reveal(A, B, p):
-    """Canh moi hien ra BEN TRONG dang nhan vat cua canh cu, roi dang do no rong ra toan khung."""
-    if p < _lo_dang["p"] or _lo_dang["m"] is None or _lo_dang["m"].shape != A.shape[:2]:
-        try:
-            _lo_dang["m"] = _mask_dang(A)
-        except Exception:
-            _lo_dang["m"] = np.zeros(A.shape[:2], np.float32)
-    _lo_dang["p"] = p
-    base = _lo_dang["m"]
-    h, w = A.shape[:2]
-    a = _seg(p, 0.0, 0.30)                             # B hien dan trong dang
-    g = _seg(p, 0.45, 1.0)                             # dang no ra
-    if g > 0:
-        r = int(2 + ease_in(g) * 0.9 * max(w, h))
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)) if r < 400 else None
-        if k is not None:
-            mm = cv2.dilate((base > 0.5).astype(np.uint8), k).astype(np.float32)
-        else:
-            mm = np.ones_like(base)
-        mm = cv2.GaussianBlur(mm, (0, 0), 3 + 20 * g)
-        m = np.maximum(base, mm)
-    else:
-        m = base
-    m = np.clip(m * a if g == 0 else np.maximum(m * a, m), 0, 1)[..., None]
-    Bi = affine(B, 0, 1 + 0.06 * (1 - p))
-    out = A.astype(np.float32) * (1 - m) + Bi.astype(np.float32) * m
-    return out.astype(np.uint8)
-
 # ================= khung long (ve tay nguoi dung 2026-12-13) =================
 def _seg(p, a, b):
     return min(max((p - a) / (b - a), 0.0), 1.0)
@@ -664,9 +595,6 @@ LIB = {
     "xoay_360":      (spin360, 0.32, "manh", "Xoay tron 360 do"),
     "zoom_xoay":     (lambda A, B, p: zoom_rotate(A, B, p, 1), 0.24, "manh", "Zoom xuyen + xoay nhe"),
     "zoom_vao":      (zoom_in, 0.22, "manh", "Zoom xuyen vao canh moi"),
-    "zoom_toc_do":   (velocity_zoom, 0.40, "thu", "Velocity zoom: zoom cham roi vot vao diem cat"),
-    "hoa_tan_sang":  (luma_fade, 0.50, "thu", "Luma fade: vung sang canh moi hien truoc"),
-    "lo_dang":       (subject_reveal, 0.60, "thu", "Canh moi hien trong dang nhan vat roi no ra"),
     "zoom_ra":       (zoom_out, 0.28, "nhe", "Thu nho guong roi mo ra"),
     "dap_nay":       (bounce, 0.26, "manh", "Cat dap: canh moi bat ra roi nay ve"),
     "chop_trang":    (flash, 0.20, "manh", "Chop trang"),
