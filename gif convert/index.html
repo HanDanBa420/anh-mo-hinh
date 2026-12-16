@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ảnh sang GIF</title>
+<meta name="claude:search" content="Công cụ ghép nhiều ảnh thành ảnh động GIF ngay trong trình duyệt. Người dùng thả ảnh vào hoặc cắt một đoạn video thành khung hình, sắp xếp thứ tự khung hình, chỉnh tốc độ, kích thước, số màu, lặp và hiệu ứng boomerang, chèn chữ lên ảnh, xem trước rồi tải file GIF. Giao diện xám thép với điểm nhấn đỏ, khung xem trước lớn và dải khung hình bên dưới. Còn gọi là GIF maker, image to GIF converter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#21262a);--ink:light-dark(#111,#eef1f3);--mute:light-dark(#4b545c,#a3adb5);--line:light-dark(#b9c2c9,#343b41);--red:#e8251a;--stage:light-dark(#111,#0b0d0f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}
+h2{font-size:20px;margin-bottom:12px}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding-top:0}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--stage);border-radius:14px;display:grid;place-items:center;min-height:340px;padding:20px;position:relative}
+.stage canvas{max-width:100%;max-height:60vh;image-rendering:auto;box-shadow:0 10px 30px #0008}
+.stage .tag{position:absolute;left:14px;top:12px;color:#fff;font-size:13px;background:#ffffff1f;padding:3px 10px;border-radius:99px}
+.stage .info{position:absolute;right:14px;bottom:10px;color:#cfd6db;font-size:13px}
+.panel{background:var(--panel);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+input[type=number],input[type=text],textarea,select,input[type=color]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=color]{padding:4px}
+textarea{resize:vertical;line-height:1.4}
+.txt{border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.txt summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.tbox{display:flex;flex-direction:column;gap:12px;padding-bottom:14px}
+input[type=range]{width:100%;accent-color:var(--red);height:44px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:500;min-height:44px;margin:0;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.go{background:var(--red);border-color:var(--red);color:#fff;width:100%;font-size:17px}
+button:disabled{opacity:.5;cursor:default}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.bar{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .15s}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--panel)}
+.drop.on{border-color:var(--red)}
+.btn input{display:none}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:14px 2px 6px;scroll-snap-type:x proximity}
+.fr{flex:none;width:150px;background:var(--panel);border-radius:12px;padding:8px;scroll-snap-align:start;border:2px solid transparent}
+.fr.cur{border-color:var(--red)}
+.fr canvas{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--stage);border-radius:8px;display:block}
+.fr .n{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;margin:6px 2px}
+.fr .t{display:flex;gap:4px}
+.fr .t button{flex:1;padding:0;min-height:36px;font-size:15px}
+.fr input{width:100%;font-size:14px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:820px){.res{grid-template-columns:minmax(0,1fr)}}
+.res .pic{background:var(--stage);border-radius:14px;padding:16px;display:grid;place-items:center;min-height:200px}
+.res img{max-width:100%;max-height:50vh}
+.big{font:700 40px/1 "Inter Tight",sans-serif}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.empty{color:var(--mute);padding:20px 4px}
+.vid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;margin-top:16px;background:var(--panel);border-radius:14px;padding:16px}
+.vid[hidden]{display:none}
+.vid video{width:100%;max-height:50vh;background:var(--stage);border-radius:10px}
+.vset{display:flex;flex-direction:column;gap:12px}
+@media(max-width:820px){.vid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Ảnh sang GIF</h1><p>Thả nhiều ảnh hoặc một đoạn video vào, sắp xếp khung hình, chỉnh tốc độ rồi xuất ra một ảnh GIF động. Mọi thứ xử lý ngay trên máy bạn, không tải ảnh lên đâu cả.</p></div>
+</div></header>
+
+<section class="band main wrap" style="padding-inline:max(4vw,16px);max-width:none">
+  <div class="stage" id="stage">
+    <span class="tag" id="tag">Xem trước</span>
+    <canvas id="pv" width="480" height="360"></canvas>
+    <span class="info" id="info"></span>
+  </div>
+  <div class="panel">
+    <div>
+      <label for="spd">Thời gian mỗi khung: <span id="spdv">150</span> ms</label>
+      <input type="range" id="spd" min="20" max="2000" step="10" value="150">
+    </div>
+    <div class="row">
+      <div><label for="w">Chiều rộng (px)</label><input type="number" id="w" min="16" max="1600" value="480"></div>
+      <div><label for="h">Chiều cao (px)</label><input type="number" id="h" min="16" max="1600" value="360"></div>
+    </div>
+    <div class="row">
+      <div><label for="fit">Cách đặt ảnh</label>
+        <select id="fit"><option value="contain">Vừa khung</option><option value="cover">Lấp đầy, cắt bớt</option><option value="stretch">Kéo giãn</option></select></div>
+      <div><label for="bgc">Màu nền</label><input type="color" id="bgc" value="#ffffff"></div>
+    </div>
+    <div class="row">
+      <div><label for="cols">Số màu</label>
+        <select id="cols"><option>256</option><option>128</option><option>64</option><option>32</option><option>16</option></select></div>
+      <div><label for="loop">Lặp lại</label>
+        <select id="loop"><option value="0">Mãi mãi</option><option value="-1">Chạy 1 lần</option><option value="2">3 lần</option></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="boom"> Boomerang (chạy tới rồi chạy lùi)</label>
+    <label class="chk"><input type="checkbox" id="dith" checked> Khử dải màu (dithering)</label>
+    <details class="txt" open>
+      <summary>Chèn chữ</summary>
+      <div class="tbox">
+        <div><label for="txt">Nội dung (xuống dòng bằng Enter)</label><textarea id="txt" rows="2" placeholder="Gõ chữ muốn chèn…"></textarea></div>
+        <div class="row">
+          <div><label for="tpos">Vị trí</label><select id="tpos"><option value="top">Trên</option><option value="mid">Giữa</option><option value="bot" selected>Dưới</option></select></div>
+          <div><label for="tfont">Kiểu chữ</label><select id="tfont"><option value='700 X "Inter Tight", Inter, sans-serif'>Đậm hiện đại</option><option value='900 X Impact, "Arial Black", sans-serif'>Meme (Impact)</option><option value='700 X Georgia, "Times New Roman", serif'>Có chân</option><option value='600 X "Yu Gothic", "Meiryo", "MS Gothic", sans-serif'>Chữ Nhật</option><option value='700 X Consolas, monospace'>Máy đánh chữ</option></select></div>
+        </div>
+        <div><label for="tsz">Cỡ chữ: <span id="tszv">10</span>% chiều cao</label><input type="range" id="tsz" min="3" max="30" value="10"></div>
+        <div class="row">
+          <div><label for="tcol">Màu chữ</label><input type="color" id="tcol" value="#ffffff"></div>
+          <div><label for="tsty">Viền chữ</label><select id="tsty"><option value="out">Viền đen</option><option value="shadow">Bóng mờ</option><option value="box">Nền đen mờ</option><option value="none">Không</option></select></div>
+        </div>
+        <div class="row">
+          <div><label for="tfr">Từ khung</label><input type="number" id="tfr" min="1" placeholder="đầu"></div>
+          <div><label for="tto">Đến khung</label><input type="number" id="tto" min="1" placeholder="cuối"></div>
+        </div>
+      </div>
+    </details>
+    <button class="go" id="make">Tạo GIF</button>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <p class="hint" id="stat">Đang dùng 6 khung ảnh mẫu. Thêm ảnh của bạn để thay thế.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="drop" id="drop">
+    <div><h2 style="margin:0">Khung hình <span id="cnt"></span></h2><p class="hint">Kéo thả ảnh (PNG, JPG, WebP, GIF…) hoặc video (MP4, WebM, MOV) vào đây. Ô "ms" để trống thì dùng thời gian chung.</p></div>
+    <div class="acts">
+      <label class="btn" tabindex="0" id="pickL">Chọn ảnh<input type="file" id="pick" accept="image/*" multiple></label>
+      <label class="btn" tabindex="0" id="vpickL">Chọn video<input type="file" id="vpick" accept="video/*"></label>
+      <button id="rev">Đảo thứ tự</button>
+      <button id="clr">Xoá hết</button>
+    </div>
+  </div>
+  <div class="vid" id="vbox" hidden>
+    <video id="vid" controls muted playsinline preload="auto"></video>
+    <div class="vset">
+      <h2 style="margin:0">Cắt video <span class="hint" id="vname"></span></h2>
+      <div class="row">
+        <div><label for="vs">Bắt đầu (giây)</label><input type="number" id="vs" min="0" step="0.1" value="0"></div>
+        <div><label for="ve">Kết thúc (giây)</label><input type="number" id="ve" min="0" step="0.1" value="3"></div>
+      </div>
+      <div class="acts"><button id="vsHere">Bắt đầu = vị trí đang xem</button><button id="veHere">Kết thúc = vị trí đang xem</button></div>
+      <div class="row">
+        <div><label for="fps">Khung/giây</label>
+          <select id="fps"><option>5</option><option selected>10</option><option>12</option><option>15</option><option>20</option><option>25</option></select></div>
+        <div><label for="vmode">Khung lấy ra</label>
+          <select id="vmode"><option value="replace">Thay khung hiện có</option><option value="append">Thêm vào cuối</option></select></div>
+      </div>
+      <p class="hint" id="vinfo"></p>
+      <button class="go" id="vgo">Lấy khung hình từ video</button>
+    </div>
+  </div>
+  <div class="strip" id="strip"></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="out" hidden><div class="wrap res">
+  <div class="pic"><img id="gif" alt="Ảnh GIF đã tạo"></div>
+  <div>
+    <h2>GIF của bạn đã xong</h2>
+    <div class="big" id="sz"></div>
+    <p class="hint" id="meta"></p>
+    <div class="acts" style="margin-top:14px">
+      <input type="text" id="fn" value="anh-dong" aria-label="Tên file" style="flex:1;min-width:140px">
+      <button class="go" id="dl" style="width:auto">Tải GIF về</button>
+    </div>
+    <p class="hint" id="dlmsg" style="margin-top:10px">Hoặc nhấn chuột phải (hoặc giữ ngón tay) vào ảnh và chọn Lưu ảnh.</p>
+  </div>
+</div></section>
+
+<script type="text/plain" id="wk">
+class Buf{constructor(){this.a=new Uint8Array(1<<16);this.n=0}
+  b(v){if(this.n>=this.a.length){const t=new Uint8Array(this.a.length*2);t.set(this.a);this.a=t}this.a[this.n++]=v}
+  w(v){this.b(v&255);this.b(v>>8&255)}
+  s(t){for(const c of t)this.b(c.charCodeAt(0))}}
+function quant(px,N,n,dither){
+  const hist=new Uint32Array(32768);
+  for(let i=0;i<N;i++){const o=i*4;hist[(px[o]>>3)<<10|(px[o+1]>>3)<<5|px[o+2]>>3]++}
+  const bins=[];for(let k=0;k<32768;k++)if(hist[k])bins.push(k);
+  const ch=(k,a)=>a==0?k>>10:a==1?(k>>5)&31:k&31;
+  const stat=c=>{let mn=[31,31,31],mx=[0,0,0],p=0;for(const k of c){p+=hist[k];for(let a=0;a<3;a++){const v=ch(k,a);if(v<mn[a])mn[a]=v;if(v>mx[a])mx[a]=v}}
+    const r=[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]];const ax=r[0]>=r[1]&&r[0]>=r[2]?0:r[1]>=r[2]?1:2;return{c,p,ax,sc:c.length>1?r[ax]*Math.sqrt(p):-1}};
+  const boxes=[stat(bins)];
+  while(boxes.length<n){
+    let bi=-1,best=0;boxes.forEach((b,i)=>{if(b.sc>best){best=b.sc;bi=i}});
+    if(bi<0)break;
+    const b=boxes[bi],ax=b.ax;b.c.sort((x,y)=>ch(x,ax)-ch(y,ax));
+    let acc=0,m=1;for(let i=0;i<b.c.length;i++){acc+=hist[b.c[i]];if(acc>=b.p/2){m=Math.min(Math.max(i,1),b.c.length-1);break}}
+    boxes.splice(bi,1,stat(b.c.slice(0,m)),stat(b.c.slice(m)));
+  }
+  const pal=boxes.map(b=>{let r=0,g=0,bl=0;for(const k of b.c){const h=hist[k];r+=((k>>10)*8+4)*h;g+=(((k>>5)&31)*8+4)*h;bl+=((k&31)*8+4)*h}return[Math.round(r/b.p),Math.round(g/b.p),Math.round(bl/b.p)]});
+  if(!pal.length)pal.push([0,0,0]);
+  const cache=new Int16Array(32768).fill(-1);
+  const near=(r,g,b)=>{const k=(r>>3)<<10|(g>>3)<<5|b>>3;let c=cache[k];if(c>=0)return c;let bd=1e9;
+    for(let i=0;i<pal.length;i++){const p=pal[i],dr=p[0]-r,dg=p[1]-g,db=p[2]-b,d=dr*dr*3+dg*dg*4+db*db*2;if(d<bd){bd=d;c=i}}return cache[k]=c};
+  const idx=new Uint8Array(N);
+  if(!dither){for(let i=0;i<N;i++){const o=i*4;idx[i]=near(px[o],px[o+1],px[o+2])}}
+  else{const W=self.W,f=new Float32Array(N*3);for(let i=0;i<N;i++){f[i*3]=px[i*4];f[i*3+1]=px[i*4+1];f[i*3+2]=px[i*4+2]}
+    const add=(j,e,m)=>{f[j]+=e[0]*m;f[j+1]+=e[1]*m;f[j+2]+=e[2]*m};
+    for(let i=0;i<N;i++){const o=i*3,x=i%W;const r=Math.max(0,Math.min(255,f[o])),g=Math.max(0,Math.min(255,f[o+1])),b=Math.max(0,Math.min(255,f[o+2]));
+      const c=near(r|0,g|0,b|0);idx[i]=c;const p=pal[c],e=[r-p[0],g-p[1],b-p[2]];
+      if(x+1<W)add(o+3,e,7/16);if(i+W<N){if(x>0)add(o+W*3-3,e,3/16);add(o+W*3,e,5/16);if(x+1<W)add(o+W*3+3,e,1/16)}}}
+  return{pal,idx};
+}
+function lzw(idx,min,out){
+  out.b(min);const clr=1<<min,eoi=clr+1;let size=min+1,next=eoi+1,dict=new Map();
+  const bytes=[];let cur=0,nb=0;const emit=c=>{cur|=c<<nb;nb+=size;while(nb>=8){bytes.push(cur&255);cur>>>=8;nb-=8}};
+  emit(clr);let pre=idx[0];
+  for(let i=1;i<idx.length;i++){const k=idx[i],key=pre<<8|k,c=dict.get(key);
+    if(c!==undefined){pre=c;continue}
+    emit(pre);
+    if(next===4096){emit(clr);next=eoi+1;size=min+1;dict=new Map()}
+    else{if(next>=(1<<size))size++;dict.set(key,next++)}
+    pre=k}
+  emit(pre);emit(eoi);if(nb>0)bytes.push(cur&255);
+  for(let i=0;i<bytes.length;i+=255){const n=Math.min(255,bytes.length-i);out.b(n);for(let j=0;j<n;j++)out.b(bytes[i+j])}
+  out.b(0);
+}
+onmessage=e=>{
+  const{frames,w,h,loop,colors,dither}=e.data;self.W=w;const o=new Buf();
+  o.s('GIF89a');o.w(w);o.w(h);o.b(0x70);o.b(0);o.b(0);
+  if(loop>=0){o.b(0x21);o.b(0xff);o.b(11);o.s('NETSCAPE2.0');o.b(3);o.b(1);o.w(loop);o.b(0)}
+  frames.forEach((f,i)=>{
+    const{pal,idx}=quant(new Uint8ClampedArray(f.data),w*h,colors,dither);
+    let bits=1;while((1<<bits)<pal.length)bits++;
+    o.b(0x21);o.b(0xf9);o.b(4);o.b(0x04);o.w(Math.max(2,Math.round(f.delay/10)));o.b(0);o.b(0);
+    o.b(0x2c);o.w(0);o.w(0);o.w(w);o.w(h);o.b(0x80|(bits-1));
+    for(let j=0;j<(1<<bits);j++){const p=pal[j]||[0,0,0];o.b(p[0]);o.b(p[1]);o.b(p[2])}
+    lzw(idx,Math.max(2,bits),o);
+    postMessage({p:(i+1)/frames.length,i:i+1,n:frames.length});
+  });
+  o.b(0x3b);const r=o.a.slice(0,o.n);postMessage({done:r},[r.buffer]);
+};
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pv=$('pv'),px=pv.getContext('2d');
+const S={spd:$('spd'),w:$('w'),h:$('h'),fit:$('fit'),bgc:$('bgc'),cols:$('cols'),loop:$('loop'),boom:$('boom'),dith:$('dith'),txt:$('txt'),tpos:$('tpos'),tfont:$('tfont'),tsz:$('tsz'),tcol:$('tcol'),tsty:$('tsty'),tfr:$('tfr'),tto:$('tto')};
+let frames=[],sample=true,cur=0,last=0,gifUrl=null,gifBlob=null,hAuto=true,downloads=null;
+
+try{const s=JSON.parse(localStorage.getItem('img2gif')||'{}');for(const k in s)if(S[k]){if(S[k].type==='checkbox')S[k].checked=s[k];else S[k].value=s[k]}}catch(e){}
+const save=()=>{try{const s={};for(const k in S)s[k]=S[k].type==='checkbox'?S[k].checked:S[k].value;localStorage.setItem('img2gif',JSON.stringify(s))}catch(e){}};
+
+function makeSamples(){
+  const cs=['#e8251a','#ff9f1c','#ffd60a','#2ec4b6','#3a86ff','#8338ec'];
+  return cs.map((c,i)=>{const cv=document.createElement('canvas');cv.width=480;cv.height=360;const g=cv.getContext('2d');
+    g.fillStyle='#16191c';g.fillRect(0,0,480,360);
+    const a=i/6*Math.PI*2;g.fillStyle='#ffffff14';g.beginPath();g.arc(240,180,120,0,7);g.fill();
+    g.fillStyle=c;g.beginPath();g.arc(240+Math.cos(a)*120,180+Math.sin(a)*120,38,0,7);g.fill();
+    g.fillStyle='#fff';g.font='600 30px Inter, sans-serif';g.textAlign='center';g.fillText('Khung '+(i+1),240,192);
+    return{img:cv,w:480,h:360,name:'mẫu '+(i+1),delay:''}});
+}
+frames=makeSamples();
+
+const W=()=>Math.max(16,Math.min(1600,+S.w.value||480)), H=()=>Math.max(16,Math.min(1600,+S.h.value||360));
+function draw(g,f,w,h,i){
+  g.fillStyle=S.bgc.value;g.fillRect(0,0,w,h);if(!f)return;
+  let dw=w,dh=h;const m=S.fit.value;
+  if(m!=='stretch'){const s=(m==='cover'?Math.max:Math.min)(w/f.w,h/f.h);dw=f.w*s;dh=f.h*s}
+  g.imageSmoothingQuality='high';g.drawImage(f.img,(w-dw)/2,(h-dh)/2,dw,dh);
+  drawText(g,w,h,i);
+}
+function drawText(g,w,h,i){
+  const t=S.txt.value.trim();if(!t)return;
+  const n=i+1,a=+S.tfr.value||1,b=+S.tto.value||Infinity;if(n<a||n>b)return;
+  let px=Math.max(8,Math.round(h*S.tsz.value/100));const font=s=>S.tfont.value.replace('X',s+'px');
+  const lines=t.split('\n');g.font=font(px);
+  const mw=Math.max(...lines.map(l=>g.measureText(l).width));if(mw>w*0.92){px=Math.max(8,Math.floor(px*w*0.92/mw));g.font=font(px)}
+  const lh=px*1.15,tot=lh*lines.length,pad=Math.round(h*0.05),p=S.tpos.value;
+  const y0=p==='top'?pad:p==='mid'?(h-tot)/2:h-pad-tot;
+  g.save();g.textAlign='center';g.textBaseline='top';g.lineJoin='round';const sty=S.tsty.value;
+  if(sty==='box'){const bw=Math.min(w,Math.max(...lines.map(l=>g.measureText(l).width))+px);g.fillStyle='rgba(0,0,0,.55)';g.fillRect((w-bw)/2,y0-px*0.2,bw,tot+px*0.3)}
+  lines.forEach((l,k)=>{const y=y0+k*lh+(lh-px)/2;
+    if(sty==='out'){g.lineWidth=Math.max(2,px/7);g.strokeStyle='#000';g.strokeText(l,w/2,y)}
+    if(sty==='shadow'){g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=px/5;g.shadowOffsetY=px/16}
+    g.fillStyle=S.tcol.value;g.fillText(l,w/2,y)});
+  g.restore();
+}
+const seq=()=>{const s=frames.map((f,i)=>i);if(S.boom.checked&&s.length>2)s.push(...s.slice(1,-1).reverse());return s};
+const dly=f=>+f.delay>0?+f.delay:+S.spd.value;
+
+function renderStrip(){
+  $('cnt').textContent=frames.length?'('+frames.length+')':'';
+  const st=$('strip');
+  if(!frames.length){st.innerHTML='<p class="empty">Chưa có ảnh nào. Bấm “Chọn ảnh” hoặc kéo thả ảnh vào khung phía trên.</p>';return}
+  st.innerHTML=frames.map((f,i)=>`<div class="fr" data-i="${i}"><canvas width="160" height="120"></canvas>
+    <div class="n"><span>#${i+1}</span><span class="nm"></span></div>
+    <input type="number" min="20" step="10" placeholder="ms" aria-label="Thời gian khung ${i+1} (ms)" data-a="d" value="${+f.delay>0?+f.delay:''}">
+    <div class="t" style="margin-top:6px"><button data-a="l" aria-label="Chuyển sang trái">←</button><button data-a="c" aria-label="Nhân đôi khung">⧉</button><button data-a="x" aria-label="Xoá khung">✕</button><button data-a="r" aria-label="Chuyển sang phải">→</button></div></div>`).join('');
+  st.querySelectorAll('.fr').forEach((el,i)=>{const f=frames[i],c=el.querySelector('canvas'),g=c.getContext('2d');
+    const s=Math.min(160/f.w,120/f.h);g.drawImage(f.img,(160-f.w*s)/2,(120-f.h*s)/2,f.w*s,f.h*s);
+    el.querySelector('.nm').textContent=f.name.length>14?f.name.slice(0,13)+'…':f.name});
+}
+$('strip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.fr').dataset.i,a=b.dataset.a;
+  if(a==='x')frames.splice(i,1);
+  if(a==='c')frames.splice(i+1,0,{...frames[i]});
+  if(a==='l'&&i>0)[frames[i-1],frames[i]]=[frames[i],frames[i-1]];
+  if(a==='r'&&i<frames.length-1)[frames[i+1],frames[i]]=[frames[i],frames[i+1]];
+  cur=0;renderStrip();});
+$('strip').addEventListener('input',e=>{if(e.target.dataset.a==='d'){frames[+e.target.closest('.fr').dataset.i].delay=e.target.value}});
+
+function sizeFromFirst(){if(hAuto&&frames[0]){S.h.value=Math.round(W()*frames[0].h/frames[0].w)}}
+
+async function load(file){
+  try{const b=await createImageBitmap(file);return{img:b,w:b.width,h:b.height,name:file.name,delay:''}}
+  catch(e){return new Promise(r=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>r({img:im,w:im.naturalWidth,h:im.naturalHeight,name:file.name,delay:''});im.onerror=()=>r(null);im.src=u})}
+}
+const V=$('vid');let vUrl=null,vBusy=false;
+const vInfo=()=>{const s=+$('vs').value,e=+$('ve').value,n=Math.max(0,Math.floor((e-s)*+$('fps').value));
+  $('vinfo').textContent=e>s?'Sẽ lấy '+n+' khung'+(n>300?' — khá nhiều, GIF sẽ nặng và tạo lâu. Nên cắt ngắn hoặc giảm khung/giây.':'.'):'Thời điểm kết thúc phải sau thời điểm bắt đầu.'};
+function openVideo(file){
+  if(vUrl)URL.revokeObjectURL(vUrl);vUrl=URL.createObjectURL(file);
+  $('vbox').hidden=false;$('vname').textContent=file.name;$('vinfo').textContent='Đang mở video…';
+  V.onloadedmetadata=async()=>{
+    if(!isFinite(V.duration)||V.duration<0.05){await new Promise(r=>{const to=setTimeout(r,5000);V.ondurationchange=()=>{if(isFinite(V.duration)&&V.duration>=0.05){clearTimeout(to);r()}};V.currentTime=1e7});V.ondurationchange=null;V.currentTime=0}
+    const d=isFinite(V.duration)?V.duration:0;$('vs').value=0;$('ve').value=(Math.min(d,3)).toFixed(1);$('vs').max=$('ve').max=d.toFixed(1);vInfo();
+    $('stat').textContent='Video dài '+d.toFixed(1)+' giây. Chọn đoạn cần cắt rồi bấm “Lấy khung hình từ video”.'};
+  V.onerror=()=>{$('vinfo').textContent='Trình duyệt không mở được video này. Thử MP4 (H.264) hoặc WebM.'};
+  V.src=vUrl;$('vbox').scrollIntoView({block:'nearest'});
+}
+const seek=t=>new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('seek')),8000);V.onseeked=()=>{clearTimeout(to);res()};V.currentTime=t});
+async function grab(){
+  if(vBusy||!V.duration)return;const d=V.duration,fps=+$('fps').value;
+  const s=Math.max(0,Math.min(+$('vs').value,d)),e=Math.max(0,Math.min(+$('ve').value,d));
+  if(e<=s){vInfo();return}
+  const n=Math.max(1,Math.floor((e-s)*fps)),vw=V.videoWidth,vh=V.videoHeight,k=Math.min(1,640/vw),cw=Math.round(vw*k),ch=Math.round(vh*k);
+  vBusy=true;$('vgo').disabled=true;$('make').disabled=true;V.pause();const got=[];
+  try{for(let i=0;i<n;i++){await seek(s+i/fps+0.0001);const c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(V,0,0,cw,ch);
+      got.push({img:c,w:cw,h:ch,name:(s+i/fps).toFixed(1)+'s',delay:''});$('prog').style.width=((i+1)/n*100)+'%';$('vinfo').textContent='Đang lấy khung '+(i+1)+'/'+n+'…'}}
+  catch(err){$('vinfo').textContent='Dừng ở khung '+(got.length+1)+': không tua được tới thời điểm đó.'}
+  vBusy=false;$('vgo').disabled=false;$('make').disabled=false;
+  if(!got.length)return;
+  if($('vmode').value==='replace'||sample){frames=[];sample=false;hAuto=true;S.w.value=Math.min(cw,480)}
+  frames.push(...got);S.spd.value=Math.round(1000/fps);$('spdv').textContent=S.spd.value;save();sizeFromFirst();cur=0;renderStrip();
+  $('vinfo').textContent='Đã lấy '+got.length+' khung.';$('stat').textContent='Đã có '+frames.length+' khung từ video, '+S.spd.value+' ms mỗi khung. Bấm Tạo GIF.';
+}
+$('vgo').addEventListener('click',grab);
+['vs','ve','fps'].forEach(id=>$(id).addEventListener('input',vInfo));
+$('vsHere').addEventListener('click',()=>{$('vs').value=V.currentTime.toFixed(1);vInfo()});
+$('veHere').addEventListener('click',()=>{$('ve').value=V.currentTime.toFixed(1);vInfo()});
+$('vpick').addEventListener('change',e=>{if(e.target.files[0])openVideo(e.target.files[0]);e.target.value=''});
+$('vpickL').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('vpick').click()}});
+async function addFiles(list){
+  const vf=[...list].find(f=>f.type.startsWith('video/')||/\.(mp4|webm|mov|m4v|ogv)$/i.test(f.name));if(vf)openVideo(vf);
+  const fs=[...list].filter(f=>f.type.startsWith('image/')).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!fs.length)return;
+  $('stat').textContent='Đang đọc '+fs.length+' ảnh…';
+  const got=(await Promise.all(fs.map(load))).filter(Boolean);
+  if(sample){frames=[];sample=false;hAuto=true;if(got[0]){S.w.value=Math.min(got[0].w,640)}}
+  frames.push(...got);sizeFromFirst();renderStrip();
+  $('stat').textContent='Đã thêm '+got.length+' ảnh'+(got.length<fs.length?' ('+(fs.length-got.length)+' ảnh không đọc được)':'')+'. Bấm Tạo GIF khi đã sẵn sàng.';
+}
+$('pick').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+$('pickL').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pick').click()}});
+const dr=document.body;
+dr.addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('on')});
+dr.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('on')});
+dr.addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('on');addFiles(e.dataTransfer.files)});
+$('rev').addEventListener('click',()=>{frames.reverse();renderStrip()});
+$('clr').addEventListener('click',()=>{frames=[];sample=false;renderStrip();$('stat').textContent='Đã xoá hết. Thêm ảnh để bắt đầu.'});
+
+S.spd.addEventListener('input',()=>{$('spdv').textContent=S.spd.value});
+S.w.addEventListener('input',()=>sizeFromFirst());
+S.h.addEventListener('input',()=>{hAuto=false});
+for(const k in S)S[k].addEventListener('change',save);
+$('spdv').textContent=S.spd.value;
+S.tsz.addEventListener('input',()=>{$('tszv').textContent=S.tsz.value});$('tszv').textContent=S.tsz.value;
+S.txt.addEventListener('input',save);
+
+function tick(t){
+  const s=seq(),w=W(),h=H();
+  if(pv.width!==w||pv.height!==h){pv.width=w;pv.height=h}
+  if(!s.length){draw(px,null,w,h);$('info').textContent=''}
+  else{if(cur>=s.length)cur=0;const f=frames[s[cur]];
+    if(t-last>=dly(f)){last=t;cur=(cur+1)%s.length}
+    draw(px,frames[s[cur]],w,h,s[cur]);$('info').textContent=w+'×'+h+' · khung '+(s[cur]+1)+'/'+frames.length;
+    document.querySelectorAll('.fr').forEach((el,i)=>el.classList.toggle('cur',i===s[cur]))}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+renderStrip();
+
+const wurl=URL.createObjectURL(new Blob([$('wk').textContent],{type:'text/javascript'}));
+$('make').addEventListener('click',()=>{
+  const s=seq();if(!s.length){$('stat').textContent='Cần ít nhất 1 ảnh.';return}
+  const w=W(),h=H(),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});
+  const data=s.map(i=>{draw(g,frames[i],w,h,i);return{data:g.getImageData(0,0,w,h).data.buffer,delay:dly(frames[i])}});
+  $('make').disabled=true;$('prog').style.width='0';$('stat').textContent='Đang mã hoá…';
+  const t0=performance.now(),wk=new Worker(wurl);
+  wk.onmessage=e=>{const m=e.data;
+    if(m.p!==undefined){$('prog').style.width=(m.p*100)+'%';$('stat').textContent='Đang mã hoá khung '+m.i+'/'+m.n+'…';return}
+    wk.terminate();$('make').disabled=false;
+    gifBlob=new Blob([m.done],{type:'image/gif'});if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=URL.createObjectURL(gifBlob);
+    $('gif').src=gifUrl;$('out').hidden=false;
+    const kb=gifBlob.size/1024;$('sz').textContent=kb>1024?(kb/1024).toFixed(2)+' MB':Math.round(kb)+' KB';
+    const tot=data.reduce((a,f)=>a+f.delay,0);
+    $('meta').textContent=w+'×'+h+' px · '+data.length+' khung · '+(tot/1000).toFixed(1)+' giây mỗi vòng · '+S.cols.value+' màu';
+    $('stat').textContent='Xong trong '+((performance.now()-t0)/1000).toFixed(1)+' giây.';
+    $('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  };
+  wk.onerror=e=>{wk.terminate();$('make').disabled=false;$('stat').textContent='Lỗi khi mã hoá: '+(e.message||'không rõ');};
+  wk.postMessage({frames:data,w,h,loop:+S.loop.value,colors:+S.cols.value,dither:S.dith.checked},data.map(f=>f.data));
+});
+
+const inClaude=!!(window.claude&&window.claude.use);
+if(inClaude){$('dl').hidden=true;window.claude.use('downloads').then(d=>{if(d){downloads=d;$('dl').hidden=false}}).catch(()=>{})}
+$('dl').addEventListener('click',async()=>{
+  if(!gifBlob)return;
+  const name=(($('fn').value||'anh-dong').trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\.gif$/i,'')||'anh-dong')+'.gif';
+  if(!inClaude){const a=document.createElement('a');a.href=gifUrl;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    $('dlmsg').textContent='Đã tải '+name+' vào thư mục Tải về (Downloads) của trình duyệt.';return}
+  if(!downloads)return;
+  try{await downloads.save({filename:name,data:gifBlob});$('dlmsg').textContent='Đã lưu file '+name+'.'}
+  catch(e){$('dlmsg').textContent=e&&e.code==='declined'?'Bạn đã huỷ lưu file.':'Không lưu được ở đây. Nhấn chuột phải vào ảnh và chọn Lưu ảnh.'}
+});
+}
+</script>
+</body>
+</html>

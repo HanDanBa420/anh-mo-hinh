@@ -29,3 +29,8 @@
 
 __pycache__/
 *.pyc
+
+# cong cu GIF (trang web chuyen anh/video sang GIF)
+!/gif convert/
+/gif convert/*
+!/gif convert/*.html
