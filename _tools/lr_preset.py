@@ -387,7 +387,8 @@ def ap_preset(img, chu, la_moi):
     return mo_phong(img, chu) if la_moi else lut.apply(img, chu)
 
 
-def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset"):
+def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset", ds=None, the=None, mo_dau="19 PRESET MÀU", ten_bang="so_sanh_tat_ca_preset"):
+    """ds: danh sach muc (xem danh_sach_tat_ca); the: {chi so muc: (tieu de, mau, dong duoi)} = the ngan cach truoc muc do"""
     import subprocess
     from PIL import Image, ImageOps, ImageDraw
     FW, FH, PH, TOP = 1080, 1920, 1440, 240
@@ -395,7 +396,11 @@ def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset"):
     f_cn = _font("C:/Windows/Fonts/msyhbd.ttc", 56)
     f_tag = _font(AB, 34)
     goc = [np.asarray(ImageOps.fit(ImageOps.exif_transpose(Image.open(p)).convert("RGB"), (FW, PH), Image.LANCZOS)) for p in paths]
-    ds = danh_sach_tat_ca()
+    ds = ds or danh_sach_tat_ca()
+    if the is None:
+        j = next(i for i, m in enumerate(ds) if m[5])
+        the = {0: ("BỘ CŨ  ·  SỐ 1 – 11", VANG, "LUT tôi tự làm (A–K)"),
+               j: ("BỘ MỚI  ·  MỚI 1 – 8", XANH, "Chép từ hướng dẫn Lightroom trên Douyin (L–S)")}
     out_dir = os.path.join(ROOT, "ket qua", "preset")
     os.makedirs(out_dir, exist_ok=True)
 
@@ -427,13 +432,12 @@ def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset"):
                            "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     ghi = lambda fr, n: [pr.stdin.write(fr.tobytes()) for _ in range(n)]
-    ghi(khung(goc[0], tieu_de=("19 PRESET MÀU", VANG), dong_duoi="Trái vạch: đã chỉnh  •  Phải vạch: ảnh gốc"), int(1.6 * fps))
+    ghi(khung(goc[0], tieu_de=(mo_dau, VANG), dong_duoi="Trái vạch: đã chỉnh  •  Phải vạch: ảnh gốc"), int(1.6 * fps))
     ket_qua = {}
     for idx, muc in enumerate(ds):
-        if idx == 0:
-            ghi(khung(goc[0], tieu_de=("BỘ CŨ  ·  SỐ 1 – 11", VANG), dong_duoi="LUT tôi tự làm (A–K)"), int(1.2 * fps))
-        if muc[5] and not ds[idx - 1][5]:
-            ghi(khung(goc[0], tieu_de=("BỘ MỚI  ·  MỚI 1 – 8", XANH), dong_duoi="Chép từ hướng dẫn Lightroom trên Douyin (L–S)"), int(1.2 * fps))
+        if idx in the:
+            tt, mau, dd = the[idx]
+            ghi(khung(goc[0], tieu_de=(tt, mau), dong_duoi=dd), int(1.2 * fps))
         ket_qua[muc[0]] = []
         for g in goc:
             sau = ap_preset(g, muc[1], muc[5])
@@ -473,7 +477,7 @@ def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset"):
             d.rectangle([x, y, x + TW, y + 64], fill=(0, 0, 0))
             d.text((x + 10, y + 4), so, font=f_lab, fill=mau)
             d.text((x + 10, y + 38), ten_hien, font=f_lab_cn if la_moi else _font(AB, 22), fill="white")
-        sp = os.path.join(out_dir, f"so_sanh_tat_ca_preset_anh{gi + 1}.jpg")
+        sp = os.path.join(out_dir, f"{ten_bang}_anh{gi + 1}.jpg")
         S.save(sp, quality=88)
         print(sp)
 
