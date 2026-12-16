@@ -2,6 +2,7 @@
   python lr_preset.py tao                    -> ghi preset/lightroom/*.xmp, preset/lightroom/preset_mo_hinh_douyin.zip, preset/LUT_L.. .cube
   python lr_preset.py so_sanh <anh1> [anh2]  -> anh so sanh danh so (goc + tung LUT) vao ket qua/preset
   python lr_preset.py demo <anh1> [anh2]     -> video demo quet truoc/sau + bang so sanh mo phong day du
+  python lr_preset.py demo_tat_ca <anh..>    -> demo ca 19 preset: bo cu A-K so 1-11, bo moi L-S so MOI 1-8
 XMP giu DUNG thong so trong anh chup man hinh (ca ket cau, ro net, khu suong, lam net, khu nhieu, vien toi, hat).
 LUT chi gan dung phan mau + sang toi (phoi sang, tuong phan, vung sang/toi, trang/den, nhiet do mau, do bao hoa);
 ket cau, ro net, lam net, khu nhieu, vien toi, hat thi LUT khong lam duoc. Khu suong chi gan dung phan toan cuc."""
@@ -367,9 +368,121 @@ def demo(paths, fps=30):
     print(sp)
 
 
+# ---------------- Demo tong hop: bo cu A-K (so 1-11) + bo moi L-S (so rieng MOI 1-8) ----------------
+CU = {"A": "Tối điện ảnh", "B": "Xanh lạnh studio", "C": "Tự nhiên tương phản", "D": "Film ấm mơ màng",
+      "E": "Nền giấy ấm", "F": "Trắng sáng high-key", "G": "Teal-orange điện ảnh", "H": "Anime rực",
+      "I": "Tối ngầu", "J": "Film cổ", "K": "Lạnh kim loại"}
+VANG, XANH = (255, 214, 60), (90, 220, 255)
+
+
+def danh_sach_tat_ca():
+    """[(nhan so, chu LUT, ten hien thi, mo ta, mau, la_moi)]"""
+    ds = [(str(i + 1), k, f"{k} · {v}", "Bộ cũ · chỉ đổi màu và sáng tối", VANG, False) for i, (k, v) in enumerate(CU.items())]
+    ds += [(f"MỚI {i + 1}", k, f"{k} · {PRESETS[k]['tac_gia']}", MO_TA_VI[k], XANH, True) for i, k in enumerate(PRESETS)]
+    return ds
+
+
+def ap_preset(img, chu, la_moi):
+    import lut
+    return mo_phong(img, chu) if la_moi else lut.apply(img, chu)
+
+
+def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset"):
+    import subprocess
+    from PIL import Image, ImageOps, ImageDraw
+    FW, FH, PH, TOP = 1080, 1920, 1440, 240
+    AB = "C:/Windows/Fonts/arialbd.ttf"
+    f_cn = _font("C:/Windows/Fonts/msyhbd.ttc", 56)
+    f_tag = _font(AB, 34)
+    goc = [np.asarray(ImageOps.fit(ImageOps.exif_transpose(Image.open(p)).convert("RGB"), (FW, PH), Image.LANCZOS)) for p in paths]
+    ds = danh_sach_tat_ca()
+    out_dir = os.path.join(ROOT, "ket qua", "preset")
+    os.makedirs(out_dir, exist_ok=True)
+
+    def vua(d, txt, size, w):
+        while d.textlength(txt, font=_font(AB, size)) > w:
+            size -= 2
+        return _font(AB, size)
+
+    def khung(photo, muc=None, tieu_de=None, dong_duoi=None):
+        c = Image.new("RGB", (FW, FH), (14, 14, 16))
+        c.paste(Image.fromarray(photo), (0, TOP))
+        d = ImageDraw.Draw(c)
+        if muc:
+            so, chu, ten_hien, mo_ta, mau, la_moi = muc
+            f_so = _font(AB, 110)
+            d.text((44, 120), so, font=f_so, fill=mau, anchor="lm")
+            x = 44 + d.textlength(so, font=f_so) + 34
+            d.text((x, 122), ten_hien, font=f_cn if la_moi else vua(d, ten_hien, 56, FW - x - 30), fill="white", anchor="lm")
+            dong_duoi = mo_ta
+        if tieu_de:
+            d.text((FW // 2, 120), tieu_de[0], font=vua(d, tieu_de[0], 76, FW - 60), fill=tieu_de[1], anchor="mm")
+        if dong_duoi:
+            d.text((FW // 2, TOP + PH + 120), dong_duoi, font=vua(d, dong_duoi, 40, FW - 80), fill=(230, 230, 230), anchor="mm")
+        return np.asarray(c)
+
+    ff = "C:/teo/tools/ffmpeg/bin/ffmpeg.exe"
+    out = os.path.join(out_dir, ten + ".mp4")
+    pr = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                           "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+    ghi = lambda fr, n: [pr.stdin.write(fr.tobytes()) for _ in range(n)]
+    ghi(khung(goc[0], tieu_de=("19 PRESET MÀU", VANG), dong_duoi="Trái vạch: đã chỉnh  •  Phải vạch: ảnh gốc"), int(1.6 * fps))
+    ket_qua = {}
+    for idx, muc in enumerate(ds):
+        if idx == 0:
+            ghi(khung(goc[0], tieu_de=("BỘ CŨ  ·  SỐ 1 – 11", VANG), dong_duoi="LUT tôi tự làm (A–K)"), int(1.2 * fps))
+        if muc[5] and not ds[idx - 1][5]:
+            ghi(khung(goc[0], tieu_de=("BỘ MỚI  ·  MỚI 1 – 8", XANH), dong_duoi="Chép từ hướng dẫn Lightroom trên Douyin (L–S)"), int(1.2 * fps))
+        ket_qua[muc[0]] = []
+        for g in goc:
+            sau = ap_preset(g, muc[1], muc[5])
+            ket_qua[muc[0]].append(sau)
+            A, B = khung(g, muc), khung(sau, muc)
+            n_wait, n_wipe, n_hold = int(0.25 * fps), int(0.7 * fps), int(0.75 * fps)
+            for i in range(n_wait + n_wipe + n_hold):
+                t = np.clip((i - n_wait) / n_wipe, 0, 1)
+                t = t * t * (3 - 2 * t)
+                pos = int(round(t * FW))
+                fr = A.copy()
+                fr[TOP:TOP + PH, :pos] = B[TOP:TOP + PH, :pos]
+                if 0 < pos < FW:
+                    fr[TOP:TOP + PH, max(pos - 2, 0):pos + 2] = 255
+                fr = Image.fromarray(fr)
+                d = ImageDraw.Draw(fr)
+                if pos < FW - 160:
+                    d.text((FW - 24, TOP + 20), "GỐC", font=f_tag, fill="white", anchor="ra", stroke_width=2, stroke_fill="black")
+                if pos > 160:
+                    d.text((24, TOP + 20), "SAU", font=f_tag, fill=muc[4], anchor="la", stroke_width=2, stroke_fill="black")
+                pr.stdin.write(np.asarray(fr).tobytes())
+    pr.stdin.close()
+    pr.wait()
+    print(out)
+    # bang so sanh: moi anh 1 bang 5 cot x 4 hang (goc + 19 preset)
+    TW, TH, C = 360, 480, 5
+    f_lab = _font(AB, 30)
+    f_lab_cn = _font("C:/Windows/Fonts/msyhbd.ttc", 22)
+    for gi, g in enumerate(goc):
+        o = [("GỐC", None, "Ảnh gốc", None, (255, 255, 255), False, g)] + [m + (ket_qua[m[0]][gi],) for m in ds]
+        R = (len(o) + C - 1) // C
+        S = Image.new("RGB", (C * (TW + 6), R * (TH + 6)), (14, 14, 16))
+        d = ImageDraw.Draw(S)
+        for i, (so, chu, ten_hien, _, mau, la_moi, a) in enumerate(o):
+            x, y = (i % C) * (TW + 6), (i // C) * (TH + 6)
+            S.paste(Image.fromarray(a).resize((TW, TH), Image.LANCZOS), (x, y))
+            d.rectangle([x, y, x + TW, y + 64], fill=(0, 0, 0))
+            d.text((x + 10, y + 4), so, font=f_lab, fill=mau)
+            d.text((x + 10, y + 38), ten_hien, font=f_lab_cn if la_moi else _font(AB, 22), fill="white")
+        sp = os.path.join(out_dir, f"so_sanh_tat_ca_preset_anh{gi + 1}.jpg")
+        S.save(sp, quality=88)
+        print(sp)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "tao":
         tao()
+    elif len(sys.argv) > 2 and sys.argv[1] == "demo_tat_ca":
+        demo_tat_ca(sys.argv[2:])
     elif len(sys.argv) > 2 and sys.argv[1] == "demo":
         demo(sys.argv[2:])
     elif len(sys.argv) > 2 and sys.argv[1] == "so_sanh":
