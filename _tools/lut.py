@@ -98,10 +98,39 @@ def write_cube(letter):
 def find(lut):
     if os.path.isfile(str(lut)):
         return str(lut)
+    lut = giai_ma(lut)
+    if os.path.isfile(lut):
+        return lut
     for f in sorted(os.listdir(PRESET)):
         if f.upper().startswith(f"LUT_{str(lut).upper()}_") and f.lower().endswith(".cube"):
             return os.path.join(PRESET, f)
     raise FileNotFoundError(f"Khong thay LUT '{lut}' trong {PRESET}")
+
+
+CU = "ABCDEFGHIJK"      # so 1-11 (bo cu)
+MOI = "LMNOPQRS"        # MOI 1-8 (chep tu huong dan Lightroom Douyin)
+
+
+def giai_ma(ten):
+    """'so 8' / '8' -> H, 'MOI 3' / 'mới 3' -> N, 'MAU 6' / 'mẫu 6' -> T06; chu/ma/duong dan giu nguyen."""
+    import unicodedata
+    s = str(ten).strip()
+    if os.path.isfile(s):
+        return s
+    k = "".join(c for c in unicodedata.normalize("NFD", s.replace("đ", "d").replace("Đ", "D"))
+                if unicodedata.category(c) != "Mn").upper().replace("SỐ", "SO")
+    k = " ".join(k.split())
+    import re
+    m = re.fullmatch(r"(?:SO\s*)?(\d+)", k)
+    if m and 1 <= int(m.group(1)) <= len(CU):
+        return CU[int(m.group(1)) - 1]
+    m = re.fullmatch(r"MOI\s*(\d+)", k)
+    if m and 1 <= int(m.group(1)) <= len(MOI):
+        return MOI[int(m.group(1)) - 1]
+    m = re.fullmatch(r"MAU\s*(\d+)", k)
+    if m:
+        return f"T{int(m.group(1)):02d}"
+    return k
 
 
 _cache = {}
@@ -142,6 +171,22 @@ def apply(img, lut, do_manh=1.0):
     if do_manh != 1.0:
         out = img.astype(np.float32) / 255 * (1 - do_manh) + out * do_manh
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def ghi_pha(lut, do_manh, path):
+    """ghi file .cube = LUT tron voi anh goc theo do_manh (0..1), dung cho ffmpeg lut3d"""
+    t = load(lut)
+    n = t.shape[0]
+    g = np.stack(np.meshgrid(*[np.linspace(0, 1, n)] * 3, indexing="ij"), -1)
+    out = g * (1 - do_manh) + t * do_manh
+    with open(path, "w") as f:
+        f.write(f"LUT_3D_SIZE {n}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n")
+        for bi in range(n):
+            for gi in range(n):
+                for ri in range(n):
+                    v = out[ri, gi, bi]
+                    f.write(f"{v[0]:.6f} {v[1]:.6f} {v[2]:.6f}\n")
+    return path
 
 
 if __name__ == "__main__":

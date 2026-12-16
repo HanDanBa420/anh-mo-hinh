@@ -43,8 +43,8 @@ plan = {
     "tu_do_mat": True, "lop_phu": True, "do_dai": do_dai,
     "so_kieu": 0, "ti_le_chuyen": 1.0,
 }
-if kieu == "2":          # chi popup khung vuong, cham hon, bo bot beat
-    plan.update(chuyen_canh=["khung_vuong"], canh_toi_thieu=1.1, toc_do_chuyen=1.6)
+if kieu == "2":          # chuyen canh manh nhung cham hon, bo bot beat (khung vuong da tat 2026-12-14)
+    plan.update(chuyen_canh="manh", canh_toi_thieu=1.1, toc_do_chuyen=1.6)
 elif kieu == "3":        # nhe nhang (chill)
     plan.update(chuyen_canh="chill", canh_toi_thieu=0.9)
 else:                    # cong thuc v7: manh, moi diem cat deu co chuyen canh

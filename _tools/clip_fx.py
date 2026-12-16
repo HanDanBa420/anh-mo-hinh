@@ -10,7 +10,8 @@ PHAN A - SO CHE clip (chay bang FFmpeg, ghi ra file):
                    "cat"  (cat lap day 9:16, khong vien)
                    "nen_mo" (giu nguyen khung hinh, nen phia sau la chinh clip lam mo - khong vien den)
        cx:         vi tri giu khi cat (0 = trai, 0.5 = giua, 1 = phai)
-       lut:        "A".."F" hoac duong dan .cube, None = giu mau goc
+       lut:        "so 8" | "MOI 3" | "MAU 6" | chu/ma (A..S, T01..) | duong dan .cube, None = giu mau goc
+       lut_do_manh: 0..1 (tron voi mau goc)
     score(path)                      -> diem net / on dinh theo tung 0.1s (de chon doan dep)
 
     color_stats / color_ref / color_match -> dong bo mau giua cac clip
@@ -95,15 +96,11 @@ STAB = {  # (shakiness, smoothing, tripod)
 def _lut_path(lut):
     if not lut:
         return None
-    if os.path.isfile(str(lut)):
-        return lut
-    for f in os.listdir(PRESET_DIR):
-        if f.upper().startswith(f"LUT_{str(lut).upper()}_") and f.endswith(".cube"):
-            return os.path.join(PRESET_DIR, f)
-    raise FileNotFoundError(f"Khong thay LUT {lut}")
+    import lut as LUT          # hieu ca cach goi "so 8", "MOI 3", "MAU 6"
+    return LUT.find(lut)
 
 
-def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, net=0.6, khu_nhieu=1.5,
+def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, lut_do_manh=1.0, net=0.6, khu_nhieu=1.5,
          sang=0.0, tuong_phan=1.0, bao_hoa=1.0, bo_vien=True, log=print):
     """So che 1 clip -> 1080x1920 30fps, khong vien den. Tra ve dict thong tin."""
     info = probe(src)
@@ -143,7 +140,11 @@ def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, net=0.6,
     lp = _lut_path(lut)
     lut_f = []
     if lp:
-        shutil.copy(lp, os.path.join(work, "_lut.cube"))
+        if float(lut_do_manh) < 1:
+            import lut as LUT
+            LUT.ghi_pha(lp, float(lut_do_manh), os.path.join(work, "_lut.cube"))
+        else:
+            shutil.copy(lp, os.path.join(work, "_lut.cube"))
         lut_f = ["lut3d=_lut.cube"]
     head = ",".join(pre + stab + clean)
     sc = max(W / iw, H / ih)

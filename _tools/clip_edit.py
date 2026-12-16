@@ -15,7 +15,8 @@ plan.json (bat buoc: "thu_muc", "ra", va "nhac" HOAC "video_mau"). Duong dan dun
 
   "chong_rung": "vua",           # tat | nhe | vua | manh | khoa
   "khung": "tu_dong",            # tu_dong | bam (lia theo mo hinh) | cat | nen_mo
-  "lut": null,                   # "A".."F" hoac null
+  "lut": null,                   # null (giu mau goc) | "so 8" | "MOI 3" | "MAU 6" | "H" | "T06"
+  "lut_do_manh": 1.0,            # 0..1, tron LUT voi mau goc
   "dong_bo_mau": 0.7,            # 0 = tat, 1 = dong bo hoan toan
   "chuyen_canh": "manh",         # manh | nhe | tat_ca | chill | dien_anh | phonk | cong_nghe | co_dien | anime | [ten, ...]
   "ti_le_chuyen": 0.35,          # phan diem cat co hieu ung (beat manh nhat); con lai cat thang. chill mac dinh 1.0
@@ -60,12 +61,12 @@ def prep_all(plan, work):
     files = sorted(f for f in os.listdir(src) if f.lower().endswith(VID_EXT))
     if not files:
         raise SystemExit(f"Khong co clip nao trong {src}")
-    opts = {k: plan[k] for k in ("chong_rung", "khung", "lut") if k in plan}
+    opts = {k: plan[k] for k in ("chong_rung", "khung", "lut", "lut_do_manh") if k in plan}
     out = []
     for f in files:
         p = os.path.join(src, f)
         per = plan.get("clip", {}).get(f, {})
-        o = dict(opts, cx=per.get("cx", 0.5), **{k: per[k] for k in ("khung", "chong_rung", "lut") if k in per})
+        o = dict(opts, cx=per.get("cx", 0.5), **{k: per[k] for k in ("khung", "chong_rung", "lut", "lut_do_manh") if k in per})
         key = f"{PREP_VER}|{f}|{os.path.getmtime(p)}|{json.dumps(o, sort_keys=True)}"
         dst = os.path.join(work, os.path.splitext(f)[0] + "_prep.mp4")
         tag = dst + ".key"

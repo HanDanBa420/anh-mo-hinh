@@ -284,6 +284,19 @@ def main(plan_path):
     if net:
         print(f"Lam net AI ({net}) {len(pics)} anh (lan dau hoi lau, sau do dung lai)...", flush=True)
     imgs = {p["file"]: ImageOps.exif_transpose(Image.open(src_path(p["file"]))).convert("RGB") for p in pics}
+    # LUT mau (chi khi nguoi dung keu): "lut": "so 8" | "MOI 3" | "MAU 6" | "H" | "T06" | duong dan .cube; "lut_do_manh": 0..1
+    lut_ma = plan.get("lut")
+    lut_dm = float(plan.get("lut_do_manh", 1.0) or 1.0)
+
+    def ap_lut(im):
+        if not lut_ma:
+            return im
+        import lut as LUT
+        return Image.fromarray(LUT.apply(np.asarray(im.convert("RGB")), lut_ma, lut_dm))
+    if lut_ma:
+        import lut as LUT
+        print(f"Ap LUT {lut_ma} -> {os.path.basename(LUT.find(lut_ma))}, do manh {lut_dm:g}", flush=True)
+        imgs = {k: ap_lut(v) for k, v in imgs.items()}
     # nhip: tu bai nhac ("nhac", cat theo beat) hoac tu video mau; "do_dai" cat ngan lai
     import clip_edit as CE
     cuts, total, audio_src, a_start = CE.timeline(plan)
@@ -409,7 +422,7 @@ def main(plan_path):
         import mograph as MG
         K = next((k for k in range(1, n_shots) if bounds[k] >= md.get("dai_toi_thieu", 2.8)), 1)
         D = bounds[K] + cut_half[K] + 0.05
-        im0 = ImageOps.exif_transpose(Image.open(src_path(md["anh"]))).convert("RGB")
+        im0 = ap_lut(ImageOps.exif_transpose(Image.open(src_path(md["anh"]))).convert("RGB"))
         w_goc = ImageOps.exif_transpose(Image.open(os.path.join(src, md["anh"]))).width
         k_mat = im0.width / w_goc                      # toa do mat ghi theo anh goc
         intro = list(MG.intro_frames(im0, md["chu"].split("|"), md.get("phu", ""), D, md.get("mau", "tu_dong"),

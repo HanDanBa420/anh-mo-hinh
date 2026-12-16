@@ -19,7 +19,7 @@ set "NHAC="
 set /p "NHAC=  (Enter = nhac va nhip video mau 7655): "
 echo.
 echo CHUYEN CANH: 1 = manh, don dap (cong thuc v7)
-echo              2 = chi popup khung vuong, cham hon
+echo              2 = manh nhung cham, cat thua hon
 echo              3 = nhe nhang (chill)
 set "KIEU_CHUYEN=1"
 set /p "KIEU_CHUYEN=  Chon (Enter = 1): "
