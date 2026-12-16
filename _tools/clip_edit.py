@@ -121,14 +121,24 @@ MAU_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 NHAC_DUOI = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".mp4", ".mov", ".webm")
 
 
-def tim_nhac(ten, seed=1):
-    """'nhac' co the la: duong dan day du, ten file (hoac mot phan ten) trong thu muc 'nhac', hoac 'ngau_nhien'."""
+def tim_nhac(ten, seed=1, dai=None):
+    """'nhac' co the la: duong dan day du, ten file (hoac mot phan ten) trong thu muc 'nhac', hoac 'ngau_nhien'.
+    'ngau_nhien' tranh bai co giong nguoi noi va bai ngan hon video (xem nhac/_danh_sach_nhac.csv)."""
     if not ten or os.path.isfile(ten):
         return ten
     fs = sorted(f for f in os.listdir(NHAC_DIR) if f.lower().endswith(NHAC_DUOI)) if os.path.isdir(NHAC_DIR) else []
     if not fs:
         raise SystemExit("Thu muc 'nhac' dang trong - chep file nhac vao G:/anh mo hinh/nhac")
     if ten in ("ngau_nhien", "random"):
+        try:
+            import phan_loai_nhac as PL
+            ds = {r["file"]: r for r in PL.main(in_ra=False)}     # chi phan tich bai moi them
+        except Exception as e:
+            print("(Khong phan loai duoc nhac:", e, ")")
+            ds = {}
+        hop = [f for f in fs if ds.get(f, {}).get("loai", "nhac") == "nhac"
+               and float(ds.get(f, {}).get("dai_giay") or 999) >= float(dai or 0) + 2]
+        fs = hop or fs
         return os.path.join(NHAC_DIR, fs[np.random.default_rng(seed).integers(len(fs))])
     hit = [f for f in fs if f == ten] or [f for f in fs if ten.lower() in f.lower()]
     if not hit:
@@ -150,7 +160,7 @@ def tim_mau(ten):
 def timeline(plan):
     """Tra ve (diem cat, tong thoi gian, file am thanh, giay bat dau trong file am thanh)."""
     if plan.get("nhac"):
-        plan["nhac"] = tim_nhac(plan["nhac"], plan.get("seed", 1))
+        plan["nhac"] = tim_nhac(plan["nhac"], plan.get("seed", 1), plan.get("do_dai"))
     if plan.get("video_mau"):
         plan["video_mau"] = tim_mau(plan["video_mau"])
     dai = plan.get("do_dai")
