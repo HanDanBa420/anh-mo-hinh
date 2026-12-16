@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Phan loai bai trong thu muc 'nhac': nhac thuong / co giong nguoi noi, kem BPM va do dai.
 
+Ten file duoc ghi them BPM + do dai o cuoi: "tac gia - tieu de [id] (109 BPM, 35s).m4a"
+(bai co giong noi: "(LOI NOI, 109 BPM, 35s)"). Nhat ky ten cu -> moi: _work/doi_ten_nhac.csv.
 Ket qua: nhac/_danh_sach_nhac.csv (mo bang Excel duoc). Cot 'loai':
   nhac      = nhac binh thuong
   loi_noi   = co giong nguoi noi (thuyet minh, huong dan) -> che do "ngau_nhien" se tranh
@@ -10,7 +12,7 @@ Chay:  python phan_loai_nhac.py            (chi phan tich bai moi)
        python phan_loai_nhac.py lai        (phan tich lai tat ca, van giu dong sua tay)
        python phan_loai_nhac.py pho <tu> <den>   (anh pho am cac bai xep hang tu..den de soi)
 """
-import csv, os, sys, json
+import csv, os, re, sys, json, datetime
 import numpy as np
 
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +22,46 @@ CACHE = os.path.join(GOC, "_work", "nhac_dac_trung.json")
 DUOI = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".mp4", ".mov", ".webm")
 SR, N, HOP = 16000, 512, 160          # 10 ms/khung
 COT = ["loai", "bpm", "dai_giay", "diem_loi_noi", "sua_tay", "file"]
+NHAT_KY = os.path.join(GOC, "_work", "doi_ten_nhac.csv")
+_NHAN = re.compile(r" \((?:LỜI NÓI, )?\d+ BPM, \d+s\)$")
+
+
+def goc(f):
+    """ten bai khong co duoi file va khong co nhan (BPM, do dai)"""
+    return _NHAN.sub("", os.path.splitext(f)[0])
+
+
+def ten_co_nhan(f, r):
+    bpm, dai = float(r["bpm"] or 0), float(r["dai_giay"] or 0)
+    if bpm <= 0 or dai <= 0:
+        return f
+    nhan = f"{'LỜI NÓI, ' if r['loai'] == 'loi_noi' else ''}{round(bpm)} BPM, {round(dai)}s"
+    return f"{goc(f)} ({nhan}){os.path.splitext(f)[1]}"
+
+
+def gan_ten(rows, cache):
+    """doi ten file nhac cho co BPM + do dai o cuoi; ghi nhat ky; doi khoa cache theo ten moi"""
+    moi_lan = []
+    for r in rows:
+        f = r["file"]
+        g = ten_co_nhan(f, r)
+        if g == f or os.path.exists(os.path.join(NHAC, g)):
+            continue
+        os.rename(os.path.join(NHAC, f), os.path.join(NHAC, g))
+        for k in [k for k in cache if k.split("|")[0] == f]:
+            cache[g + "|" + k.split("|", 1)[1]] = cache.pop(k)
+        moi_lan.append((f, g))
+        r["file"] = g
+    if moi_lan:
+        co = os.path.exists(NHAT_KY)
+        with open(NHAT_KY, "a", encoding="utf-8-sig", newline="") as fh:
+            w = csv.writer(fh)
+            if not co:
+                w.writerow(["ngay", "ten_cu", "ten_moi"])
+            d = datetime.date.today().isoformat()
+            for a, b in moi_lan:
+                w.writerow([d, a, b])
+    return len(moi_lan)
 
 
 def _decode(p, toi_da=180):
@@ -111,10 +153,10 @@ def ghi_csv(rows):
             w.writerow({k: r.get(k, "") for k in COT})
 
 
-def main(lai=False, nguong=0.45, in_ra=True):
+def main(lai=False, nguong=0.45, in_ra=True, doi_ten=True):
     fs = sorted(f for f in os.listdir(NHAC) if f.lower().endswith(DUOI))
     cache = json.load(open(CACHE, encoding="utf-8")) if os.path.exists(CACHE) else {}
-    cu = doc_csv()
+    cu = {goc(f): r for f, r in doc_csv().items()}
     rows = []
     for i, f in enumerate(fs):
         p = os.path.join(NHAC, f)
@@ -132,11 +174,15 @@ def main(lai=False, nguong=0.45, in_ra=True):
         sc = diem(d)
         r = {"loai": "loi_noi" if sc >= nguong else "nhac", "bpm": d["bpm"], "dai_giay": d["dai"],
              "diem_loi_noi": sc, "sua_tay": "", "file": f}
-        if f in cu and cu[f].get("sua_tay", "").strip():       # giu dong nguoi dung da sua
-            r["loai"], r["sua_tay"] = cu[f]["loai"], cu[f]["sua_tay"]
+        c = cu.get(goc(f))
+        if c and c.get("sua_tay", "").strip():                  # giu dong nguoi dung da sua
+            r["loai"], r["sua_tay"] = c["loai"], c["sua_tay"]
         rows.append(r)
+    n_doi = gan_ten(rows, cache) if doi_ten else 0
     json.dump(cache, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False)
     ghi_csv(rows)
+    if n_doi and in_ra:
+        print(f"Da ghi BPM + do dai vao ten {n_doi} file (nhat ky: {NHAT_KY})")
     n = sum(r["loai"] != "nhac" for r in rows)
     if in_ra:
         print(f"{len(rows)} bai: {len(rows) - n} nhac, {n} co loi noi -> {CSV}")

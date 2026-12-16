@@ -140,7 +140,8 @@ def tim_nhac(ten, seed=1, dai=None):
                and float(ds.get(f, {}).get("dai_giay") or 999) >= float(dai or 0) + 2]
         fs = hop or fs
         return os.path.join(NHAC_DIR, fs[np.random.default_rng(seed).integers(len(fs))])
-    hit = [f for f in fs if f == ten] or [f for f in fs if ten.lower() in f.lower()]
+    k = os.path.splitext(ten)[0] if ten.lower().endswith(NHAC_DUOI) else ten     # ten cu co duoi file van tim duoc
+    hit = [f for f in fs if f == ten] or [f for f in fs if k.lower() in f.lower()]
     if not hit:
         raise SystemExit("Khong thay bai '%s' trong thu muc nhac. Dang co: %s" % (ten, ", ".join(fs)))
     return os.path.join(NHAC_DIR, hit[0])
