@@ -3,8 +3,12 @@
 Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15–30 giây, từ ảnh/clip mô hình (Gundam, figure). Trả lời bằng tiếng Việt.
 
 ## Thư mục
-- `anh lam edit` – ảnh để edit · `clip lam edit` – clip tự quay · `mau video` – video mẫu Douyin · `mau` – ảnh mẫu
-- `nhac` – nhạc người dùng chọn (mp3/wav/m4a, hoặc video có nhạc)
+- `anh lam edit` – ảnh để edit · `clip lam edit` – clip tự quay
+- `mau` – ảnh mẫu, mỗi bài đăng 1 thư mục (`tác giả - tiêu đề ngắn [id]`, ảnh cũ là `mau cu [id]`): `1 mecha - gundam` (cả Kamen Rider), `2 figure - nhan vat` (figure gái, 素体, maid), `3 cos - nguoi that`, `4 khac`
+- `mau video` – `1 edit mo hinh` (video mẫu canh nhịp 7655/7513/7705/7424… nằm đây), `2 cos - nguoi that`, `3 khac`. Công cụ tự tìm video mẫu trong thư mục con (`clip_edit.tim_mau`), plan cũ ghi `mau video/<tên>.mp4` vẫn chạy.
+- `huong dan` – bài hướng dẫn tải từ Douyin: `1 pose - tao dang`, `2 chup anh - anh sang`, `3 chinh anh - hau ky`, `4 edit video - AE`, `5 phoi mau`, `6 lam mo hinh`, `7 review - nhap mon`
+- Xếp file tải về (2026-12-16): nhạc nền bài đăng → `nhac` đặt tên `tác giả - tiêu đề [id bài]`, bỏ bài trùng nội dung; nhật ký chuyển ở `_work/sap_xep_2026-12-16.csv` (cũ → mới). `nhac` phải để phẳng, không tạo thư mục con.
+- `nhac` – nhạc người dùng chọn (mp3/wav/m4a, hoặc video có nhạc), khoảng 220 bài
 - `ket qua/video` – video xuất ra (luôn kèm bản `_khong_nhac`) · `_tools` – công cụ · `_work` – kế hoạch (plan .json) và file trung gian
 - Python: `C:\teo\AppData\Local\Programs\Python\Python39\python.exe` (`C:\teo` là junction trỏ tới thư mục hồ sơ `C:\Users\teo`` – dùng đường dẫn này để tránh dấu `; đường dẫn cũ vẫn chạy). FFmpeg lấy từ imageio_ffmpeg. Skill `ffmpeg-skill` (cài bằng `npx ffmpeg-skill`) chạy bằng `py -3.14 <skill>/scripts/<tên>.py` và dùng ffmpeg/ffprobe 9.1 trên PATH (`C:\Users\teo`\tools\ffmpeg\bin`).
 - Dựng video từ ảnh: `python _tools/beat_edit2.py <plan.json>`; plan mẫu yêu thích: `_work/plan_neko_v7.json`. Dựng từ clip: `_tools/clip_edit.py` (chưa chạy trên clip thật lần nào).

@@ -13,10 +13,9 @@ def duration(p):
     m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", r)
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
 
-for f in sorted(os.listdir(SRC)):
+for f, p in sorted((f_, os.path.join(d_, f_)) for d_, _, fs_ in os.walk(SRC) for f_ in fs_):
     if not f.lower().endswith((".mp4", ".mov", ".mkv", ".webm")):
         continue
-    p = os.path.join(SRC, f)
     name = os.path.splitext(f)[0]
     od = os.path.join(OUT, name)
     os.makedirs(od, exist_ok=True)

@@ -48,10 +48,10 @@ units = []  # (ten, loai, [duong dan anh], vector)
 seen = set()
 _ex = os.path.join(WORK, "loai_tru.json")
 EXCLUDE = set(json.load(open(_ex))) if os.path.exists(_ex) else set()  # anh chup man hinh app, khong phai anh
-for f in sorted(os.listdir(IMG_DIR)):
+for f, p in sorted((f_, os.path.join(d_, f_)) for d_, _, fs_ in os.walk(IMG_DIR) for f_ in fs_
+                   if f_.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))):
     if f in EXCLUDE:
         continue
-    p = os.path.join(IMG_DIR, f)
     h = hashlib.md5(open(p, "rb").read()).hexdigest()
     if h in seen:
         continue

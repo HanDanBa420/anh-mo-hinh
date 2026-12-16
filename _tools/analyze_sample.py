@@ -1,7 +1,7 @@
 ﻿import subprocess, re, os, imageio_ffmpeg
 from PIL import Image, ImageDraw
 ff = imageio_ffmpeg.get_ffmpeg_exe()
-v = r"G:\anh mo hinh\mau video\SnapTik.Net_7655347721603255566.mp4"
+v = r"G:\anh mo hinh\mau video\1 edit mo hinh\SnapTik.Net_7655347721603255566.mp4"
 info = subprocess.run([ff, "-hide_banner", "-i", v], capture_output=True, text=True, errors="ignore").stderr
 print("\n".join(l.strip() for l in info.splitlines() if "Duration" in l or "Stream" in l))
 r = subprocess.run([ff, "-hide_banner", "-i", v, "-vf", "select='gt(scene,0.25)',showinfo", "-an", "-f", "null", "-"],

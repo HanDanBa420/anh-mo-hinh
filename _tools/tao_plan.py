@@ -54,7 +54,7 @@ if do_dai <= 12:
 if nhac:
     plan["nhac"] = nhac
 else:
-    plan["video_mau"] = os.path.join(ROOT, "mau video", "SnapTik.Net_7655347721603255566.mp4")
+    plan["video_mau"] = os.path.join(ROOT, "mau video", "1 edit mo hinh", "SnapTik.Net_7655347721603255566.mp4")
 
 out = os.path.join(ROOT, "_work", "plan_tu_chay.json")
 json.dump(plan, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

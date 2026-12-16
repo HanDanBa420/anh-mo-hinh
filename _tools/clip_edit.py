@@ -136,10 +136,14 @@ def tim_nhac(ten, seed=1):
 
 
 def tim_mau(ten):
+    """'video_mau': duong dan day du, ten file hoac 1 phan ten; tim ca trong thu muc con cua 'mau video'
+    (duong dan cu kieu 'mau video/xxx.mp4' van chay sau khi xep video vao thu muc con)."""
     if not ten or os.path.isfile(ten):
         return ten
-    hit = [f for f in sorted(os.listdir(MAU_DIR)) if ten in f]
-    return os.path.join(MAU_DIR, hit[0]) if hit else ten
+    goc = os.path.basename(ten.replace("\\", "/"))
+    fs = [os.path.join(d, f) for d, ds, ff in os.walk(MAU_DIR) for f in sorted(ff) if not ds.sort()]
+    hit = [p for p in fs if os.path.basename(p) == goc] or [p for p in fs if goc in os.path.basename(p)]
+    return hit[0] if hit else ten
 
 
 def timeline(plan):
