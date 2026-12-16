@@ -58,6 +58,12 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - `_tools/xoa_vat.py <ảnh> --vung x0,y0,x1,y1` (tọa độ 0..1, nhiều vùng được) hoặc `--mask <png trắng=xóa>`; mặc định tự bảo vệ mô hình (rembg). Mẫu LaMa ONNX ở `_tools/models/lama_fp32.onnx`. Kết quả `ket qua/xoa vat`.
 - Tốt cho vật nhỏ/vừa (logo, đèn, dây, hộp). Vùng quá lớn (vd cả bàn phím chiếm 40% ảnh) bị nhòe kiểu tranh vẽ → khi đó dùng `doi_nen.py` (nền studio) hoặc làm mờ nền.
 
+**Chỉnh ảnh tĩnh (2026-12-17; học từ `huong dan/3 chinh anh - hau ky`; chỉ làm khi người dùng yêu cầu)**
+- Rửa RAW bản 2 `_tools/rua_raw.py` (cả `rua_raw.bat`, hỏi thêm mức kéo sáng/tối, đuôi file `_v2_…`): bù tối góc theo bảng GainMap có sẵn trong DNG điện thoại (góc tới ×4), giữ vùng cháy sáng, kéo sáng/tối kiểu Lightroom bằng lọc giữ cạnh, tự đặt điểm đen/trắng theo histogram, ép bóng nhẹ cho đen sâu, mặc định KHÔNG làm nét.
+- Tách nền 1 lệnh `_tools/tach_nen.py <ảnh|dng..>` → `ket qua/tach nen/<tên>.png` (RGBA gốc), `_mat_na.png`, `_xem.jpg`. BiRefNet từng ô (`mat_na_net.py`) + tự cắt khe nền lọt giữa lọn tóc (cụm giống nền, bị mô hình bao quanh, không quá tối; `--khong_sua_khe` để tắt) + khử viền màu nền. Cache ô ở `_work/tach_nen/<tên>`.
+- Hậu kỳ poster `_tools/hau_ky.py`: `phat_sang` (mắt/đèn phát sáng, `--vung`, `--mau`, `--mau_mat` khi mắt tối lẫn viền màu khác), `keo_vet` (vệt chuyển động ngang, mô hình giữ nét), `chan_de` (xóa thanh đỡ trong `--vung`, giữ khối mô hình, LaMa vẽ lại nền). Kết quả `ket qua/hau ky`.
+- Spotlight/mờ nền `_tools/spotlight.py` (mức người dùng duyệt: khử nhiễu 2.5, không làm nét tần cao, mờ nền 0.2–0.4).
+
 ## Cách làm việc
 - Tải/cài gì mới phải hỏi người dùng trước.
 - Sau khi dựng, bộ dựng tự chạy `_tools/kiem_tra.py` (ffmpeg-skill): kiểm tra chuẩn TikTok, chuẩn hóa độ to về -14 LUFS nếu lệch > 1 LU hoặc đỉnh > -1 dBTP, xuất bản `_khong_nhac` và bản `_nhe` (khi > 30 MB). Tắt bằng `"kiem_tra": false`.

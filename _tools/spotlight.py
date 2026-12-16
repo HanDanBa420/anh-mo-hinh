@@ -1,9 +1,9 @@
 """Lam mo hau canh (do sau truong anh), lam toi moi truong, den spotlight cheo trai->phai,
 tang net / tuong phan / chi tiet chat lieu tren mo hinh. Giu mau goc cua mo hinh.
 
-    python spotlight.py <anh> <alpha.npy> <ra.jpg> [--chan Y] [--mo 1.0] [--toi 0.4] [--den 1.0] [--net 1.0]
+    python spotlight.py <anh> <alpha.npy hoac _mat_na.png> <ra.jpg> [--chan Y] [--mo 0.4] [--toi 0.42] [--den 1.0] [--net 1.0]
 
-alpha.npy: mat na mo hinh (float 0..1, cung kich thuoc anh).
+alpha: mat na mo hinh (.npy float 0..1, hoac PNG tu tach_nen.py: ket qua/tach nen/<ten>_mat_na.png).
 --chan : toa do y (pixel) cua chan mo hinh = mat phang net (san quanh chan giu net).
 """
 import argparse
@@ -45,7 +45,13 @@ def main():
     img = ImageOps.exif_transpose(Image.open(a_.anh)).convert("RGB")
     I = np.asarray(img).astype(np.float32) / 255
     H, W = I.shape[:2]
-    A = np.clip(np.load(a_.alpha).astype(np.float32), 0, 1)
+    if a_.alpha.lower().endswith(".npy"):
+        A = np.clip(np.load(a_.alpha).astype(np.float32), 0, 1)
+    else:                                                   # _mat_na.png / .png RGBA tu tach_nen.py
+        m = np.asarray(Image.open(a_.alpha))
+        A = (m[..., 3] if m.ndim == 3 and m.shape[2] == 4 else (m if m.ndim == 2 else m[..., 0])).astype(np.float32) / 255
+        if A.shape != (H, W):
+            A = cv2.resize(A, (W, H), interpolation=cv2.INTER_LINEAR)
     A = cv2.GaussianBlur(A, (0, 0), 0.8)                   # vien muot, khong rang cua
     ys, xs = np.where(A > 0.5)
     top, bot = ys.min(), ys.max()
