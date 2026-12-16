@@ -122,6 +122,39 @@ def best_window(info, dai):
     return max(0.0, min(s, info["dur"] - dai))
 
 
+def _tinh_chinh(env, fps, T, a0, t_lo, t_hi, vong=3):
+    """Luoi do o buoc tho chi khop trong sai so +-2 khung (~46 ms) -> bai dai co the troi dan 50 ms.
+    Tinh chinh: moi diem luoi lay dinh onset manh nhat trong +-22% chu ky, hoi quy tuyen tinh co trong so
+    (thoi diem = a0 + T*k) de co chu ky + pha chinh xac. Bai nao khong du dinh ro thi giu nguyen."""
+    i0, i1 = int(t_lo * fps), min(int(t_hi * fps), len(env) - 2)
+    w = env[i0:i1]
+    if len(w) < 10:
+        return T, a0
+    nguong = np.percentile(w, 75)
+    pk = np.array([i for i in range(max(i0, 1), i1) if env[i] >= env[i - 1] and env[i] > env[i + 1] and env[i] > nguong])
+    if len(pk) < 8:
+        return T, a0
+    tp = pk / fps
+    for _ in range(vong):
+        ks = np.arange(int(np.ceil((t_lo - a0) / T)), int((t_hi - a0) / T) + 1)
+        K, X, W = [], [], []
+        for k in ks:
+            g = a0 + T * k
+            m = np.abs(tp - g) <= 0.22 * T
+            if m.any():
+                j = np.where(m)[0][np.argmax(env[pk[m]])]
+                K.append(k); X.append(tp[j]); W.append(env[pk[j]])
+        if len(K) < 8:
+            break
+        K, X, W = np.array(K, float), np.array(X), np.array(W)
+        A = np.stack([np.ones_like(K), K], 1) * np.sqrt(W)[:, None]
+        (a_new, T_new), *_ = np.linalg.lstsq(A, X * np.sqrt(W), rcond=None)
+        if not (0.97 * T < T_new < 1.03 * T):
+            break
+        a0, T = float(a_new), float(T_new)
+    return T, a0
+
+
 def grid(info, start, dai):
     """Luoi nhip deu (nhac TikTok gan nhu khong doi tempo): khop thang cac beat do duoc,
     bo beat lech > 60ms, tra ve (thoi diem beat tinh tu start, co phach manh, chu ky)."""
@@ -142,6 +175,7 @@ def grid(info, start, dai):
             if sc > best[0]:
                 best = (sc, T, t_lo + a)
     _, T, a0 = best
+    T, a0 = _tinh_chinh(env, fps, T, a0, t_lo, t_hi)
     n0 = int(np.ceil((start - a0) / T))
     g = a0 + T * np.arange(n0, n0 + int(dai / T) + 2)
     g = g[(g > start + 0.05) & (g < start + dai - 0.25)] - start
@@ -177,6 +211,11 @@ def make_cuts(info, start, dai, shot=0.55, seed=1, mat_do="vua"):
         t0 = g[max(i0, 0)] + start
         seg = rms[int(t0 * fps):int((t0 + 4 * T) * fps)]
         return float(seg.mean()) if len(seg) else 0.0
+    # C) phach nao trong o nhip thuong co tieng trong/snare -> uu tien dat diem cat o do
+    ph = np.array([np.mean(st[pos[0] + k::4]) if len(st[pos[0] + k::4]) else 0 for k in range(4)])
+    phu = sorted((1, 2, 3), key=lambda k: -ph[k] * (1.15 if k == 2 else 1.0))
+    mau = {"4": [0, 1, 2, 3], "3": sorted([0] + phu[:2]), "2": [0, phu[0]], "1": [0], "T": [0, 2, 3]}
+    nen = float(np.median(st)) if len(st) else 0.0
     L = np.array([loud(p) for p in bars])
     L = L / (L.max() + 1e-9)
     hi, lo = _MAT_DO.get(mat_do, _MAT_DO["vua"])
@@ -189,9 +228,9 @@ def make_cuts(info, start, dai, shot=0.55, seed=1, mat_do="vua"):
         if run > 3:
             m, run = "3", 0                            # don dap qua lau -> thua 1 chut
         prev = m
-        for o in _MAU[m]:
+        for o in mau[m]:
             i = p + o
-            if 0 <= i < len(g):
+            if 0 <= i < len(g) and not (o and st[i] < 0.3 * nen):    # B) phach trong (khong co tieng) -> khong cat
                 cuts.append(float(g[i]))
     return sorted(set(round(c, 3) for c in cuts if c > 0.2))
 
