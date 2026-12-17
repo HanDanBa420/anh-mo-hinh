@@ -1,10 +1,11 @@
 """TACH NEN 1 LENH - xuat PNG nen trong suot giu nguyen chat luong anh goc.
 
-    python tach_nen.py <anh.jpg|png|dng> [anh khac ...] [--khong_sua_khe] [--ra <thu muc>]
+    python tach_nen.py <anh.jpg|png|dng> [anh khac ...] [--khong_sua_khe] [--giu_de] [--ra <thu muc>]
 
 Quy trinh (giong bai 无趣. "如何实现原画质抠图": AI chi lay vien, diem anh lay tu anh goc o do phan giai goc):
   1. BiRefNet chay toan anh + tung o 1024 px (mat_na_net.py) -> vien chi tiet toc, ngon tay, nong sung.
   2. Tinh lai alpha o mep theo mau (mat_na_net.tinh_vien).
+  2b. Bo de / chan de (MobileSAM, tat bang --giu_de): AI hay tinh de mica / de den la mo hinh.
   3. Tu sua "khe nen" lot giua cac lon toc / khe tay-sung ma AI nhan nham la mo hinh:
      diem gan vien, mau giong nen ngay canh, ben ngoai phong nen mo (it chi tiet) -> cat bo.
   4. Lam gon: vung alpha lung chung xa vien (mo xam lo lung quanh de nhua trong) ve han trong/duc.
@@ -168,7 +169,88 @@ def xem(I, A, ten):
     cv2.imwrite(ten, cv2.cvtColor((np.clip(v, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
 
 
-def tach(path, ra, sua=True, log=print):
+def bo_de(img, a, log=print):
+    """Bo de / chan de (mica trong, de den...) ma AI tinh la mo hinh: MobileSAM cham "giu" vao diem thap nhat
+    cua mat na (thuong la de), "bo" vao than phia tren -> khoanh ra tam de, giay/chan la vat khac nen khong bi lay.
+    Chi xoa khi vung khoanh giong de: nam o day, rong, it mau, khong an len than. Khong co de -> giu nguyen."""
+    import sam
+    I = np.asarray(img)
+    A = a > 0.5
+    ys, xs = np.where(A)
+    if len(ys) == 0:
+        return a
+    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max(); h = y1 - y0
+    cy0 = int(y0 + 0.6 * h); cy1 = min(I.shape[0], y1 + 60)
+    cx0 = max(0, x0 - 100); cx1 = min(I.shape[1], x1 + 100)
+    crop = I[cy0:cy1, cx0:cx1]; Ac = A[cy0:cy1, cx0:cx1]
+    yb = (y1 - cy0) - int(0.02 * h); row = np.where(Ac[yb])[0]
+    yt = int(0.05 * Ac.shape[0]); row_t = np.where(Ac[yt])[0]
+    if len(row) == 0 or len(row_t) == 0:
+        return a
+    pb = (int(np.median(row)), yb); pt = (int(np.median(row_t)), yt)
+    S = sam.Anh(crop)
+    tot = None
+    for m, diem in S.khoanh([pb, pt], [1, 0]):
+        B = m & Ac
+        if B.sum() < 0.002 * A.sum():
+            continue
+        by = np.where(B.any(1))[0]; bx = np.where(B.any(0))[0]
+        rong = (bx.max() - bx.min()) / max(1, (x1 - x0))
+        tren = (by.min() + cy0 - y0) / h                         # mep tren vung khoanh, tinh theo chieu cao mo hinh
+        lab = cv2.cvtColor(crop, cv2.COLOR_RGB2LAB).astype(np.float32)
+        C = float(np.median(np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)[B]))
+        ok = diem > 0.8 and tren > 0.7 and rong > 0.25 and C < 12
+        log(f"  de? tin={diem:.2f} tu {tren:.2f} chieu cao, rong {rong:.2f}, mau {C:.1f} -> {'BO' if ok else '-'}")
+        if ok and (tot is None or diem > tot[1]):
+            tot = (B, diem)
+    if tot is None:
+        return a
+    Bc = tot[0]
+    # bao ve chan / giay dung tren de: SAM hay nuot than giay vao tam de. Moi ong chan con lai (manh mo hinh thap
+    # hon mep tren de) -> BiRefNet nhin rieng 1 khung quanh dau duoi ong chan: chi thay giay, khong lay de.
+    by0 = np.where(Bc.any(1))[0].min()
+    con = (Ac & ~Bc).astype(np.uint8); con[:by0, :] = 0
+    con = cv2.morphologyEx(con, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))      # bo vien mong le te quanh de
+    n, lab_, st, cen = cv2.connectedComponentsWithStats(con)
+    giu = np.zeros(A.shape, bool)
+    o = int(0.23 * max(I.shape[:2]) / 4096 * 3072)                              # ~700 px o anh 3072x4096
+    ss = None
+    for i in range(1, n):
+        if st[i, 4] < 0.0005 * A.sum():
+            continue
+        yy, xx = np.where(lab_ == i)
+        yl = int(yy.max()); xl = int(np.median(xx[yy > yl - 30]))
+        gx, gy = xl + cx0, yl + cy0
+        tx = int(np.clip(gx - o / 2, 0, I.shape[1] - o)); ty = int(np.clip(gy - 0.65 * o, 0, I.shape[0] - o))   # khung lech len: thay giay nhieu, de it
+        if ss is None:
+            from rembg import new_session
+            ss = new_session("birefnet-general")
+        m = MN._remove(img.crop((tx, ty, tx + o, ty + o)), ss) > 0.5
+        M = np.zeros(A.shape, bool); M[ty:ty + o, tx:tx + o] = m
+        M &= A
+        # chi lay manh dinh voi ong chan nay (bo phan khac trong khung)
+        nn, ll, _, _ = cv2.connectedComponentsWithStats(M.astype(np.uint8))
+        if nn > 1:
+            k = ll[gy, gx] if M[gy, gx] else np.bincount(ll[M].ravel()).argmax()
+            M = ll == k
+        log(f"    giay tai ({gx},{gy}): {int(M.sum())} px")
+        giu |= M
+    B = np.zeros(A.shape, bool); B[cy0:cy1, cx0:cx1] = Bc
+    if giu.any():
+        log(f"  giu lai giay tren de: {int((giu & B).sum())} px")
+        B &= ~cv2.dilate(giu.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    B = cv2.morphologyEx(B.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    a = a * (1 - cv2.GaussianBlur(B.astype(np.float32), (0, 0), 1.0))
+    # bo manh vun con sot lai cua de
+    n, lab_, st, _ = cv2.connectedComponentsWithStats((a > 0.5).astype(np.uint8))
+    if n > 2:
+        keep = np.r_[False, st[1:, 4] > st[1:, 4].max() * 0.01]
+        a = a * cv2.dilate(keep[lab_].astype(np.uint8), np.ones((5, 5), np.uint8))
+    log(f"  bo de: {int(B.sum())} px")
+    return a
+
+
+def tach(path, ra, sua=True, log=print, giu_de=False):
     t = time.time()
     ten = os.path.splitext(os.path.basename(path))[0]
     if path.lower().endswith('.dng'):
@@ -179,6 +261,8 @@ def tach(path, ra, sua=True, log=print):
     os.makedirs(luu, exist_ok=True)
     log(f"{ten}: {img.size[0]}x{img.size[1]}")
     a = MN.mat_na(img, luu=luu, log=lambda m: log('  ' + m))
+    if not giu_de:
+        a = bo_de(img, a, log=log)
     if sua:
         a, _ = sua_khe(img, a, log=log)
     a = lam_gon(a)                                                     # het mang mo xam lo lung
@@ -198,7 +282,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('anh', nargs='+')
     ap.add_argument('--khong_sua_khe', action='store_true')
+    ap.add_argument('--giu_de', action='store_true')
     ap.add_argument('--ra', default=os.path.join(ROOT, 'ket qua', 'tach nen'))
     g = ap.parse_args()
     for p in g.anh:
-        tach(p, g.ra, sua=not g.khong_sua_khe)
+        tach(p, g.ra, sua=not g.khong_sua_khe, giu_de=g.giu_de)
