@@ -1,7 +1,9 @@
 """BO CUC ANH: do nghieng + xoay thang (lap goc bang AI), phan tich bo cuc, de xuat khung cat theo ti le / vi tri.
 
     python bo_cuc.py <anh> [--ti_le 9:16] [--vi_tri tu_dong|giua|trai|phai] [--xuat 1,4] [--xoay <do>]
-                           [--khong_xoay] [--cat_vien] [--lap_day 0.6] [--khong_mo_rong] [--mat_na m.png]
+                           [--khong_xoay] [--lap_goc] [--lap_day 0.8] [--mo_rong 0.15] [--mat_na m.png]
+MAC DINH KHONG VE AI (nguoi dung dan "cu cat thoai mai dung ve ai"): xoay xong cat vien; khung chi cat trong anh,
+chu the rong qua thi cat bot hai ben (giu mat + trong tam).
 
 Buoc lam:
   1. Do nghieng: tim cac duong thang o NEN (canh ke, mep ban, cot) - bo duong tren mo hinh (giap nhieu duong cheo).
@@ -121,9 +123,7 @@ def xoay(I, A, goc, lap=True):
     k = 1 / (c + s * max(W / H, H / W))
     w2, h2 = int(W * k), int(H * k)
     x0, y0 = (W - w2) // 2, (H - h2) // 2
-    R = cv2.resize(R[y0:y0 + h2, x0:x0 + w2], (W, H), interpolation=cv2.INTER_CUBIC)
-    Ar = cv2.resize(Ar[y0:y0 + h2, x0:x0 + w2], (W, H))
-    return R, Ar
+    return R[y0:y0 + h2, x0:x0 + w2].copy(), Ar[y0:y0 + h2, x0:x0 + w2].copy()   # giu do phan giai goc, khong phong
 
 
 # ---------------------------------------------------------------- phan tich chu the
@@ -145,6 +145,10 @@ def chu_the(I, A):
         return None
     q = lambda v, p_: int(np.percentile(v, p_))                   # bo soi manh le te o mep
     hop = (q(xs, 0.2), q(ys, 0.1), q(xs, 99.8), q(ys, 99.9))
+    # truc than: giua khoi mo hinh o doan 15-55% chieu cao (dau -> hong), lay theo hang -> it bi tay/vu khi/ao choang keo lech
+    hh = hop[3] - hop[1]
+    hang = [np.median(np.where(m[y] > 0)[0]) for y in range(int(hop[1] + 0.15 * hh), int(hop[1] + 0.55 * hh), 4) if m[y].any()]
+    than = float(np.median(hang)) if hang else float(xs.mean())
     tam = (float(xs.mean()), float(ys.mean()))
     mat = None
     try:
@@ -154,11 +158,12 @@ def chu_the(I, A):
         for cx, cy, w in face.detect(bgr):
             cx, cy, w = cx / k, cy / k, w / k
             mm = cv2.dilate(m, np.ones((31, 31), np.uint8))
-            if hop[0] <= cx <= hop[2] and hop[1] <= cy <= hop[1] + 0.45 * (hop[3] - hop[1]) and mm[int(cy), int(cx)]:
+            if (hop[0] <= cx <= hop[2] and hop[1] <= cy <= hop[1] + 0.35 * (hop[3] - hop[1]) and mm[int(cy), int(cx)]
+                    and abs(cx - than) < 0.2 * (hop[2] - hop[0]) + w):      # mat phai o dau, gan truc than
                 mat = (cx, cy, w); break
     except Exception:
         pass
-    return dict(hop=hop, tam=tam, mat=mat, dt=float(m.mean()))
+    return dict(hop=hop, tam=tam, mat=mat, than=than, dt=float(m.mean()))
 
 
 def khung(H, W, ct, r, vi_tri, lap_day=0.8, mo_rong=0.15):
@@ -172,14 +177,17 @@ def khung(H, W, ct, r, vi_tri, lap_day=0.8, mo_rong=0.15):
     h = min(h, H, W / r)
     # it nhat phai chua tron chu the + le toi thieu (dau 3%, chan 3%, hai ben 2%); thieu thi moi ve them nen
     h = max(h, bh * 1.07, bw * 1.04 / r)
-    if h > min(H * (1 + 2 * mo_rong), W * (1 + 2 * mo_rong) / r) + 1:
-        return None, vi_tri
+    cat_bot = h > min(H * (1 + 2 * mo_rong), W * (1 + 2 * mo_rong) / r) + 1
+    if cat_bot:                                                   # khong vua: cat bot hai ben chu the, giu mat/than
+        h = min(H * (1 + 2 * mo_rong), W * (1 + 2 * mo_rong) / r)
     w = h * r
     # doc: dau chua ~40% phan le, chan ~60% (dung tren mat dat)
     du = h - bh
     yy = y0 - 0.4 * du
     # ngang: diem neo = tron giua tam khung chu the va trong tam khoi
     cx = 0.5 * (x0 + x1) * 0.5 + ct['tam'][0] * 0.5
+    if cat_bot:                                                   # cat bot: lay mat + trong tam lam tam khung
+        cx = (ct['mat'][0] * 0.5 + ct['than'] * 0.5) if ct['mat'] else ct['than']
     if vi_tri == 'tu_dong':
         if bw > 0.45 * w or ct['mat'] is None:
             vi_tri = 'giua'
@@ -188,13 +196,15 @@ def khung(H, W, ct, r, vi_tri, lap_day=0.8, mo_rong=0.15):
             vi_tri = 'giua' if abs(lech) < 0.08 else ('trai' if lech > 0 else 'phai')   # mat huong phai -> dat ben trai
     neo = {'giua': 0.5, 'trai': 1 / 3, 'phai': 2 / 3}[vi_tri]
     xx = cx - neo * w
-    xx = min(max(xx, x1 + 0.02 * w - w), x0 - 0.02 * w)          # khong cat vao chu the
+    if not cat_bot:
+        xx = min(max(xx, x1 + 0.02 * w - w), x0 - 0.02 * w)      # khong cat vao chu the
     # gioi han mo rong ra ngoai anh
     # 1) uu tien nam tron trong anh (khong phai ve them); 2) khong cat vao chu the; 3) mo rong toi da mo_rong
     def kep(v, lo, hi):
         return min(max(v, lo), hi) if lo <= hi else (lo + hi) / 2
     xx = kep(xx, 0, W - w); yy = kep(yy, 0, H - h)
-    xx = kep(xx, x1 + 0.01 * w - w, x0 - 0.01 * w)
+    if not cat_bot:
+        xx = kep(xx, x1 + 0.01 * w - w, x0 - 0.01 * w)
     yy = kep(yy, y1 + 0.02 * h - h, y0 - 0.02 * h)
     mx, my = mo_rong * w, mo_rong * h
     xx = kep(xx, -mx, W + mx - w); yy = kep(yy, -my, H + my - h)
@@ -282,10 +292,10 @@ def main():
     ap.add_argument('--xuat', default='1', help='so khung trong to phan tich can xuat, vd 1,4')
     ap.add_argument('--xoay', type=float, help='tu dat goc xoay (do, + = xoay nguoc kim dong ho)')
     ap.add_argument('--khong_xoay', action='store_true')
-    ap.add_argument('--cat_vien', action='store_true', help='xoay xong cat vao trong thay vi AI lap goc')
+    ap.add_argument('--lap_goc', action='store_true', help='xoay xong cho AI ve lai 4 goc thay vi cat vien (mac dinh cat vien)')
     ap.add_argument('--lap_day', type=float, default=0.8, help='chu the chiem bao nhieu chieu cao khung')
     ap.add_argument('--khong_mo_rong', action='store_true')
-    ap.add_argument('--mo_rong', type=float, default=0.15, help='AI ve them nen toi da bao nhieu moi canh')
+    ap.add_argument('--mo_rong', type=float, default=0.0, help='cho phep khung loi ra ngoai anh (AI/nen mo lap) toi da bao nhieu moi canh; mac dinh 0 = chi cat')
     ap.add_argument('--mat_na')
     ap.add_argument('--lap', default='tu_dong', choices=['tu_dong', 'ai', 'mo'], help='cach lap phan khung loi ra ngoai anh')
     g = ap.parse_args()
@@ -315,10 +325,11 @@ def main():
     elif abs(goc) < 0.3:
         goc_x = 0; bc.append('  -> ảnh đã thẳng, không cần xoay')
     else:
-        goc_x = goc; bc.append(f'  -> xoay thẳng {goc_x:+.2f}°, ' + ('cắt viền' if g.cat_vien else '4 góc khuyết được AI vẽ lại'))
+        goc_x = goc; bc.append(f'  -> xoay thẳng {goc_x:+.2f}°, ' + ('4 góc khuyết được AI vẽ lại' if g.lap_goc else 'cắt bỏ 4 góc khuyết (không vẽ AI)'))
     I0 = I
     if goc_x:
-        I, A = xoay(I, A, goc_x, lap=not g.cat_vien)
+        I, A = xoay(I, A, goc_x, lap=g.lap_goc)
+        H, W = I.shape[:2]
         Image.fromarray(I).save(os.path.join(RA, ten + '_thang.jpg'), quality=95)
 
     # 3. phan tich
@@ -349,8 +360,6 @@ def main():
     de_xuat = []
     for vt in ('tu_dong', 'giua', 'trai', 'phai'):
         k, vt2 = khung(H, W, ct, TI_LE[r0], vt, g.lap_day, mo)
-        if k is None:
-            bc.append(f'  {r0}: chủ thể không vừa khung (cần vẽ thêm quá {100 * mo:.0f}% mỗi cạnh) - bỏ qua, muốn có thì thêm --mo_rong 0.25'); break
         if vt == 'tu_dong':
             de_xuat.append((r0, f'tu_dong({vt2})', k))
         elif not any(d[0] == r0 and abs(d[2][0] - k[0]) < 0.04 * k[2] and abs(d[2][1] - k[1]) < 0.04 * k[3]
@@ -359,26 +368,27 @@ def main():
     for r in ('9:16', '3:4', '4:5', '1:1'):
         if r != r0:
             k, vt2 = khung(H, W, ct, TI_LE[r], 'tu_dong', g.lap_day, mo)
-            if k is None:
-                continue
             de_xuat.append((r, f'tu_dong({vt2})', k))
     bc.append(f'ĐỀ XUẤT KHUNG (tỉ lệ chính {r0}):')
     for i, (r, vt, (x, y, w, h)) in enumerate(de_xuat, 1):
         ra = max(0, -x) + max(0, -y) + max(0, x + w - W) + max(0, y + h - H)
+        cx0, cy0, cx1, cy1 = ct['hop']
+        cb = [t for t, v in (('trái', x > cx0 + 2), ('phải', x + w < cx1 - 2), ('trên', y > cy0 + 2), ('dưới', y + h < cy1 - 2)) if v]
         bc.append(f'  {i}. {r} {vt.replace("tu_dong", "tự động").replace("giua", "giữa").replace("trai", "1/3 trái").replace("phai", "1/3 phải")}: '
-                  f'{w}x{h}' + (' (lấp mép: AI vẽ nếu thiếu ít, nền mờ nếu thiếu nhiều)' if ra else ''))
+                  f'{w}x{h}' + (' (lấp mép: AI vẽ nếu thiếu ít, nền mờ nếu thiếu nhiều)' if ra else '') + (f' - cắt bớt mô hình phía {", ".join(cb)}' if cb else ''))
 
     # to phan tich
-    k = 900 / H
+    k = 900 / I0.shape[0]
     goc_v = cv2.resize(I0, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     for x1_, y1_, x2_, y2_, t in duong[:400]:
         cv2.line(goc_v, (int(x1_ * k), int(y1_ * k)), (int(x2_ * k), int(y2_ * k)), (0, 255, 255) if t == 'd' else (255, 160, 0), 2)
     goc_v = chu(goc_v, f'GỐC  nghiêng {goc:+.1f}° (tin cậy {tin:.2f})', (10, 10))
-    pv = luoi(cv2.resize(I, None, fx=k, fy=k, interpolation=cv2.INTER_AREA))
-    cv2.rectangle(pv, (int(x0 * k), int(y0 * k)), (int(x1 * k), int(y1 * k)), (0, 255, 0), 2)
-    cv2.circle(pv, (int(ct['tam'][0] * k), int(ct['tam'][1] * k)), 8, (255, 0, 0), -1)
+    k2 = 900 / I.shape[0]                                         # anh da xoay + cat vien co the nho hon goc
+    pv = luoi(cv2.resize(I, None, fx=k2, fy=k2, interpolation=cv2.INTER_AREA))
+    cv2.rectangle(pv, (int(x0 * k2), int(y0 * k2)), (int(x1 * k2), int(y1 * k2)), (0, 255, 0), 2)
+    cv2.circle(pv, (int(ct['tam'][0] * k2), int(ct['tam'][1] * k2)), 8, (255, 0, 0), -1)
     if ct['mat']:
-        cv2.circle(pv, (int(ct['mat'][0] * k), int(ct['mat'][1] * k)), int(ct['mat'][2] * k / 2), (255, 0, 255), 3)
+        cv2.circle(pv, (int(ct['mat'][0] * k2), int(ct['mat'][1] * k2)), int(ct['mat'][2] * k2 / 2), (255, 0, 255), 3)
     pv = chu(pv, 'ĐÃ XOAY' if goc_x else 'PHÂN TÍCH', (10, 10))
     hang1 = np.hstack([goc_v, np.full((900, 10, 3), 255, np.uint8), pv])
     o_ = []
