@@ -7,8 +7,9 @@ Quy trinh (giong bai 无趣. "如何实现原画质抠图": AI chi lay vien, die
   2. Tinh lai alpha o mep theo mau (mat_na_net.tinh_vien).
   3. Tu sua "khe nen" lot giua cac lon toc / khe tay-sung ma AI nhan nham la mo hinh:
      diem gan vien, mau giong nen ngay canh, ben ngoai phong nen mo (it chi tiet) -> cat bo.
-  4. Khu vien mau nen o mep (khong con quang sang/toi cua nen cu khi dat len nen moi).
-  5. File .dng thi rua bang rua_raw.py truoc.
+  4. Lam gon: vung alpha lung chung xa vien (mo xam lo lung quanh de nhua trong) ve han trong/duc.
+  5. Khu vien mau nen o mep (khong con quang sang/toi cua nen cu khi dat len nen moi).
+  6. File .dng thi rua bang rua_raw.py truoc.
 Ket qua (ket qua/tach nen/):
   <ten>.png           RGBA nen trong suot, do phan giai goc
   <ten>_mat_na.png    mat na trang/den (dung cho spotlight.py, doi_nen.py ...)
@@ -112,6 +113,17 @@ def sua_khe(img, a, xa=110, log=print):
     return out, int(giu.sum())
 
 
+def lam_gon(a, rong=None):
+    """Vung alpha lung chung (mo xam lo lung: de nhua trong, bong tren san) nam xa duong vien -> ve han 0 hoac 1.
+    Chi giu alpha mem trong dai hep sat vien (ngon toc, mep mo) rong ~`rong` px."""
+    H, W = a.shape
+    rong = rong or max(4.0, 6.0 * max(H, W) / 4096)
+    hard = (a > 0.5).astype(np.uint8)
+    d = np.where(hard > 0, cv2.distanceTransform(hard, cv2.DIST_L2, 5), cv2.distanceTransform(1 - hard, cv2.DIST_L2, 5))
+    k = np.clip((d - rong) / rong, 0, 1)
+    return a + k * (hard.astype(np.float32) - a)
+
+
 def khu_vien_mau(I, A):
     """Mau mep: F = B + (I - B) / a, B = mau nen lan can -> bo anh mau nen cu dinh o mep."""
     H, W = A.shape
@@ -166,6 +178,7 @@ def tach(path, ra, sua=True, log=print):
     a = MN.mat_na(img, luu=luu, log=lambda m: log('  ' + m))
     if sua:
         a, _ = sua_khe(img, a, log=log)
+    a = lam_gon(a)                                                     # het mang mo xam lo lung
     a = np.clip(cv2.GaussianBlur(a, (0, 0), 0.6), 0, 1)               # mep min, het rang cua
     I = np.asarray(img).astype(np.float32) / 255
     F = khu_vien_mau(I, a)

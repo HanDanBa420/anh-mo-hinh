@@ -34,8 +34,10 @@ def lama_512(img, mask):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def inpaint(img, mask, pad=0.6):
-    """Xu ly tung cum vung xoa: cat khung vuong quanh cum (rong hon de AI thay nen), dua ve 512, ve lai, dan lai mem."""
+def inpaint(img, mask, pad=0.6, max_side=None):
+    """Xu ly tung cum vung xoa: cat khung vuong quanh cum (rong hon de AI thay nen), dua ve 512, ve lai, dan lai mem.
+    max_side (vd 1100): cum dai hon thi ve tung khung nho noi tiep -> ro hon, hop nen NET (san, tuong).
+    Mac dinh None = ve 1 lan ca cum: hop nen mo (bokeh), it bi AI noi lai vat cu thanh "bong ma"."""
     out = img.copy()
     H, W = mask.shape
     n, lab, stats, _ = cv2.connectedComponentsWithStats((mask > 127).astype(np.uint8), 8)
@@ -56,16 +58,55 @@ def inpaint(img, mask, pad=0.6):
         side = max(side, 256)
         side = min(side, max(W, H))
         cx, cy = x + w / 2, y + h / 2
-        x0 = int(np.clip(cx - side / 2, 0, max(0, W - side))); y0 = int(np.clip(cy - side / 2, 0, max(0, H - side)))
-        x1, y1 = min(W, x0 + side), min(H, y0 + side)
-        crop, mcrop = out[y0:y1, x0:x1], mask[y0:y1, x0:x1]
-        ch, cw = crop.shape[:2]
-        r = lama_512(cv2.resize(crop, (512, 512), interpolation=cv2.INTER_AREA),
-                     cv2.resize(mcrop, (512, 512), interpolation=cv2.INTER_NEAREST))
-        r = cv2.resize(r, (cw, ch), interpolation=cv2.INTER_CUBIC)
-        a = cv2.GaussianBlur((mcrop > 127).astype(np.float32), (0, 0), max(1.5, side / 400))[..., None]
-        a = np.clip(a * 1.6, 0, 1)
-        out[y0:y1, x0:x1] = (crop * (1 - a) + r * a).astype(np.uint8)
+        if max_side is None or side <= max_side:
+            out = _ve_khung(out, mask, cx, cy, side)
+            continue
+        # vung dai (thanh do, day...): ve tung khung vuong nho noi tiep doc theo chieu dai, khung sau hoc tiep
+        # tu phan khung truoc da ve -> chi thu ~2 lan thay vi 5-6 lan, nen ro hon, it "bong ma"
+        con = mask.copy()
+        side = int(np.clip(min(w, h) * (1 + 2 * pad), 640, max_side))
+        doc = h >= w
+        dai = h if doc else w
+        n_k = max(2, int(np.ceil((dai - side * 0.5) / (side * 0.5))) + 1)
+        for t in np.linspace(0, 1, n_k):
+            c = (y if doc else x) + side * 0.25 + t * max(0, dai - side * 0.5)
+            # bam theo tam cua phan vung con lai o doan nay (vung cheo / chu A)
+            if doc:
+                seg = con[int(max(0, c - side * 0.25)):int(c + side * 0.25), :] > 127
+                xs_ = np.where(seg.any(0))[0]
+                if len(xs_) == 0: continue
+                ccx, ccy = (xs_.min() + xs_.max()) / 2, c
+            else:
+                seg = con[:, int(max(0, c - side * 0.25)):int(c + side * 0.25)] > 127
+                ys_ = np.where(seg.any(1))[0]
+                if len(ys_) == 0: continue
+                ccx, ccy = c, (ys_.min() + ys_.max()) / 2
+            out = _ve_khung(out, con, ccx, ccy, side, con)
+    return out
+
+
+def _ve_khung(out, mask, cx, cy, side, con=None):
+    """Ve lai 1 khung vuong canh `side` quanh (cx, cy) bang LaMa 512, dan mem vao `out`.
+    con: mat na vung CON LAI (cap nhat tai cho: phan da ve trong khung -> thanh nen da biet cho khung sau)."""
+    H, W = mask.shape
+    side = int(min(side, W, H))
+    x0 = int(np.clip(cx - side / 2, 0, max(0, W - side))); y0 = int(np.clip(cy - side / 2, 0, max(0, H - side)))
+    x1, y1 = min(W, x0 + side), min(H, y0 + side)
+    crop, mcrop = out[y0:y1, x0:x1], mask[y0:y1, x0:x1]
+    if not (mcrop > 127).any():
+        return out
+    ch, cw = crop.shape[:2]
+    r = lama_512(cv2.resize(crop, (512, 512), interpolation=cv2.INTER_AREA),
+                 cv2.resize(mcrop, (512, 512), interpolation=cv2.INTER_NEAREST))
+    r = cv2.resize(r, (cw, ch), interpolation=cv2.INTER_CUBIC)
+    a = cv2.GaussianBlur((mcrop > 127).astype(np.float32), (0, 0), max(1.5, side / 400))[..., None]
+    a = np.clip(a * 1.6, 0, 1)
+    out = out.copy()
+    out[y0:y1, x0:x1] = (crop * (1 - a) + r * a).astype(np.uint8)
+    if con is not None:
+        # giu lai phan ria khung (AI nhin thieu boi canh) cho khung sau ve tiep, chi danh dau "da xong" phan giua
+        m = int(side * 0.18)
+        con[y0 + (m if y0 > 0 else 0):y1 - (m if y1 < H else 0), x0 + (m if x0 > 0 else 0):x1 - (m if x1 < W else 0)] = 0
     return out
 
 

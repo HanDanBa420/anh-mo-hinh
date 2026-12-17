@@ -9,9 +9,12 @@ Chi chay khi nguoi dung yeu cau. Toa do --vung la ti le 0..1: x0,y0,x1,y1 (goc t
   python hau_ky.py keo_vet <anh> [--goc 0] [--dai 0.08] [--mot_phia] [--mat_na m.png]
       Vet chuyen dong ngang ("5秒用手机给模型做横向拖影"): anh goc bi mo chuyen dong theo huong --goc,
       dat mo hinh (tach nen) net len tren -> mo hinh dung yen, vet keo ra 2 ben (hoac 1 phia).
-  python hau_ky.py chan_de <anh> --vung x0,y0,x1,y1 [--vung ...] [--rong 0.02] [--mat_na m.png]
+  python hau_ky.py chan_de <anh> --vung x0,y0,x1,y1 [--vung x1,y1,x2,y2,x3,y3..] [--rong 0.02] [--toi] [--mat_na m.png]
       Xoa chan de / thanh do ("两分钟让你消除你的模型支架"): trong vung chon, phan mo hinh to khoi duoc giu,
       phan manh (thanh do, nho hon --rong x chieu ngang anh) va nen bi xoa roi AI (LaMa) ve lai nen.
+      --vung 6+ so = da giac (bam theo thanh do cheo). --toi: de nhua den/xam to ban (de chu A): xoa ca phan
+      toi + khong mau trong vung, giu phan sang / co mau cua mo hinh -> khoanh vung sat de, tranh khung den cua mo hinh.
+      --xoa_them <vung>: xoa het trong vung (bong phan chieu cua de tren mat mica bong), khong bao ve gi.
 Mat na mo hinh: lay ket qua/tach nen/<ten>_mat_na.png neu da tach (tach_nen.py), khong thi tu tach.
 Ket qua: ket qua/hau ky/<ten>_<lenh>.jpg + _so_sanh.jpg
 """
@@ -135,21 +138,42 @@ def keo_vet(I, A, goc=0.0, dai=0.08, mot_phia=False):
 
 
 # ------------------------------------------------------------------ chan de
-def chan_de(I, A, vungs, rong=0.02):
-    import xoa_vat
-    H, W = I.shape[:2]
+def ve_vung(vungs, H, W):
+    """--vung: 4 so = hinh chu nhat x0,y0,x1,y1; 6+ so = da giac x1,y1,x2,y2,... (ti le 0..1)."""
     box = np.zeros((H, W), np.uint8)
     for v in vungs:
-        x0, y0, x1, y1 = vung_px(v, H, W); box[y0:y1, x0:x1] = 1
+        t = [float(a) for a in v.split(',')]
+        if len(t) == 4:
+            x0, y0, x1, y1 = vung_px(v, H, W); box[y0:y1, x0:x1] = 1
+        else:
+            pts = np.array([[t[i] * W, t[i + 1] * H] for i in range(0, len(t) - 1, 2)], np.int32)
+            cv2.fillPoly(box, [pts], 1)
+    return box
+
+
+def chan_de(I, A, vungs, rong=0.02, toi=False, xoa_them=()):
+    import xoa_vat
+    H, W = I.shape[:2]
+    box = ve_vung(vungs, H, W)
     m = (A > 0.5).astype(np.uint8)
     k = max(5, int(rong * W) | 1)
     than = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))   # bo phan manh (thanh do)
+    if toi:
+        # de nhua den / xam: trong vung chon, xoa phan toi va khong mau; giu phan sang hoac co mau cua mo hinh
+        lab = cv2.cvtColor((I * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+        L = lab[..., 0] * 100 / 255; C = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+        den = ((L < 38) & (C < 14)).astype(np.uint8)
+        den = cv2.morphologyEx(den, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))       # lay ca vien sang tren mep de
+        den = cv2.morphologyEx(den, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+        than = than * (1 - den)
     giu = np.where(box > 0, than, m)                                    # ngoai vung chon: giu nguyen mo hinh
     giu = cv2.dilate(giu, np.ones((5, 5), np.uint8))
     # chi xoa phan thuoc mat na (thanh do) + vien quanh no; nen trong vung de nguyen neu khong dinh thanh do
     xoa = ((box > 0) & (giu == 0) & (cv2.dilate(m, np.ones((15, 15), np.uint8)) > 0)).astype(np.uint8) * 255
     xoa = cv2.dilate(xoa, np.ones((9, 9), np.uint8))
     xoa[giu > 0] = 0
+    if xoa_them:                                   # xoa het trong vung nay (bong phan chieu cua de tren mat mica bong...)
+        xoa[ve_vung(xoa_them, H, W) > 0] = 255
     u8 = (I * 255 + 0.5).astype(np.uint8)
     r = xoa_vat.inpaint(u8, xoa)
     return r.astype(np.float32) / 255, xoa
@@ -163,7 +187,7 @@ def main():
     ap.add_argument('--mau'); ap.add_argument('--mau_mat'); ap.add_argument('--manh', type=float, default=1.0); ap.add_argument('--ban_kinh', type=float, default=1.0)
     ap.add_argument('--goc', type=float, default=0.0); ap.add_argument('--dai', type=float, default=0.08)
     ap.add_argument('--mot_phia', action='store_true'); ap.add_argument('--mat_na')
-    ap.add_argument('--rong', type=float, default=0.02)
+    ap.add_argument('--rong', type=float, default=0.02); ap.add_argument('--toi', action='store_true'); ap.add_argument('--xoa_them', action='append', default=[])
     ap.add_argument('--duoi', default='')
     g = ap.parse_args()
     I = doc(g.anh)
@@ -194,7 +218,7 @@ def main():
     else:
         if not g.vung: sys.exit('Can --vung quanh chan de / thanh do (ti le 0..1)')
         A = mat_na(g.anh, I, g.mat_na)
-        R, xoa = chan_de(I, A, g.vung, g.rong)
+        R, xoa = chan_de(I, A, g.vung, g.rong, g.toi, g.xoa_them)
         vis = I.copy(); vis[xoa > 0] = vis[xoa > 0] * 0.4 + np.array([1, 0, 0]) * 0.6
         ghi(R, out); so_sanh(I, R, os.path.join(RA, f'{ten}_{g.lenh}{g.duoi}_so_sanh.jpg'), vis)
     print(out)
