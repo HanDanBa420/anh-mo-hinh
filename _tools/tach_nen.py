@@ -78,6 +78,9 @@ def sua_khe(img, a, xa=110, log=print):
     nghi = cv2.morphologyEx(nghi.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(nghi, 8)
     tong = int(inn.sum()); giu = np.zeros(n, bool); cat = 0
+    # 20% day mo hinh (chan, giay, de): khoang nen giua chan va de bi "bao quanh" gia -> khong cat o day (tung cat mat ong chan)
+    ys_m = np.where(inn.any(1))[0]
+    y_day = ys_m.min() + 0.80 * (ys_m.max() - ys_m.min()) if len(ys_m) else hs
     sat_vien = (d_in < 4 / s + 1)
     for i in range(1, n):
         ar = st[i, cv2.CC_STAT_AREA]
@@ -96,7 +99,7 @@ def sua_khe(img, a, xa=110, log=print):
         sub2 = lab[y0_:y + h + 2, x0_:x + w + 2] == i
         vanh = cv2.dilate(sub2.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & ~sub2
         ngoai = float((inn[y0_:y + h + 2, x0_:x + w + 2][vanh] == 0).mean()) if vanh.any() else 1.0
-        ok = dmax >= 8 and tex_in <= nguong and Lm >= 22 and ngoai <= 0.25
+        ok = dmax >= 8 and tex_in <= nguong and Lm >= 22 and ngoai <= 0.25 and (y + h / 2) < y_day
         if os.environ.get('KHE_DEBUG'):
             log(f"    cum ({(x + w // 2) * s},{(y + h // 2) * s}) dt={ar * s * s} sau={dmax:.0f} tex_loi={tex_in:.3f}/{nguong:.3f} "
                 f"L={Lm:.0f} ngoai={ngoai:.2f} -> {'CAT' if ok else '-'}")
