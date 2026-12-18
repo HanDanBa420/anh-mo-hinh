@@ -1,0 +1,102 @@
+{
+ "thu_muc": "G:\\anh mo hinh\\anh lam edit",
+ "ra": "G:\\anh mo hinh\\ket qua\\video\\DEMO_phong_cach_2_hanh_dong.mp4",
+ "tieu_de": "CRIMSON BLADE MAID",
+ "phu_de": "",
+ "zoom_can": 1.7,
+ "chuyen_canh": "manh",
+ "so_kieu": 0,
+ "hieu_ung": [],
+ "seed": 32,
+ "anh": [
+  {
+   "file": "01.jpg",
+   "cx": 0.455,
+   "cy": 0.255,
+   "khoa": true
+  },
+  {
+   "file": "02.jpg",
+   "cx": 0.43,
+   "cy": 0.105,
+   "khoa": true
+  },
+  {
+   "file": "03.jpg",
+   "cx": 0.44,
+   "cy": 0.15,
+   "khoa": true
+  },
+  {
+   "file": "04.jpg",
+   "cx": 0.42,
+   "cy": 0.28,
+   "khoa": true
+  },
+  {
+   "file": "05.jpg",
+   "cx": 0.67,
+   "cy": 0.28,
+   "khoa": true
+  },
+  {
+   "file": "06.jpg",
+   "cx": 0.69,
+   "cy": 0.31,
+   "khoa": true
+  },
+  {
+   "file": "07.jpg",
+   "cx": 0.22,
+   "cy": 0.275,
+   "khoa": true
+  },
+  {
+   "file": "08.jpg",
+   "cx": 0.65,
+   "cy": 0.285,
+   "khoa": true
+  },
+  {
+   "file": "09.jpg",
+   "cx": 0.46,
+   "cy": 0.255,
+   "khoa": true
+  },
+  {
+   "file": "10.jpg",
+   "cx": 0.38,
+   "cy": 0.3,
+   "khoa": true
+  },
+  {
+   "file": "11.jpg",
+   "cx": 0.48,
+   "cy": 0.285,
+   "khoa": true
+  },
+  {
+   "file": "12.jpg",
+   "cx": 0.3,
+   "cy": 0.235,
+   "khoa": true
+  },
+  {
+   "file": "13.jpg",
+   "cx": 0.65,
+   "cy": 0.14,
+   "khoa": true
+  }
+ ],
+ "ti_le_chuyen": 1.0,
+ "tu_do_mat": true,
+ "kieu_tieu_de": "nhat_anh",
+ "tieu_de_nhat": "紅刃メイド",
+ "vien": "mong",
+ "lop_phu": true,
+ "do_dai": 15,
+ "nhac": "7650812217542642470",
+ "caption": false,
+ "phong_cach": "hanh_dong",
+ "anh_bia": false
+}

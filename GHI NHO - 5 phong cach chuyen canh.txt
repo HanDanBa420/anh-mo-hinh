@@ -1,0 +1,10 @@
+5 PHONG CÁCH CHUYỂN CẢNH (không cần nhớ: máy tự chọn theo nhạc và đổi phong cách mỗi clip)
+
+1. PHONK      – gắt, dồn dập (lia nhanh, xoay mạnh, dập, sốc màu)      – nhạc nhanh  ~135+ BPM
+2. HÀNH ĐỘNG  – nhanh, gọn (lia chéo, trượt, zoom xuyên)               – nhạc vừa    ~120-135
+3. CÔNG NGHỆ  – robot, máy móc (glitch, tách màu, zoom xoay)            – nhạc nhanh/vừa
+4. ĐIỆN ẢNH   – mềm, sang (kéo nét, vật che, lia chậm, hòa tan mờ)      – nhạc vừa/chậm ~110-120
+5. CHILL      – nhẹ nhàng (hòa tan, trượt mềm, trôi lên)                – nhạc chậm   <110
+
+Muốn chọn tay: nói "làm clip kiểu điện ảnh" (hoặc ghi trong plan "phong_cach": "dien_anh").
+Xem lại: ket qua\video\DEMO_phong_cach_1_phonk.mp4 ... DEMO_phong_cach_5_chill.mp4
