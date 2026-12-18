@@ -747,7 +747,8 @@ TEN_NHOM = {"nhom_truot": "1 Truot / lia", "nhom_zoom_xoay": "2 Zoom / xoay", "n
 
 # Kieu TAT (khong xoa, code van giu): nguoi dung tat 2026-12-11. Muon bat lai: xoa ten khoi TAT.
 TAT = ["truot_len", "truot_xuong", "xoay_360", "dap_nay", "chop_trang", "rung", "ba_dai", "vhs", "khung_vuong", "bong_kinh", "ong_ngam", "mo_mong", "loang_muc", "chop_den",
-       "bung_sang", "bat_den", "lia_tat_den"]   # 6 kieu (bong_kinh..chop_den) tat 2026-12-14; 3 kieu V-Thor tat 2026-12-18 (giu lia_cheo)
+       "bung_sang", "bat_den", "lia_tat_den",
+       "vo_pixel", "vong_tron", "chay_phim", "cuon_phim"]   # 4 kieu nhe tat 2026-12-18 (demo nhom nhe 05 06 16 17)   # 6 kieu (bong_kinh..chop_den) tat 2026-12-14; 3 kieu V-Thor tat 2026-12-18 (giu lia_cheo)
 for _k in TAT:
     LIB[_k] = (LIB[_k][0], LIB[_k][1], "an", LIB[_k][3])
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
