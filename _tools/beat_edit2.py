@@ -21,25 +21,64 @@ LOP_PHU_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lop_phu"
 LOP_PHU = ["vet_sang_phim", "vet_sang_nhieu_mau", "vet_sang_am_1", "vet_sang_am_6"]
 
 
-def load_leak(name, start, dur, fps=30):
-    """Doc mot doan video vet sang, cat cho day khung 9:16, luu nua do phan giai (vet sang von mo)."""
+def load_leak(name, start, dur, fps=30, huong=1):
+    """Doc mot doan video vet sang, cat day khung 9:16 (1/4 do phan giai - vet sang von mo).
+    Sua 2026-12-18 (nguoi dung bao loi lop phu):
+    - lay mau theo thoi gian that cua video goc (24/25/30 fps) thay vi doc tung khung roi phat o 30 fps
+    - lam muot theo thoi gian (trung binh ~0.4 giay): het nhap nhay tung khung (vet_sang_phim co chop kieu phim cu)
+    - cac video vet sang goc sang/tat CA KHUNG theo nhip -> chi cho 1 dai sang mem quet cheo qua khung (giu mau goc),
+      khong con phu kin ca khung. huong = 1 (trai tren -> phai duoi) hoac -1 (nguoc lai)."""
     cap = cv2.VideoCapture(os.path.join(LOP_PHU_DIR, name + ".mp4"))
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30
     n_src = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-    start = min(start, max(0.0, n_src / src_fps - dur - 0.1))
+    # chon doan co anh sang (vd vet_sang_am_6 sang/tat theo nhip ~3 giay): quet do sang tho, lay doan sang nhat quanh 'start'
+    sang = []
+    while True:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        sang.append(float(cv2.resize(fr, (32, 18), interpolation=cv2.INTER_AREA).mean()))
+    sang = np.array(sang or [0.0])
+    cs1 = np.concatenate([[0.0], np.cumsum(sang)])
+    m = max(1, int(round(dur * src_fps)))
+    t_max = max(0.0, len(sang) / src_fps - dur - 0.4)
+    def _tb(t0):
+        i = int(t0 * src_fps)
+        j = min(i + m, len(sang))
+        return (cs1[j] - cs1[i]) / max(1, j - i)
+    ung = [min(max(start + d, 0.0), t_max) for d in np.arange(-2.0, 2.01, 0.25)]
+    start = max(ung, key=_tb)
     cap.set(cv2.CAP_PROP_POS_MSEC, start * 1000)
-    out, n = [], int(round(dur * fps))
-    while len(out) < n:
+    raw, need = [], int(np.ceil((dur + 0.3) * src_fps)) + 1
+    while len(raw) < need:
         ok, fr = cap.read()
         if not ok:
             break
         fr = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
         h, w = fr.shape[:2]
-        sc = max(540 / w, 960 / h)
+        sc = max(270 / w, 480 / h)
         fr = cv2.resize(fr, (int(w * sc + 0.5), int(h * sc + 0.5)), interpolation=cv2.INTER_AREA)
-        y0, x0 = (fr.shape[0] - 960) // 2, (fr.shape[1] - 540) // 2
-        out.append(fr[y0:y0 + 960, x0:x0 + 540])
+        y0, x0 = (fr.shape[0] - 480) // 2, (fr.shape[1] - 270) // 2
+        raw.append(fr[y0:y0 + 480, x0:x0 + 270].astype(np.float32))
     cap.release()
+    if not raw:
+        return []
+    a = np.stack(raw)                                          # (n, 480, 270, 3)
+    r = max(1, int(round(0.2 * src_fps)))                      # lam muot +-0.2 giay
+    cs = np.concatenate([np.zeros_like(a[:1]), np.cumsum(a, 0)])
+    idx = np.arange(len(a))
+    lo, hi = np.maximum(idx - r, 0), np.minimum(idx + r + 1, len(a))
+    a = (cs[hi] - cs[lo]) / (hi - lo)[:, None, None, None]
+    yy, xx = np.mgrid[0:480, 0:270].astype(np.float32)
+    sd = (xx / 270 * 0.6 + yy / 480 * 0.8) / 1.4               # toa do theo duong cheo 0..1
+    if huong < 0:
+        sd = 1 - sd
+    out, n = [], int(round(dur * fps))
+    for k in range(n):                                        # lay mau theo thoi gian that
+        j = min(int(round(k * src_fps / fps)), len(a) - 1)
+        c = -0.35 + 1.7 * (k + 0.5) / n                       # tam dai sang chay tu ngoai khung qua het khung
+        band = np.exp(-((sd - c) / 0.28) ** 2)[..., None]
+        out.append(np.clip(a[j] * band, 0, 255).astype(np.uint8))
     return out
 
 
@@ -481,7 +520,7 @@ def main(plan_path):
             cuts.remove(c)
             t0 = c - 0.35                      # vet sang quet qua diem cat
             nm = names[k % len(names)]
-            leaks.append((t0, t0 + dur, load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS), nm))
+            leaks.append((t0, t0 + dur, load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS, 1 if k % 2 == 0 else -1), nm))
         print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
     used = []
     # anh bia: lay khung (chua co chu) vua het fade in, truoc diem cat dau -> bia_caption ve chu + dai toi duoi chu
@@ -531,7 +570,7 @@ def main(plan_path):
                 u = (t - l0) / (l1 - l0)
                 env = min(1.0, u / 0.25, (1 - u) / 0.3)
                 frame = screen(frame, lfr[min(int((t - l0) * FPS), len(lfr) - 1)],
-                               float(plan.get("lop_phu_do", 0.45)) * env, float(plan.get("lop_phu_gamma", 1.4)))
+                               float(plan.get("lop_phu_do", 0.55)) * env, float(plan.get("lop_phu_gamma", 1.4)))
         fv = float(plan.get("fade_vao", 0.8))   # mo dau: anh hien dan (tu do sang 'fade_tu'), chu tieu de hien du tu khung dau
         if not md and fv > 0 and t < fv:
             lo = float(plan.get("fade_tu", 0.2))
