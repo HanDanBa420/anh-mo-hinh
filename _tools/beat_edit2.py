@@ -339,14 +339,16 @@ def main(plan_path):
     long_idx = [i for i, L in enumerate(lens) if L > 1.2 and i > 1]
     if len(long_idx) > max(1, n_shots // 4):            # canh nao cung dai (bo bot beat): khong dung luat canh dai, chi ket la anh dau
         long_idx = []
-    shots, k = [], 0
+    # canh giu lau (nhac lang, hinh "tho"): xoay vong nhieu anh, khong dung mai 1 anh giua (2026-12-18: 1 anh lap 6 lan)
+    long_pics = pics[len(pics) // 2:] + pics[1:len(pics) // 2]
+    shots, k, kl = [], 0, 0
     for i in range(n_shots):
         if i < 2:
             shots.append((pics[i], "rong"))
         elif i == n_shots - 1 or (i in long_idx and i >= n_shots - 3):
             shots.append((pics[0], "rong"))            # ket: canh rong
         elif i in long_idx:
-            shots.append((pics[len(pics) // 2], "vua"))  # canh giu lau giua video
+            shots.append((long_pics[kl % len(long_pics)], "vua")); kl += 1   # canh giu lau giua video
         else:
             shots.append(seq[k % len(seq)]); k += 1
     # khong de cung 1 anh nam lien nhau (nhin nhu dung hinh, kho hieu): doi cho voi canh xa hon
