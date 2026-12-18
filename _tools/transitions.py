@@ -580,6 +580,89 @@ def frame_square(A, B, p):
     return out
 
 
+# ================= HOC TU MAU V-THOR / 爽掰 (2026-12-18, dang THU, cho nguoi dung chon) =================
+def _sang_len(img, k):
+    """bung sang: vung sang no hao quang rong dan, ca khung sang len; k=1 gan trang"""
+    w, h = size(img)
+    f = img.astype(np.float32)
+    small = cv2.resize(img, (w // 4, h // 4), interpolation=cv2.INTER_AREA).astype(np.float32)
+    thr = 210 - 170 * k
+    hi = np.clip((small - thr) / (255 - thr), 0, 1) * 255
+    glow = cv2.GaussianBlur(hi, (0, 0), 3 + 10 * k) * 0.7 + cv2.GaussianBlur(hi, (0, 0), 12 + 30 * k) * 0.9
+    glow = cv2.resize(glow, (w, h), interpolation=cv2.INTER_LINEAR) * (0.3 + 1.4 * k)
+    base = np.clip(f * (1 + 0.8 * k) + 30 * k * k, 0, 255)
+    out = 255 - (255 - base) * (255 - np.clip(glow, 0, 255)) / 255
+    wk = min(max((k - 0.85) / 0.15, 0), 1)
+    return np.clip(out * (1 - wk) + 255 * wk, 0, 255).astype(np.uint8)
+
+
+def glow_burst(A, B, p):
+    """Bung sang (mau V-Thor 1.2s/36.6s/44.6s): vung sang canh cu no hao quang toi trang xoa,
+    canh moi hien ra tu trang, hao quang tat dan, day vao nhe."""
+    if p < 0.45:
+        return _sang_len(A, ease_in(p / 0.45))
+    q = (p - 0.45) / 0.55
+    return _sang_len(affine(B, 0, 1.06 - 0.06 * ease_out(q)), (1 - q) ** 2)
+
+
+def _tat_den(img, e):
+    """e=0: binh thuong, e=1: den. Vung toi chim truoc, vung sang tat sau cung (nhu tat den)."""
+    f = img.astype(np.float32) / 255
+    return np.clip(f ** (1 + 3 * e) * (1 - e) * 255, 0, 255).astype(np.uint8)
+
+
+def light_switch(A, B, p, t_tat=0.3, t_bat=0.42):
+    """Tat den - bat den (mau V-Thor 3.0s/5.5s + 6 lan, 爽掰 mo dau): canh cu toi nhanh (vung toi chim truoc),
+    den han mot nhip, canh moi hien ra nhu bat den: cho sang nhat hien truoc, day vao nhe."""
+    if p < t_tat:
+        return _tat_den(A, ease_in(p / t_tat))
+    if p < t_bat:
+        return np.zeros_like(A)
+    q = (p - t_bat) / (1 - t_bat)
+    return _tat_den(affine(B, 0, 1.05 - 0.05 * ease_out(q)), 1 - ease_out(q))
+
+
+def _nhoe_huong(img, n, ang):
+    """nhoe chuyen dong dai n px theo goc ang (do) - tinh o nua do phan giai cho nhanh"""
+    if n < 3:
+        return img
+    w, h = size(img)
+    sm = cv2.resize(img, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+    m = int(0.35 * max(w, h) / 2)
+    pad = cv2.copyMakeBorder(sm, m, m, m, m, cv2.BORDER_REFLECT)
+    r = affine(pad, ang)
+    r = cv2.blur(r, (max(3, n // 2), 1))
+    r = affine(r, -ang)[m:m + h // 2, m:m + w // 2]
+    return cv2.resize(r, (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+def whip_diag(A, B, p, ang=-35.0):
+    """Lia cheo (mau V-Thor 39.2s): lia rat nhanh theo duong cheo, nhoe theo huong lia, nghieng nhe 6 do."""
+    w, h = size(A)
+    a = math.radians(ang)
+    vx, vy = math.cos(a), -math.sin(a)
+    L = 0.3 * math.hypot(w, h)
+    if p < 0.5:
+        q = ease_in(p * 2)
+        src = affine(A, 6 * q, 1 + 0.05 * q, -vx * L * q, -vy * L * q)
+    else:
+        q = 1 - ease_out((p - 0.5) * 2)
+        src = affine(B, -6 * q, 1 + 0.05 * q, vx * L * q, vy * L * q)
+    out = _nhoe_huong(src, int(bump(p) ** 2 * 0.3 * h), ang)
+    return cv2.convertScaleAbs(out, alpha=1 + 0.08 * bump(p), beta=4 * bump(p))
+
+
+def whip_black(A, B, p):
+    """Lia nhoe roi tat den (mau 爽掰 10.9s): canh cu lia ngang nhoe va toi han, den mot nhip,
+    canh moi bat den hien ra."""
+    if p < 0.25:
+        q = ease_in(p / 0.25)
+        w, h = size(A)
+        a = mblur(affine(A, 0, 1 + 0.04 * q, -0.25 * w * q, 0), kx=1 + 0.35 * w * q)
+        return _tat_den(a, q)
+    return light_switch(A, B, p, t_tat=0.0, t_bat=0.45)
+
+
 # ================= DANG KY =================
 LIB = {
     # ten: (ham, giay, nhom, mo ta)
@@ -629,6 +712,11 @@ LIB = {
     "vhs":            (vhs, 0.32, "manh", "Co dien: nhieu bang VHS"),
     # ----- khung vuong (ve tay nguoi dung 2026-12-13) -----
     "khung_vuong":    (frame_square, 0.60, "manh", "Popup o vuong, hinh trong o troi ngang, doi canh van troi tiep"),
+    # ----- hoc tu mau V-Thor / 爽掰 (2026-12-18): nhom "thu" = chua dung khi dung, cho nguoi dung chon -----
+    "bung_sang":      (glow_burst, 0.45, "thu", "Mau V-Thor: bung sang hao quang toi trang roi hien canh moi"),
+    "bat_den":        (light_switch, 0.60, "thu", "Mau V-Thor: tat den - bat den, cho sang hien truoc"),
+    "lia_cheo":       (whip_diag, 0.24, "thu", "Mau V-Thor: lia cheo nhanh, nhoe theo huong lia"),
+    "lia_tat_den":    (whip_black, 0.60, "thu", "Mau 爽掰: lia nhoe roi tat den, bat den canh moi"),
 
 
 }
@@ -666,7 +754,7 @@ for _k in TAT:
 PRESETS = {
     "manh": [k for k, v in LIB.items() if v[2] == "manh"],
     "nhe": [k for k, v in LIB.items() if v[2] == "nhe"],
-    "tat_ca": [k for k, v in LIB.items() if v[2] != "an"],  # nhom "an" = da tat theo y nguoi dung
+    "tat_ca": [k for k, v in LIB.items() if v[2] not in ("an", "thu")],  # "an" = da tat, "thu" = dang cho duyet
 }
 PRESETS.update(THE_LOAI)
 PRESETS.update(NHOM)
