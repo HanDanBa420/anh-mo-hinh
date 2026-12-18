@@ -846,7 +846,7 @@ PHONG_CACH = {
     "dien_anh":  {"chinh": ["lia_dien_anh", "che_vat", "keo_net", "hoa_tan_mo"],
                   "nhan": ["zoom_vao", "truot_trai", "truot_phai"], "diem": ["lot_sang"]},
     "chill":     {"chinh": ["hoa_tan", "truot_mem_trai", "truot_mem_phai", "troi_mem", "mo_nhoe_zoom"],
-                  "nhan": ["zoom_vao", "zoom_ra"], "diem": ["keo_net"]},
+                  "nhan": ["mo_nhoe_zoom", "zoom_ra"], "diem": ["keo_net"]},   # chill: khong zoom xuyen giat
 }
 PHONG_CACH_TEN = {"phonk": "Phonk / dồn dập", "hanh_dong": "Hành động", "cong_nghe": "Công nghệ",
                   "dien_anh": "Điện ảnh", "chill": "Chill"}
@@ -927,11 +927,9 @@ def chon_theo_plan(plan, times, strength, bpm):
     """Dung phong cach khi plan de chuyen_canh 'manh' (mac dinh) va khong tat phong_cach.
     plan "phong_cach": "tu_dong" (mac dinh) | ten phong cach | false (cach cu: rai deu ca nhom manh).
     Tra ve None khi khong dung phong cach."""
-    pc = plan.get("phong_cach", "tu_dong")
-    if not pc or plan.get("chuyen_canh", "manh") != "manh":
+    pc = plan.get("_pc") or giai_phong_cach(plan, bpm)
+    if not pc:
         return None
-    if pc == "tu_dong":
-        pc = chon_phong_cach(bpm, plan.get("seed", 1), plan.get("ra", ""))
     if pc not in PHONG_CACH:
         print("(Khong co phong cach", pc, "-> dung cach cu)")
         return None
@@ -939,3 +937,13 @@ def chon_theo_plan(plan, times, strength, bpm):
     ghi_phong_cach(plan.get("ra", ""), pc)
     print(f"Phong cach chuyen canh: {pc} ({PHONG_CACH_TEN[pc]}, {bpm:.0f} BPM) - {len(ds)} kieu: {', '.join(ds)}")
     return picked
+
+
+def giai_phong_cach(plan, bpm):
+    """Tra ve ten phong cach se dung cho plan (None = cach cu). Goi som de bo dung biet chill -> cat thua."""
+    pc = plan.get("phong_cach", "tu_dong")
+    if not pc or plan.get("chuyen_canh", "manh") != "manh":
+        return None
+    if pc == "tu_dong":
+        pc = chon_phong_cach(bpm, plan.get("seed", 1), plan.get("ra", ""))
+    return pc

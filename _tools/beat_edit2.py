@@ -347,6 +347,15 @@ def main(plan_path):
     import clip_edit as CE
     cuts, total, audio_src, a_start = CE.timeline(plan)
     cuts = list(cuts)
+    # phong cach chuyen canh: quyet dinh som. CHILL = khong cat theo beat ma cat thua theo cau nhac (~2.4 giay/canh,
+    # dau o nhip), chuyen canh cham hon (nguoi dung 2026-12-18: chill phai "feel" theo nhac cham, khong giat theo beat)
+    import transitions as _TL
+    plan["_pc"] = _TL.giai_phong_cach(plan, getattr(CE.timeline, "bpm", 120))
+    if plan["_pc"] == "chill" and plan.get("nhac") and plan.get("chill_theo_cau", True):
+        import beat as _BT
+        cuts = _BT.make_cuts_cau(_BT.analyze(audio_src), a_start, total, float(plan.get("canh_chill", 2.4)))
+        plan.setdefault("toc_do_chuyen", 1.8)
+        print(f"Chill: cat theo cau nhac, {len(cuts) + 1} canh, chuyen canh cham x{plan['toc_do_chuyen']}")
     # bo bot beat (skip beat): giu diem cat sao cho moi canh dai it nhat 'canh_toi_thieu' giay (cac diem giu lai van dung beat)
     _mn = float(plan.get("canh_toi_thieu", 0) or 0)
     if _mn > 0 and cuts:

@@ -270,3 +270,15 @@ if __name__ == "__main__":
     s = best_window(info, 15)
     print("doan 15s soi dong nhat bat dau:", round(s, 2))
     print("diem cat:", make_cuts(info, s, 15))
+
+
+def make_cuts_cau(info, start, dai, muc=2.4):
+    """Cat THUA theo cau nhac cho phong cach chill (2026-12-18): chi cat o dau o nhip (phach 1),
+    moi canh ~ 'muc' giay (gop nhieu o nhip neu nhac nhanh) -> hinh troi theo nhac, khong giat theo tung beat."""
+    gr = grid(info, start, dai)
+    if gr is None:
+        return make_cuts_cu(info, start, dai, muc, 1)
+    g, down, T, st = gr
+    pos = list(np.where(down)[0])
+    k = max(1, int(round(muc / (4 * T))))
+    return [float(g[p]) for p in pos[::k] if g[p] > 0.2]
