@@ -365,6 +365,10 @@ def main(plan_path):
         plan.setdefault("giu_cuoi", 2.4)           # ket chill: canh cuoi giu lau, toi dan cham, khong chen canh ngan truoc ket
         plan.setdefault("fade_ra", 1.4)
         print(f"Chill: cat theo cau nhac, {len(cuts) + 1} canh, chuyen canh cham x{plan['toc_do_chuyen']}")
+    if plan["_pc"] == "dien_anh":                 # dien anh: van theo beat nhung thua hon, chuyen canh cham (nguoi dung 2026-12-18)
+        plan.setdefault("canh_toi_thieu", 0.9)
+        plan.setdefault("toc_do_chuyen", 1.4)
+        print(f"Dien anh: moi canh >= {plan['canh_toi_thieu']}s, chuyen canh cham x{plan['toc_do_chuyen']}")
     # bo bot beat (skip beat): giu diem cat sao cho moi canh dai it nhat 'canh_toi_thieu' giay (cac diem giu lai van dung beat)
     _mn = float(plan.get("canh_toi_thieu", 0) or 0)
     if _mn > 0 and cuts:
@@ -507,7 +511,7 @@ def main(plan_path):
     cut_name, cut_half = {}, {}
     for c in range(1, n_shots):
         nm = picked.get(c, "cat_thang")
-        _td = 1.0 if (plan.get("_pc") == "chill" and c <= 2) else plan.get("toc_do_chuyen", 1.0)   # intro chill giu toc do cu
+        _td = 1.0 if (plan.get("_pc") in ("chill", "dien_anh") and c <= 2) else plan.get("toc_do_chuyen", 1.0)   # intro chill giu toc do cu
         d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * _td
         d = min(d, 0.8 * min(lens[c - 1], lens[c]))   # khong dai hon canh
         cut_name[c], cut_half[c] = nm, d / 2
