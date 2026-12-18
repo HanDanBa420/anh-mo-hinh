@@ -368,6 +368,8 @@ def main(plan_path):
     if plan["_pc"] == "dien_anh":                 # dien anh: van theo beat nhung thua hon, chuyen canh cham (nguoi dung 2026-12-18)
         plan.setdefault("canh_toi_thieu", 0.9)
         plan.setdefault("toc_do_chuyen", 1.4)
+        plan.setdefault("giu_cuoi", 2.4)           # ket: canh cuoi giu lau, toi dan cham (nhu chill)
+        plan.setdefault("fade_ra", 1.4)
         print(f"Dien anh: moi canh >= {plan['canh_toi_thieu']}s, chuyen canh cham x{plan['toc_do_chuyen']}")
     # bo bot beat (skip beat): giu diem cat sao cho moi canh dai it nhat 'canh_toi_thieu' giay (cac diem giu lai van dung beat)
     _mn = float(plan.get("canh_toi_thieu", 0) or 0)
@@ -387,7 +389,7 @@ def main(plan_path):
     giu_c = float(plan.get("giu_cuoi", 1.8))   # canh ket giu lau roi toi dan
     if giu_c > 0 and len(cuts) > 2:
         cuts = [c for c in cuts if c <= total - giu_c] or cuts
-        if cuts and total - cuts[-1] > giu_c + 0.6 and plan.get("_pc") != "chill":   # canh ket qua dai (nhac co khoang trong) -> them 1 diem cat dung beat
+        if cuts and total - cuts[-1] > giu_c + 0.6 and plan.get("_pc") not in ("chill", "dien_anh"):   # canh ket qua dai (nhac co khoang trong) -> them 1 diem cat dung beat
             bb = [b for b in getattr(CE.timeline, 'beats', []) if cuts[-1] + 0.4 < b <= total - giu_c + 0.15]
             if bb:
                 cuts.append(float(min(bb, key=lambda b: abs(b - (total - giu_c)))))
