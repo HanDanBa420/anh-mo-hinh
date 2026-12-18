@@ -325,6 +325,15 @@ def main(plan_path):
             bb = [b for b in getattr(CE.timeline, 'beats', []) if cuts[-1] + 0.4 < b <= total - giu_c + 0.15]
             if bb:
                 cuts.append(float(min(bb, key=lambda b: abs(b - (total - giu_c)))))
+    # giam trung anh (2026-12-18): moi anh dung toi da 'lap_toi_da' lan (anh dau: mo dau + ket).
+    # Neu so canh nhieu hon -> bo bot diem cat o giua (gop 2 canh ngan nhat lien nhau, diem con lai van dung beat).
+    lap = int(plan.get("lap_toi_da", 2) or 0)
+    if lap > 0 and len(pics) > 1:
+        toi_da = 2 + (len(pics) - 1) * lap
+        while len(cuts) + 1 > toi_da and len(cuts) > 3:
+            b = [0.0] + cuts + [total]
+            j = min(range(2, len(cuts) - 1), key=lambda k: (b[k + 2] - b[k], k % 2 == 0))
+            del cuts[j]
     bounds = [0.0] + cuts + [total]
     n_shots = len(bounds) - 1
     lens = [bounds[i + 1] - bounds[i] for i in range(n_shots)]
@@ -343,16 +352,31 @@ def main(plan_path):
         long_idx = []
     # canh giu lau (nhac lang, hinh "tho"): xoay vong nhieu anh, khong dung mai 1 anh giua (2026-12-18: 1 anh lap 6 lan)
     long_pics = pics[len(pics) // 2:] + pics[1:len(pics) // 2]
+    dung = {}                                          # so lan moi anh da dung
+    fk = lambda q: q["file"]
+    if lap > 0:
+        dung[fk(pics[0])] = 1                          # anh dau de danh cho canh ket
+    def _lay(ds, start, kieu=None):
+        """lay muc ke tiep trong ds (tu vi tri start) ma anh chua vuot 'lap_toi_da'; het thi lay anh dung it nhat"""
+        for o in range(len(ds)):
+            q, kd = ds[(start + o) % len(ds)] if kieu is None else (ds[(start + o) % len(ds)], kieu)
+            if lap <= 0 or dung.get(fk(q), 0) < lap:
+                return (q, kd), start + o + 1
+        q = min(pics[1:] or pics, key=lambda x: dung.get(fk(x), 0))
+        return (q, kieu or "vua"), start + 1
     shots, k, kl = [], 0, 0
     for i in range(n_shots):
         if i < 2:
-            shots.append((pics[i], "rong"))
+            sh = (pics[i], "rong")
         elif i == n_shots - 1 or (i in long_idx and i >= n_shots - 3):
             shots.append((pics[0], "rong"))            # ket: canh rong
+            continue
         elif i in long_idx:
-            shots.append((long_pics[kl % len(long_pics)], "vua")); kl += 1   # canh giu lau giua video
+            sh, kl = _lay(long_pics, kl, "vua")        # canh giu lau giua video
         else:
-            shots.append(seq[k % len(seq)]); k += 1
+            sh, k = _lay(seq, k)
+        dung[fk(sh[0])] = dung.get(fk(sh[0]), 0) + 1
+        shots.append(sh)
     # khong de cung 1 anh nam lien nhau (nhin nhu dung hinh, kho hieu): doi cho voi canh xa hon
     fn = lambda s: s[0]["file"]
     for i in range(1, n_shots - 1):

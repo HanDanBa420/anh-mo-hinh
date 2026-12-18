@@ -51,7 +51,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Khi làm theo mẫu chỉ lấy nhịp, nhạc, chuyển cảnh; không bắt chước đến mức làm xấu ảnh.
 
 **Chọn ảnh**
-- Tự chọn và sắp xếp ảnh: bỏ ảnh ngang và ảnh lệch tông, xen kẽ nhân vật, mở đầu bằng ảnh toàn thân sạch. Không để cùng một ảnh nằm liền nhau.
+- Tự chọn và sắp xếp ảnh: bỏ ảnh ngang và ảnh lệch tông, xen kẽ nhân vật, mở đầu bằng ảnh toàn thân sạch. Không để cùng một ảnh nằm liền nhau. Giảm trùng ảnh (2026-12-18): mỗi ảnh dùng tối đa 2 lần (`lap_toi_da`, mặc định 2; ảnh đầu = cảnh mở đầu + cảnh kết; 0 = tắt), cảnh nhiều hơn thì bộ dựng bỏ bớt điểm cắt ở giữa (gộp 2 cảnh ngắn nhất, vẫn đúng beat) → ít ảnh thì video cắt thưa hơn; 20 giây cắt dồn dập (~30 cảnh) cần khoảng 15–16 ảnh.
 - Nếu tên file được đánh số `01_`, `02_`… thì dựng đúng theo thứ tự số.
 
 **Xóa vật thể / làm sạch nền (chỉ khi người dùng yêu cầu)**
