@@ -22,7 +22,7 @@ LOP_PHU = ["vet_sang_nhieu_mau", "vet_sang_am_1", "vet_sang_am_6"]   # 2026-12-1
 LOP_PHU_DO = {"vet_sang_nhieu_mau": 0.5, "vet_sang_am_1": 0.25, "vet_sang_am_6": 0.5}   # do manh rieng tung vet (nguoi dung chon)
 
 
-def load_leak(name, start, dur, fps=30, huong=0):
+def load_leak(name, start, dur, fps=30, huong=0, muot=0.0):
     """Doc mot doan video vet sang, cat day khung 9:16 (1/4 do phan giai - vet sang von mo).
     Sua 2026-12-18 (nguoi dung bao loi lop phu):
     - lay mau theo thoi gian that cua video goc (24/25/30 fps) thay vi doc tung khung roi phat o 30 fps
@@ -66,7 +66,7 @@ def load_leak(name, start, dur, fps=30, huong=0):
     if not raw:
         return []
     a = np.stack(raw)                                          # (n, 480, 270, 3)
-    r = max(1, int(round(0.2 * src_fps)))                      # lam muot +-0.2 giay
+    r = int(round(muot * src_fps))                             # lam muot +-muot giay; 0 = giu nguyen (nguoi dung thich tach mau cua ban goc, 2026-12-18)
     cs = np.concatenate([np.zeros_like(a[:1]), np.cumsum(a, 0)])
     idx = np.arange(len(a))
     lo, hi = np.maximum(idx - r, 0), np.minimum(idx + r + 1, len(a))
@@ -526,7 +526,8 @@ def main(plan_path):
             t0 = c - 0.35                      # vet sang quet qua diem cat
             nm = names[k % len(names)]
             leaks.append((t0, t0 + dur, load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS,
-                                                   (1 if k % 2 == 0 else -1) if plan.get("lop_phu_kieu") == "dai_quet" else 0), nm))
+                                                   (1 if k % 2 == 0 else -1) if plan.get("lop_phu_kieu") == "dai_quet" else 0,
+                                                   float(plan.get("lop_phu_muot", 0.0))), nm))
         print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
     used = []
     # anh bia: lay khung (chua co chu) vua het fade in, truoc diem cat dau -> bia_caption ve chu + dai toi duoi chu
