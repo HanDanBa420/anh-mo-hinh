@@ -340,43 +340,47 @@ def main(plan_path):
 
     # --- gan anh + khung cat cho tung canh ---
     zc = plan.get("zoom_can", 1.7)
-    seq = []
-    for p in pics[2:] + pics[:2]:                      # vong 1: rong -> can mat
-        seq += [(p, "rong"), (p, "can")]
-    for p in reversed(pics):                           # vong 2: trung binh
-        seq += [(p, "vua")]
-    if n_shots <= len(pics) + 1:                       # it canh (bo bot beat): moi canh 1 anh khac nhau, xen vua/can/rong
-        seq = [(q, ("vua", "can", "rong")[j % 3]) for j, q in enumerate(pics[2:] + pics[:2])]
     long_idx = [i for i, L in enumerate(lens) if L > 1.2 and i > 1]
     if len(long_idx) > max(1, n_shots // 4):            # canh nao cung dai (bo bot beat): khong dung luat canh dai, chi ket la anh dau
         long_idx = []
-    # canh giu lau (nhac lang, hinh "tho"): xoay vong nhieu anh, khong dung mai 1 anh giua (2026-12-18: 1 anh lap 6 lan)
-    long_pics = pics[len(pics) // 2:] + pics[1:len(pics) // 2]
-    dung = {}                                          # so lan moi anh da dung
+    # xep anh (2026-12-18): xoay vong theo thu tu so, moi anh toi da 'lap_toi_da' lan, lan gap lai cach lan truoc
+    # it nhat 'cach_lap' giay (vd hien o giay 2 thi 3-8 khong gap lai). Lan 1 xen ke toan/can, lan 2 doi kieu con lai.
+    cach = float(plan.get("cach_lap", 6.0) or 0)
     fk = lambda q: q["file"]
+    idx = {fk(q): j for j, q in enumerate(pics)}
+    dung, cuoi, kieu1 = {}, {}, {}                     # so lan dung, giay bat dau lan dung gan nhat, kieu lan dau
     if lap > 0:
         dung[fk(pics[0])] = 1                          # anh dau de danh cho canh ket
-    def _lay(ds, start, kieu=None):
-        """lay muc ke tiep trong ds (tu vi tri start) ma anh chua vuot 'lap_toi_da'; het thi lay anh dung it nhat"""
-        for o in range(len(ds)):
-            q, kd = ds[(start + o) % len(ds)] if kieu is None else (ds[(start + o) % len(ds)], kieu)
-            if lap <= 0 or dung.get(fk(q), 0) < lap:
-                return (q, kd), start + o + 1
-        q = min(pics[1:] or pics, key=lambda x: dung.get(fk(x), 0))
-        return (q, kieu or "vua"), start + 1
-    shots, k, kl = [], 0, 0
+    def _ghi(q, kd, t):
+        dung[fk(q)] = dung.get(fk(q), 0) + 1; cuoi[fk(q)] = t; kieu1.setdefault(fk(q), kd)
+    shots, vi_pham = [], 0
     for i in range(n_shots):
+        t = bounds[i]
         if i < 2:
             sh = (pics[i], "rong")
         elif i == n_shots - 1 or (i in long_idx and i >= n_shots - 3):
             shots.append((pics[0], "rong"))            # ket: canh rong
             continue
-        elif i in long_idx:
-            sh, kl = _lay(long_pics, kl, "vua")        # canh giu lau giua video
         else:
-            sh, k = _lay(seq, k)
-        dung[fk(sh[0])] = dung.get(fk(sh[0]), 0) + 1
+            truoc = fk(shots[-1][0])
+            ung = [q for q in pics if fk(q) != truoc and (lap <= 0 or dung.get(fk(q), 0) < lap)]
+            if not ung:                                # het anh trong gioi han: lay anh dung it nhat
+                ung = [q for q in pics[1:] if fk(q) != truoc] or pics
+            xa = [q for q in ung if t - cuoi.get(fk(q), -1e9) >= cach]
+            if not xa:
+                vi_pham += 1
+            q = min(xa or ung, key=lambda x: (dung.get(fk(x), 0), cuoi.get(fk(x), -1e9), idx[fk(x)]))
+            if i in long_idx:
+                kd = "vua"                             # canh giu lau giua video
+            elif fk(q) not in kieu1:
+                kd = ("rong", "can")[idx[fk(q)] % 2]
+            else:
+                kd = "can" if kieu1[fk(q)] != "can" else "rong"
+            sh = (q, kd)
+        _ghi(sh[0], sh[1], t)
         shots.append(sh)
+    if vi_pham:
+        print(f"(Canh bao: {vi_pham} canh phai gap lai anh som hon {cach:g} giay vi it anh - nen them anh)")
     # khong de cung 1 anh nam lien nhau (nhin nhu dung hinh, kho hieu): doi cho voi canh xa hon
     fn = lambda s: s[0]["file"]
     for i in range(1, n_shots - 1):
