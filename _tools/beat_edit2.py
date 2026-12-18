@@ -43,8 +43,10 @@ def load_leak(name, start, dur, fps=30):
     return out
 
 
-def screen(frame, leak, k):
-    L = cv2.resize(leak, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255 * k
+def screen(frame, leak, k, gamma=1.0):
+    """chong vet sang kieu Screen. gamma > 1 nen bot vung mo sang lan rong (giu vet sang dam, hinh khong bi phu trang)."""
+    L = cv2.resize(leak, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255
+    L = (L ** gamma if gamma != 1.0 else L) * k
     a = frame.astype(np.float32) / 255
     return ((1 - (1 - a) * (1 - L)) * 255).astype(np.uint8)
 
@@ -500,7 +502,8 @@ def main(plan_path):
             if l0 <= t < l1 and lfr:
                 u = (t - l0) / (l1 - l0)
                 env = min(1.0, u / 0.25, (1 - u) / 0.3)
-                frame = screen(frame, lfr[min(int((t - l0) * FPS), len(lfr) - 1)], float(plan.get("lop_phu_do", 0.9)) * env)
+                frame = screen(frame, lfr[min(int((t - l0) * FPS), len(lfr) - 1)],
+                               float(plan.get("lop_phu_do", 0.45)) * env, float(plan.get("lop_phu_gamma", 1.4)))
         fv = float(plan.get("fade_vao", 0.8))   # mo dau: anh hien dan (tu do sang 'fade_tu'), chu tieu de hien du tu khung dau
         if not md and fv > 0 and t < fv:
             lo = float(plan.get("fade_tu", 0.2))

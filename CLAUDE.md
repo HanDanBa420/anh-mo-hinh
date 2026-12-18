@@ -34,7 +34,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Mở đầu: ảnh nhân vật đầu tiên hiện dần (fade in 0.8 giây từ độ sáng 20%, `fade_vao`/`fade_tu`) trong khi chữ tiêu đề hiện đủ ngay khung đầu; giữ cảnh nhân vật đầu ít nhất 1.6 giây rồi mới cắt nhanh (`giu_dau`). Cảnh thứ 2 giữ ít nhất 1 giây (`giu_canh_2`). Kết: cảnh cuối giữ ~1.8 giây (`giu_cuoi`) rồi tối dần 1 giây (`fade_ra`).
 
 **Lớp phủ**
-- Bật mặc định 4 vệt sáng (`_tools/lop_phu`: vet_sang_phim, vet_sang_nhieu_mau, vet_sang_am_1, vet_sang_am_6), 4 lần × 1.4 giây, quét qua điểm cắt sau phần tiêu đề. Các lớp phủ khác (mưa, cháy phim, lóa, bụi, VHS, glitch, GIF, sticker) đã bị loại.
+- Bật mặc định 4 vệt sáng (`_tools/lop_phu`: vet_sang_phim, vet_sang_nhieu_mau, vet_sang_am_1, vet_sang_am_6), 4 lần × 1.4 giây, quét qua điểm cắt sau phần tiêu đề, độ mạnh `lop_phu_do` 0.45 + `lop_phu_gamma` 1.4 (2026-12-18 người dùng chê mức cũ 0.9 sáng quá che cả hình; gamma bớt vùng mờ sáng lan rộng, giữ vệt đậm). Các lớp phủ khác (mưa, cháy phim, lóa, bụi, VHS, glitch, GIF, sticker) đã bị loại.
 
 **Âm thanh**
 - Không hiệu ứng âm thanh (sfx tắt).
