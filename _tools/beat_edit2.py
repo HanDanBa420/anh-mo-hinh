@@ -482,8 +482,10 @@ def main(plan_path):
     beats = CE.timeline.beats
     strength = CE.timeline.strength
     # chi dat hieu ung o beat manh (ti_le_chuyen), con lai cat thang; gioi han so kieu (so_kieu)
-    picked = TL.plan_cuts(bounds[1:-1], strength, plan.get("chuyen_canh", "manh"),
-                          plan.get("ti_le_chuyen"), plan.get("so_kieu", 5), plan.get("seed", 1))
+    picked = TL.chon_theo_plan(plan, bounds[1:-1], strength, getattr(CE.timeline, "bpm", 120))
+    if picked is None:
+        picked = TL.plan_cuts(bounds[1:-1], strength, plan.get("chuyen_canh", "manh"),
+                              plan.get("ti_le_chuyen"), plan.get("so_kieu", 5), plan.get("seed", 1))
     cut_name, cut_half = {}, {}
     for c in range(1, n_shots):
         nm = picked.get(c, "cat_thang")

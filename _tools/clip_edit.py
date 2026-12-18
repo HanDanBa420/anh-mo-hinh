@@ -173,11 +173,13 @@ def timeline(plan):
         cuts = BT.make_cuts(info, st, dai, plan.get("nhip_canh", 0.55), plan.get("seed", 1), plan.get("mat_do", "vua"))
         log(f"   nhac {os.path.basename(plan['nhac'])}: {info['bpm']:.0f} BPM, lay tu {st:.1f}s, {len(cuts) + 1} canh")
         timeline.beats = [b - st for b in info["beats"]]
+        timeline.bpm = float(info["bpm"])
         timeline.strength = TL.beat_strength(info, st)
         return cuts, float(dai), plan["nhac"], st
     cuts, total = sample_cuts(plan["video_mau"])
     _bi = BT.analyze(plan["video_mau"])
     timeline.beats = list(_bi["beats"])
+    timeline.bpm = float(_bi["bpm"])
     timeline.strength = TL.beat_strength(_bi)
     if dai:
         cand = [c for c in cuts if c <= dai + 0.6]
@@ -280,8 +282,10 @@ def main(plan_path):
     for i, s in enumerate(shots):
         log(f"   canh {i + 1:2d} {lens[i]:.2f}s  {clips[s['clip']]['file'][:28]:28s} tu {s['start']:.1f}s  {s['speed']}")
 
-    picked = TL.plan_cuts(bounds[1:-1], timeline.strength, plan.get("chuyen_canh", "manh"),
-                          plan.get("ti_le_chuyen"), plan.get("so_kieu", 5), plan.get("seed", 1))
+    picked = TL.chon_theo_plan(plan, bounds[1:-1], timeline.strength, getattr(timeline, "bpm", 120))
+    if picked is None:
+        picked = TL.plan_cuts(bounds[1:-1], timeline.strength, plan.get("chuyen_canh", "manh"),
+                              plan.get("ti_le_chuyen"), plan.get("so_kieu", 5), plan.get("seed", 1))
     cut_name, cut_half = {}, {}
     for c in range(1, n):
         nm = picked.get(c, "cat_thang")

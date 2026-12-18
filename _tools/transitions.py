@@ -6,6 +6,7 @@ LIB[ten] = (ham, do_dai_goi_y_giay, nhom, mo_ta)
 Nhom: "manh" (nhanh, giat, hop nhac soi dong) / "nhe" (mem, hop nhac cham).
 PRESETS: "manh", "nhe", "tat_ca" + the loai: "chill", "dien_anh", "phonk", "cong_nghe", "co_dien", "anime"."""
 import math
+import os
 import numpy as np
 import cv2
 
@@ -828,3 +829,112 @@ def plan_cuts(times, strength=None, choice="manh", ti_le=None, so_kieu=5, seed=0
         names = list(rng.choice(names, so_kieu, replace=False))
     seq = sequence(names, len(chosen), seed)
     return {int(c): str(s) for c, s in zip(chosen, seq)}
+
+
+# ---------------------------------------------------------------------------
+# PHONG CACH CHUYEN CANH (2026-12-18): moi clip 1 phong cach rieng de 10 clip khong giong nhau.
+#   chinh = dung cho phan lon diem cat; nhan = beat manh nhat (~30%); diem = cham pha (~15%).
+#   Moi clip chon 3-4 kieu chinh + 1-2 nhan + 0-1 diem (5-7 kieu). Tron ca nhom manh lan nhom nhe.
+PHONG_CACH = {
+    "phonk":     {"chinh": ["lia_nhanh_trai", "lia_nhanh_phai", "xoay_manh", "zoom_vao", "glitch"],
+                  "nhan": ["dap_kep", "soc_mau"], "diem": ["tach_mau"]},
+    "hanh_dong": {"chinh": ["lia_cheo", "truot_trai", "truot_phai", "xoay_phai", "xoay_trai"],
+                  "nhan": ["zoom_vao", "zoom_xoay"], "diem": ["keo_net", "che_vat"]},
+    "cong_nghe": {"chinh": ["glitch", "tach_mau", "vo_pixel", "zoom_xoay"],
+                  "nhan": ["soc_mau", "zoom_vao"], "diem": ["lia_nhanh_trai", "lia_nhanh_phai"]},
+    "dien_anh":  {"chinh": ["lia_dien_anh", "che_vat", "keo_net", "hoa_tan_mo"],
+                  "nhan": ["zoom_vao", "truot_trai", "truot_phai"], "diem": ["lot_sang"]},
+    "chill":     {"chinh": ["hoa_tan", "truot_mem_trai", "truot_mem_phai", "troi_mem", "mo_nhoe_zoom"],
+                  "nhan": ["zoom_vao", "zoom_ra"], "diem": ["keo_net"]},
+}
+PHONG_CACH_TEN = {"phonk": "Phonk / dồn dập", "hanh_dong": "Hành động", "cong_nghe": "Công nghệ",
+                  "dien_anh": "Điện ảnh", "chill": "Chill"}
+NHAT_KY_PC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "phong_cach_log.txt")
+
+
+def chon_phong_cach(bpm, seed=0, ra=""):
+    """Tu chon phong cach theo nhip nhac, tranh 2 phong cach cua 2 clip gan nhat (khac ten file ra)."""
+    if bpm >= 135:
+        cand = ["phonk", "cong_nghe", "hanh_dong"]
+    elif bpm >= 115:
+        cand = ["hanh_dong", "cong_nghe", "dien_anh", "phonk"]
+    else:
+        cand = ["chill", "dien_anh", "hanh_dong"]
+    gan = []
+    try:
+        for ln in reversed(open(NHAT_KY_PC, encoding="utf-8").read().splitlines()):
+            p = ln.split("\t")
+            if len(p) >= 3 and p[1] != ra and p[2] not in gan:
+                gan.append(p[2])
+            if len(gan) >= 2:
+                break
+    except OSError:
+        pass
+    rng = np.random.default_rng(seed)
+    cand = list(rng.permutation(cand[:2])) + cand[2:]          # 2 phong cach hop nhat xep truoc, dao ngau nhien
+    for c in cand:
+        if c not in gan:
+            return c
+    return cand[0]
+
+
+def ghi_phong_cach(ra, pc):
+    import datetime
+    try:
+        with open(NHAT_KY_PC, "a", encoding="utf-8") as f:
+            f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M}\t{os.path.basename(ra)}\t{pc}\n")
+    except OSError:
+        pass
+
+
+def plan_style(times, strength, pc, seed=0):
+    """Gan kieu chuyen canh cho MOI diem cat theo phong cach pc. Tra ve ({chi so: ten}, danh sach kieu da chon)."""
+    n = len(times)
+    st = PHONG_CACH[pc]
+    ok = lambda xs: [x for x in xs if x in LIB and LIB[x][2] != "an"]
+    rng = np.random.default_rng(seed)
+    chinh, nhan, diem = ok(st["chinh"]), ok(st["nhan"]), ok(st["diem"])
+    chinh = list(rng.permutation(chinh))[:int(rng.integers(3, 5))] if len(chinh) > 3 else chinh
+    nhan = list(rng.permutation(nhan))[:int(rng.integers(1, 3))] if len(nhan) > 1 else nhan
+    diem = list(rng.permutation(diem))[:int(rng.integers(0, 2))] if diem else []
+    if not n:
+        return {}, chinh + nhan + diem
+    s = np.array([strength(x) if strength else 1.0 for x in times], np.float64)
+    top = set(int(i) for i in np.argsort(-s)[:max(1, int(round(n * 0.3)))])
+    out, prev = {}, None
+    bags = {"c": [], "n": [], "d": []}
+    src = {"c": chinh, "n": nhan or chinh, "d": diem or chinh}
+
+    def lay(k):
+        if not bags[k]:
+            bags[k] = list(rng.permutation(src[k]))
+        for j, x in enumerate(bags[k]):
+            if x != prev or len(src[k]) == 1:
+                return bags[k].pop(j)
+        return bags[k].pop(0)
+    for i in range(n):
+        k = "n" if i in top else ("d" if diem and rng.random() < 0.15 else "c")
+        nm = lay(k)
+        if nm == prev:                                       # tranh 2 kieu giong nhau lien tiep
+            nm = lay("c")
+        out[i + 1] = str(nm)
+        prev = nm
+    return out, chinh + nhan + diem
+
+
+def chon_theo_plan(plan, times, strength, bpm):
+    """Dung phong cach khi plan de chuyen_canh 'manh' (mac dinh) va khong tat phong_cach.
+    plan "phong_cach": "tu_dong" (mac dinh) | ten phong cach | false (cach cu: rai deu ca nhom manh).
+    Tra ve None khi khong dung phong cach."""
+    pc = plan.get("phong_cach", "tu_dong")
+    if not pc or plan.get("chuyen_canh", "manh") != "manh":
+        return None
+    if pc == "tu_dong":
+        pc = chon_phong_cach(bpm, plan.get("seed", 1), plan.get("ra", ""))
+    if pc not in PHONG_CACH:
+        print("(Khong co phong cach", pc, "-> dung cach cu)")
+        return None
+    picked, ds = plan_style(times, strength, pc, plan.get("seed", 1))
+    ghi_phong_cach(plan.get("ra", ""), pc)
+    print(f"Phong cach chuyen canh: {pc} ({PHONG_CACH_TEN[pc]}, {bpm:.0f} BPM) - {len(ds)} kieu: {', '.join(ds)}")
+    return picked
