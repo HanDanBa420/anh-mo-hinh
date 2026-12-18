@@ -580,7 +580,7 @@ def frame_square(A, B, p):
     return out
 
 
-# ================= HOC TU MAU V-THOR / 爽掰 (2026-12-18, dang THU, cho nguoi dung chon) =================
+# ================= HOC TU MAU V-THOR / 爽掰 (2026-12-18, nguoi dung giu ca 4 - nhom manh) =================
 def _sang_len(img, k):
     """bung sang: vung sang no hao quang rong dan, ca khung sang len; k=1 gan trang"""
     w, h = size(img)
@@ -712,11 +712,11 @@ LIB = {
     "vhs":            (vhs, 0.32, "manh", "Co dien: nhieu bang VHS"),
     # ----- khung vuong (ve tay nguoi dung 2026-12-13) -----
     "khung_vuong":    (frame_square, 0.60, "manh", "Popup o vuong, hinh trong o troi ngang, doi canh van troi tiep"),
-    # ----- hoc tu mau V-Thor / 爽掰 (2026-12-18): nhom "thu" = chua dung khi dung, cho nguoi dung chon -----
-    "bung_sang":      (glow_burst, 0.45, "thu", "Mau V-Thor: bung sang hao quang toi trang roi hien canh moi"),
-    "bat_den":        (light_switch, 0.60, "thu", "Mau V-Thor: tat den - bat den, cho sang hien truoc"),
-    "lia_cheo":       (whip_diag, 0.24, "thu", "Mau V-Thor: lia cheo nhanh, nhoe theo huong lia"),
-    "lia_tat_den":    (whip_black, 0.60, "thu", "Mau 爽掰: lia nhoe roi tat den, bat den canh moi"),
+    # ----- hoc tu mau V-Thor / 爽掰 (2026-12-18), nguoi dung giu ca 4, cho vao nhom manh -----
+    "bung_sang":      (glow_burst, 0.45, "manh", "Mau V-Thor: bung sang hao quang toi trang roi hien canh moi"),
+    "bat_den":        (light_switch, 0.60, "manh", "Mau V-Thor: tat den - bat den, cho sang hien truoc"),
+    "lia_cheo":       (whip_diag, 0.24, "manh", "Mau V-Thor: lia cheo nhanh, nhoe theo huong lia"),
+    "lia_tat_den":    (whip_black, 0.60, "manh", "Mau 爽掰: lia nhoe roi tat den, bat den canh moi"),
 
 
 }
@@ -734,10 +734,10 @@ THE_LOAI = {
 # Phan loai theo KIEU CHUYEN DONG (nguoi dung duyet 2026-12-14). Moi kieu nam dung 1 nhom.
 # Dung trong plan: "chuyen_canh": "nhom_truot" hoac ["nhom_truot", "nhom_khung"] (gop nhieu nhom).
 NHOM = {
-    "nhom_truot": ["truot_trai", "truot_phai", "lia_nhanh_trai", "lia_nhanh_phai", "lia_dien_anh", "truot_mem_trai", "truot_mem_phai"],
+    "nhom_truot": ["truot_trai", "truot_phai", "lia_nhanh_trai", "lia_nhanh_phai", "lia_dien_anh", "truot_mem_trai", "truot_mem_phai", "lia_cheo", "lia_tat_den"],
     "nhom_zoom_xoay": ["zoom_vao", "zoom_ra", "zoom_xoay", "xoay_phai", "xoay_trai", "xoay_manh", "dap_kep", "mo_nhoe_zoom"],
     "nhom_khung": ["khung_vuong", "vong_tron", "quet_cheo", "rem_sao", "che_vat", "bong_kinh", "ong_ngam"],
-    "nhom_mem": ["hoa_tan", "hoa_tan_mo", "mo_mong", "loang_muc", "troi_mem", "keo_net", "chop_den"],
+    "nhom_mem": ["hoa_tan", "hoa_tan_mo", "mo_mong", "loang_muc", "troi_mem", "keo_net", "chop_den", "bung_sang", "bat_den"],
     "nhom_ky_thuat_so": ["glitch", "tach_mau", "soc_mau", "vo_pixel"],
     "nhom_phim_co": ["lot_sang", "chay_phim", "cuon_phim"],
 }
