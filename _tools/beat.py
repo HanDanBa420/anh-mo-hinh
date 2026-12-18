@@ -280,5 +280,6 @@ def make_cuts_cau(info, start, dai, muc=2.4):
         return make_cuts_cu(info, start, dai, muc, 1)
     g, down, T, st = gr
     pos = list(np.where(down)[0])
-    k = max(1, int(round(muc / (4 * T))))
-    return [float(g[p]) for p in pos[::k] if g[p] > 0.2]
+    p0 = pos[0] % 2 if pos else 0                           # bat dau tu phach 1 hoac 3 (nua o nhip)
+    k = max(2, 2 * int(round(muc / (2 * T))))               # buoc chan: nua o / ca o / 2 o ...
+    return [float(g[i]) for i in range(p0, len(g), k) if g[i] > 0.2]

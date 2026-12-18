@@ -353,8 +353,15 @@ def main(plan_path):
     plan["_pc"] = _TL.giai_phong_cach(plan, getattr(CE.timeline, "bpm", 120))
     if plan["_pc"] == "chill" and plan.get("nhac") and plan.get("chill_theo_cau", True):
         import beat as _BT
-        cuts = _BT.make_cuts_cau(_BT.analyze(audio_src), a_start, total, float(plan.get("canh_chill", 2.4)))
-        plan.setdefault("toc_do_chuyen", 1.8)
+        _muc = float(plan.get("canh_chill", 1.3))
+        _cau = _BT.make_cuts_cau(_BT.analyze(audio_src), a_start, total, _muc)
+        # mo dau giu nhu cu (2 diem cat dau theo nhip goc, nguoi dung dan 2026-12-18), sau do moi cat theo cau
+        _g1, _g2 = float(plan.get("giu_dau", 1.6)), float(plan.get("giu_canh_2", 1.0))
+        _d1 = next((c for c in cuts if c >= _g1), None)
+        _d2 = next((c for c in cuts if _d1 is not None and c >= _d1 + _g2), None)
+        _dau = [c for c in (_d1, _d2) if c is not None]
+        cuts = _dau + [c for c in _cau if not _dau or c >= _dau[-1] + 0.8 * _muc]
+        plan.setdefault("toc_do_chuyen", 1.3)
         print(f"Chill: cat theo cau nhac, {len(cuts) + 1} canh, chuyen canh cham x{plan['toc_do_chuyen']}")
     # bo bot beat (skip beat): giu diem cat sao cho moi canh dai it nhat 'canh_toi_thieu' giay (cac diem giu lai van dung beat)
     _mn = float(plan.get("canh_toi_thieu", 0) or 0)
@@ -498,7 +505,8 @@ def main(plan_path):
     cut_name, cut_half = {}, {}
     for c in range(1, n_shots):
         nm = picked.get(c, "cat_thang")
-        d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * plan.get("toc_do_chuyen", 1.0)
+        _td = 1.0 if (plan.get("_pc") == "chill" and c <= 2) else plan.get("toc_do_chuyen", 1.0)   # intro chill giu toc do cu
+        d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * _td
         d = min(d, 0.8 * min(lens[c - 1], lens[c]))   # khong dai hon canh
         cut_name[c], cut_half[c] = nm, d / 2
     tr_windows = [(bounds[c] - cut_half[c], bounds[c] + cut_half[c]) for c in range(1, n_shots) if cut_half[c] > 0]
