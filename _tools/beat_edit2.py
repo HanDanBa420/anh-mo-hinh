@@ -132,6 +132,42 @@ def kenburns_at(big, q, u, v, direction=1):
     return crop_subpx(big, x0, y0, cw, ch)
 
 
+
+CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_doc", "lia_ngang", "ken_burns", "nhip_beat"]
+
+
+def chuyen_dong_at(big, q, u, v, kind, nhip=0.0):
+    """Chuyen dong trong canh (2026-12-19, demo DEMO_hieu_ung_trong_canh): big lon hon khung ~1.22 lan.
+    q = tien do canh 0..1; (u, v) = mat; nhip = pha beat 0..1 (cho 'nhip_beat')."""
+    bh, bw = big.shape[:2]
+    sm = bw / W - 1
+    ez = q * q * (3 - 2 * q)
+    eo = 1 - (1 - q) ** 3
+    def fix(sc):                      # zoom giu mat dung yen
+        cw, ch = bw / sc, bh / sc
+        return crop_subpx(big, min(max(u * bw - u * cw, 0), bw - cw), min(max(v * bh - v * ch, 0), bh - ch), cw, ch)
+    def ctr(cx, cy, sc):              # khung tam (cx, cy)
+        cw, ch = bw / sc, bh / sc
+        return crop_subpx(big, min(max(cx * bw - cw / 2, 0), bw - cw), min(max(cy * bh - ch / 2, 0), bh - ch), cw, ch)
+    if kind == "zoom_vao":
+        return fix(1 + sm * 0.36 * q)
+    if kind == "zoom_ra":
+        return fix(1 + sm * 0.36 * (1 - q))
+    if kind == "zoom_muot":
+        return fix(1 + sm * 0.75 * ez)
+    if kind == "day_vao":
+        return fix(1 + sm * 0.75 * eo)
+    if kind == "lia_doc":             # tu than len mat
+        return ctr(u, min(v + 0.12, 0.62) - (min(v + 0.12, 0.62) - v) * ez, 1 + sm * 0.9)
+    if kind == "lia_ngang":
+        return ctr(u - 0.08 + 0.16 * ez, v, 1 + sm * 0.9)
+    if kind == "ken_burns":
+        return ctr(u - 0.05 + 0.10 * q, v + 0.05 - 0.10 * q, 1 + sm * (0.4 + 0.5 * q))
+    if kind == "nhip_beat":
+        return fix(1 + sm * (0.25 * q + 0.18 * float(np.exp(-nhip * 6))))
+    return fix(1 + sm * 0.36 * q)
+
+
 def crop_subpx(big, x0, y0, cw, ch):
     """Cat vung (x0, y0, cw, ch) toa do so thuc -> W x H, muot den duoi 1 pixel (cat nguyen pixel lam zoom cham bi rung giat)."""
     bh, bw = big.shape[:2]
@@ -471,19 +507,24 @@ def main(plan_path):
             r = FD.find(os.path.join(src, p["file"]))
             if r and r[1] < 0.65:
                 p["cx"], p["cy"] = round(r[0], 3), round(r[1], 3)
+    cd = plan.get("chuyen_dong")             # None = zoom vao/ra xen ke nhu cu
+    cd = (CHUYEN_DONG if cd in (True, "tat_ca") else ([cd] if isinstance(cd, str) else list(cd))) if cd else None
+    mg = 1.22 if cd else 1.08
     bigs, anchors = [], []
     for i, (p, kind) in enumerate(shots):
         im = imgs[p["file"]]
         if kind == "rong":
-            big, u, v = crop_face(im, p["cx"], 0.5, 1.0, pos=0.5)
+            big, u, v = crop_face(im, p["cx"], 0.5, 1.0, pos=0.5, margin=mg)
             v = (p["cy"] * im.size[1] - (0.5 * im.size[1] - 0.5 * min(im.size[1], im.size[0] * 16 / 9))) /                 min(im.size[1], im.size[0] * 16 / 9)
         elif kind == "can":
-            big, u, v = crop_face(im, p["cx"], p["cy"], zc, pos=0.42)
+            big, u, v = crop_face(im, p["cx"], p["cy"], zc, pos=0.42, margin=mg)
         else:
-            big, u, v = crop_face(im, p["cx"], p["cy"], 1.35, pos=0.33)
+            big, u, v = crop_face(im, p["cx"], p["cy"], 1.35, pos=0.33, margin=mg)
         bigs.append(big)
         anchors.append((min(max(u, 0), 1), min(max(v, 0), 1)))
 
+    if cd:
+        print("Chuyen dong trong canh:", ", ".join("%.1fs %s" % (bounds[j], cd[j % len(cd)]) for j in range(2, n_shots)))
     show_title = bool(plan.get("tieu_de"))
     if show_title:
         # kieu title card: nhat_anh (mac dinh) | anh_nhat | nhat_gothic | nhat_doc | nhat_khung | anh
@@ -575,6 +616,9 @@ def main(plan_path):
             q = np.clip((tt - bounds[j]) / lens[j], 0, 1)
             # zoom quanh mat. Chill/dien anh (2026-12-19): moi canh deu zoom vao cham, khong dao chieu vao/ra giua 2 canh
             # (dao chieu lam hinh 'troi' nguoc lai ngay sau chuyen canh, nhin nguong). "zoom_dao_chieu": true de bat lai.
+            if cd:
+                bpm_ = float(getattr(CE.timeline, "bpm", 120) or 120)
+                return chuyen_dong_at(bigs[j], q, *anchors[j], cd[j % len(cd)], ((tt - bounds[1]) * bpm_ / 60) % 1)
             dao = plan.get("zoom_dao_chieu", True)   # 2026-12-19: nguoi dung thay zoom 1 chieu chan -> giu xen ke vao/ra
             return kenburns_at(bigs[j], q, *anchors[j], (1 if j % 2 == 0 else -1) if dao else 1)
 
