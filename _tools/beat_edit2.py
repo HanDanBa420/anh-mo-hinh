@@ -426,12 +426,14 @@ def main(plan_path):
         t = bounds[i]
         if i < 2:
             sh = (pics[i], "rong")
-        elif i == n_shots - 1 or (i in long_idx and i >= n_shots - 3):
-            shots.append((pics[0], "rong"))            # ket: canh rong
+        elif i == n_shots - 1:
+            shots.append((pics[0], "rong"))            # ket: canh rong (chi canh cuoi, tranh anh ket lap ngay truoc do)
             continue
         else:
             truoc = fk(shots[-1][0])
-            ung = [q for q in pics if fk(q) != truoc and (lap <= 0 or dung.get(fk(q), 0) < lap)]
+            t_ket = bounds[n_shots - 1]                # anh dau se quay lai o canh ket: khong dung no trong 'cach' giay truoc ket
+            ung = [q for q in pics if fk(q) != truoc and (lap <= 0 or dung.get(fk(q), 0) < lap)
+                   and not (fk(q) == fk(pics[0]) and t_ket - t < cach)]
             if not ung:                                # het anh trong gioi han: lay anh dung it nhat
                 ung = [q for q in pics[1:] if fk(q) != truoc] or pics
             xa = [q for q in ung if t - cuoi.get(fk(q), -1e9) >= cach]
