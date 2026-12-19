@@ -844,9 +844,9 @@ PHONG_CACH = {
     "cong_nghe": {"chinh": ["glitch", "tach_mau", "vo_pixel", "zoom_xoay"],
                   "nhan": ["soc_mau", "zoom_vao"], "diem": ["lia_nhanh_trai", "lia_nhanh_phai"]},
     "dien_anh":  {"chinh": ["lia_dien_anh", "che_vat", "keo_net", "hoa_tan_mo"],
-                  "nhan": ["zoom_vao", "truot_trai", "truot_phai"], "diem": ["lot_sang"]},
-    "chill":     {"chinh": ["hoa_tan", "truot_mem_trai", "truot_mem_phai", "troi_mem", "mo_nhoe_zoom"],
-                  "nhan": ["mo_nhoe_zoom", "zoom_ra"], "diem": ["keo_net"]},   # chill: khong zoom xuyen giat
+                  "nhan": ["truot_trai", "truot_phai"], "diem": ["lot_sang"]},   # khong zoom (nguoi dung 2026-12-19)
+    "chill":     {"chinh": ["hoa_tan", "truot_mem_trai", "truot_mem_phai", "troi_mem"],
+                  "nhan": ["hoa_tan_mo", "keo_net"], "diem": ["quet_cheo"]},   # khong zoom (nguoi dung 2026-12-19)
 }
 PHONG_CACH_TEN = {"phonk": "Phonk / dồn dập", "hanh_dong": "Hành động", "cong_nghe": "Công nghệ",
                   "dien_anh": "Điện ảnh", "chill": "Chill"}
