@@ -133,7 +133,10 @@ def kenburns_at(big, q, u, v, direction=1):
 
 
 
-CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_doc", "lia_ngang", "ken_burns", "nhip_beat"]
+# so = so trong demo DEMO_hieu_ung_trong_canh. Nguoi dung xoa 05 lia_doc, 08 nhip_beat (2026-12-19; ham van giu)
+SO_CHUYEN_DONG = {"zoom_vao": "01", "zoom_ra": "02", "zoom_muot": "03", "day_vao": "04", "lia_doc": "05",
+                  "lia_ngang": "06", "ken_burns": "07", "nhip_beat": "08"}
+CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_ngang", "ken_burns"]
 
 
 def chuyen_dong_at(big, q, u, v, kind, nhip=0.0):
@@ -524,7 +527,7 @@ def main(plan_path):
         anchors.append((min(max(u, 0), 1), min(max(v, 0), 1)))
 
     if cd:
-        print("Chuyen dong trong canh:", ", ".join("%.1fs %s" % (bounds[j], cd[j % len(cd)]) for j in range(2, n_shots)))
+        print("Chuyen dong trong canh:", ", ".join("%.1fs %s %s" % (bounds[j], SO_CHUYEN_DONG.get(cd[j % len(cd)], ""), cd[j % len(cd)]) for j in range(2, n_shots)))
     show_title = bool(plan.get("tieu_de"))
     if show_title:
         # kieu title card: nhat_anh (mac dinh) | anh_nhat | nhat_gothic | nhat_doc | nhat_khung | anh
@@ -680,6 +683,11 @@ def main(plan_path):
         if t > total - fra:
             u = max(0.0, (total - t) / fra)
             frame = (frame.astype(np.float32) * (u * u * (3 - 2 * u))).astype(np.uint8)
+        if cd and plan.get("danh_so_chuyen_dong") and i >= 2:      # in so hieu ung len hinh (de nguoi dung chon)
+            frame = np.ascontiguousarray(frame).copy()
+            ten = cd[i % len(cd)]
+            cv2.rectangle(frame, (30, 1700), (700, 1800), (0, 0, 0), -1)
+            cv2.putText(frame, "%s %s" % (SO_CHUYEN_DONG.get(ten, "?"), ten), (50, 1770), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 220, 255), 4, cv2.LINE_AA)
         proc.stdin.write(np.ascontiguousarray(frame).tobytes())
     proc.stdin.close()
     proc.wait()
