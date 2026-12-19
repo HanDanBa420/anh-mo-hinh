@@ -365,17 +365,7 @@ def rack_focus(A, B, p):
         q = p * 2
         return _blur(affine(A, 0, 1 + 0.03 * q), 22 * ease_in(q))
     q = (p - 0.5) * 2
-    return _blur(affine(B, 0, 1.03 - 0.03 * q), 22 * (1 - ease_out(q)))
-
-
-
-def rack_focus_2(A, B, p):
-    """Keo net ban sua (2026-12-19): mo sau hon, hai anh hoa vao nhau o giua khi ca hai deu mo."""
-    e = ease(p)
-    bl = 34 * bump(p)
-    a = _blur(affine(A, 0, 1 + 0.04 * e), bl)
-    b = _blur(affine(B, 0, 1.04 - 0.04 * e), bl)
-    return mix(a, b, min(max((p - 0.3) / 0.4, 0), 1))
+    return _blur(B, 22 * (1 - ease_out(q)))   # 2026-12-19: bo "tho" thu nho o nua sau (lam hinh troi nguoc chieu zoom)
 
 
 # ---------- DIEN ANH ----------
@@ -713,7 +703,6 @@ LIB = {
     "mo_mong":        (dreamy, 0.50, "nhe", "Chill: phat sang mo mong"),
     "troi_mem":       (drift, 0.45, "nhe", "Chill: troi len nhe nhang"),
     "keo_net":        (rack_focus, 0.45, "nhe", "Dien anh: keo net (rack focus)"),
-    "keo_net_2":      (rack_focus_2, 0.5, "thu", "Thu: keo net ban sua - mo sau, hoa 2 anh o giua"),
     "lia_dien_anh":   (cine_whip, 0.40, "nhe", "Dien anh: lia ngang cham, nhoe dai"),
     "che_vat":        (object_wipe, 0.40, "nhe", "Dien anh: vat toi lia qua che canh"),
     "dap_kep":        (double_punch, 0.30, "manh", "Phonk: dap zoom 2 nhip"),

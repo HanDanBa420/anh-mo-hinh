@@ -573,7 +573,10 @@ def main(plan_path):
             if intro is not None and j < K:
                 return intro[min(int(round(tt * FPS)), len(intro) - 1)]
             q = np.clip((tt - bounds[j]) / lens[j], 0, 1)
-            return kenburns_at(bigs[j], q, *anchors[j], 1 if j % 2 == 0 else -1)   # zoom quanh mat
+            # zoom quanh mat. Chill/dien anh (2026-12-19): moi canh deu zoom vao cham, khong dao chieu vao/ra giua 2 canh
+            # (dao chieu lam hinh 'troi' nguoc lai ngay sau chuyen canh, nhin nguong). "zoom_dao_chieu": true de bat lai.
+            dao = plan.get("zoom_dao_chieu", plan.get("_pc") not in ("chill", "dien_anh"))
+            return kenburns_at(bigs[j], q, *anchors[j], (1 if j % 2 == 0 else -1) if dao else 1)
 
         frame = None
         # gan diem cat phia sau (dau canh i) hoac phia truoc (cuoi canh i)?
