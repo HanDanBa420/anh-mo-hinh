@@ -156,12 +156,48 @@ def chinh_sang(I):
     return (np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def lam(path, ra, muc=1.0, sang=True, log=print):
+def net_mau(O, net=1.0, mau=1.0):
+    """Khu nhieu nhe -> lam net 2 tang co nguong (bo qua dao dong nho = hat) chi tren do sang -> tuoi mau nhe
+    (vibrance: tang vung it mau nhieu hon, khong doi tong mau, khong chinh can trang de giu anh den LED)."""
+    I = cv2.fastNlMeansDenoisingColored(O, None, 2.5, 2.5, 5, 15).astype(np.float32) / 255
+    lab = cv2.cvtColor(I, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0] / 100
+    def tang(sig, amt, nguong):
+        d = L - cv2.GaussianBlur(L, (0, 0), sig)
+        m = np.clip((np.abs(d) - nguong) / nguong, 0, 1)       # duoi nguong (hat nhieu) -> khong tang
+        return amt * d * m
+    L2 = L + net * (tang(1.2, 0.55, 0.008) + tang(4.0, 0.30, 0.01))
+    # chong quang sang/toi o canh: khong vuot qua min/max lan can qua 3%
+    mx = cv2.dilate(L, np.ones((3, 3), np.uint8)); mn = cv2.erode(L, np.ones((3, 3), np.uint8))
+    L2 = np.clip(L2, mn - 0.03, mx + 0.03)
+    lab[..., 0] = np.clip(L2, 0, 1) * 100
+    a, b = lab[..., 1], lab[..., 2]
+    C = np.hypot(a, b)
+    k = 1 + mau * 0.22 * np.clip(1 - C / 45, 0, 1)               # vibrance
+    lab[..., 1] = a * k; lab[..., 2] = b * k
+    out = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def lam(path, ra, muc=1.0, sang=True, log=print, thang=True, net=0.0, mau=0.0):
     im = Image.open(path)
     f0 = tieu_cu(im, *im.size)
     I = np.asarray(ImageOps.exif_transpose(im).convert('RGB'))
     H, W = I.shape[:2]
     ten = os.path.splitext(os.path.basename(path))[0]
+    if not thang:                                                 # giu nguyen khung anh goc, chi chinh net/mau/sang
+        O = chinh_sang(I) if sang else I
+        O = net_mau(O, net, mau)
+        os.makedirs(ra, exist_ok=True)
+        p = os.path.join(ra, ten + '_chinh.jpg')
+        Image.fromarray(O).save(p, quality=95)
+        hh = 900
+        a = cv2.resize(I, (int(W * hh / H), hh), interpolation=cv2.INTER_AREA)
+        b = cv2.resize(O, (int(W * hh / H), hh), interpolation=cv2.INTER_AREA)
+        Image.fromarray(np.hstack([a, np.full((hh, 12, 3), 255, np.uint8), b])).save(
+            os.path.join(ra, ten + '_chinh_so_sanh.jpg'), quality=88)
+        log(f'{ten}: giu khung goc, chinh sang + net + mau -> {p}')
+        return p
     D = duong_dung(I)
     v, tl, n = diem_tu(D, W, H)
     if v is None or tl < 0.2 or n < 10:
@@ -208,8 +244,11 @@ if __name__ == '__main__':
     ap.add_argument('anh', nargs='+')
     ap.add_argument('--muc', type=float, default=1.0)
     ap.add_argument('--khong_sang', action='store_true')
+    ap.add_argument('--khong_thang', action='store_true', help='giu nguyen khung goc (khong dung thang, khong cat)')
+    ap.add_argument('--net', type=float, default=1.0, help='muc lam net (0 = tat)')
+    ap.add_argument('--mau', type=float, default=1.0, help='muc tuoi mau (0 = tat)')
     ap.add_argument('--ra', default=os.path.join(ROOT, 'ket qua', 'chinh anh'))
     g = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     for p in g.anh:
-        lam(p, g.ra, g.muc, not g.khong_sang)
+        lam(p, g.ra, g.muc, not g.khong_sang, thang=not g.khong_thang, net=g.net, mau=g.mau)
