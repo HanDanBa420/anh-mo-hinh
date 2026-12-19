@@ -128,7 +128,7 @@ def tao_plan(d):
     thu_muc = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit")) or DIRS["anh"]
     chon = d.get("anh") or [a["file"] for a in ds_anh(thu_muc) if a.get("doc")]
     if len(chon) < 2:
-        raise ValueError("Can it nhat 2 anh doc")
+        raise ValueError("Can it nhat 2 anh")
     en = (d.get("tieu_de") or "MY GUNPLA").strip().upper()
     jp = (d.get("tieu_de_nhat") or "").strip()
     do_dai = float(d.get("do_dai") or 20)

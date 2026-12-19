@@ -83,7 +83,7 @@ video{max-width:100%;border-radius:8px;background:#000}
         <button class="b" onclick="chonThuMuc('d')">Đổi thư mục</button>
         <button class="b" onclick="taiAnhDung()">Tải lại</button>
         <button class="b" onclick="chonHet(true)">Chọn hết</button><button class="b" onclick="chonHet(false)">Bỏ hết</button></div>
-      <div class="mu" style="margin-bottom:8px">Bấm ảnh để bật/tắt. Ảnh ngang tự bỏ. Dựng theo thứ tự tên file (đặt tên 01_, 02_… để chọn thứ tự). Ảnh đầu = cảnh mở đầu + kết.</div>
+      <div class="mu" style="margin-bottom:8px">Bấm ảnh để bật/tắt. Ảnh ngang mặc định tắt (bấm để bật – sẽ bị cắt thành khung dọc quanh mặt). Dựng theo thứ tự tên file (đặt tên 01_, 02_… để chọn thứ tự). Ảnh đầu = cảnh mở đầu + kết.</div>
       <div class="grid" id="d_grid"></div>
     </div>
     <div class="card" style="flex:1;min-width:300px">
@@ -184,7 +184,9 @@ video{max-width:100%;border-radius:8px;background:#000}
 
 <script>
 const $=id=>document.getElementById(id);
-const api=(u,b)=>fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json());
+const api=(u,b)=>fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json()).catch(e=>{
+  $('thieu').innerHTML='<div class="warn">Không kết nối được phần mềm – cửa sổ đen của <b>mo_phan_mem.bat</b> đã bị đóng hoặc bị lỗi. Nhấp đúp <b>mo_phan_mem.bat</b> để mở lại rồi bấm Tải lại.</div>';
+  return {loi:'Không kết nối được phần mềm'};});
 const tep=p=>'/tep?p='+encodeURIComponent(p);
 const nho=(p,w)=>'/anh_nho?w='+(w||320)+'&p='+encodeURIComponent(p);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -216,16 +218,17 @@ function moThuMuc(p){api('/api/mo_thu_muc',{p})}
 let ANH=[],CHON=new Set();
 async function taiAnhDung(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.d));
   if(r.loi){$('d_grid').innerHTML='<span class="mu">'+r.loi+'</span>';return;}
-  ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); veAnhDung();}
+  $('thieu').innerHTML=''; ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); veAnhDung();
+  if(!ANH.length)$('d_grid').innerHTML='<span class="mu">Thư mục này chưa có ảnh (.jpg/.png).</span>';}
 function veAnhDung(){ let n=0;
   $('d_grid').innerHTML=ANH.map(a=>{const on=CHON.has(a.file); if(on)n++;
-    return `<div class="th ${on?'on':'off'}" onclick="batAnh('${esc(a.file)}',${a.doc})"><img loading="lazy" src="${nho(a.p,240)}">${on?`<span class="n">${n}</span>`:''}<span class="t">${esc(a.file)}${a.doc?'':' (ngang)'}</span></div>`}).join('');
+    return `<div class="th ${on?'on':'off'}" onclick="batAnh('${esc(a.file)}',${a.doc})"><img loading="lazy" src="${nho(a.p,240)}">${on?`<span class="n">${n}</span>`:''}<span class="t">${esc(a.file)}${a.doc?'':' (ngang – sẽ cắt dọc)'}</span></div>`}).join('');
   $('d_dem').textContent=CHON.size+' / '+ANH.length+' ảnh – nên có ~15 ảnh cho 20 giây';}
-function batAnh(f,doc){ if(!doc){alert('Ảnh ngang không dùng được cho video dọc.');return;} CHON.has(f)?CHON.delete(f):CHON.add(f); veAnhDung();}
-function chonHet(v){CHON=new Set(v?ANH.filter(a=>a.doc).map(a=>a.file):[]);veAnhDung();}
+function batAnh(f,doc){ CHON.has(f)?CHON.delete(f):CHON.add(f); veAnhDung();}
+function chonHet(v){CHON=new Set(v?ANH.map(a=>a.file):[]);veAnhDung();}
 async function dungVideo(){
   const anh=ANH.filter(a=>CHON.has(a.file)).map(a=>a.file);
-  if(anh.length<2)return alert('Chọn ít nhất 2 ảnh dọc.');
+  if(anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   if(!$('d_en').value.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return;
   const r=await api('/api/dung',{thu_muc:TM.d,anh,tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,do_dai:$('d_dai').value,
      nhac:$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,caption_tiktok:$('d_cap').value});
