@@ -178,6 +178,38 @@ def ds_lut():
     return out
 
 
+def dem_anh(paths):
+    """(so anh/raw, so video, toi da 4 anh mau) trong danh sach duong dan."""
+    n = v = 0
+    mau = []
+    for fp in paths:
+        low = fp.lower()
+        if low.endswith(EXT_ANH + (".dng",)) and not low.endswith("_mat_na.png"):
+            n += 1
+            if len(mau) < 4 and not low.endswith(".dng"):
+                mau.append(tuong_doi(fp))
+        elif low.endswith((".mp4", ".mov")):
+            v += 1
+    return n, v, mau
+
+
+def thu_muc_con(tm):
+    out = []
+    for f in sorted(os.listdir(tm), key=lambda x: x.lower()):
+        fp = os.path.join(tm, f)
+        if not os.path.isdir(fp) or f.startswith((".", "_")) or f in ("__pycache__",):
+            continue
+        try:
+            ds = [os.path.join(fp, x) for x in sorted(os.listdir(fp))]
+        except OSError:
+            continue
+        n, v, mau = dem_anh(ds)
+        out.append({"ten": f, "p": tuong_doi(fp), "so_anh": n, "so_video": v, "mau": mau,
+                    "so_con": sum(1 for x in ds if os.path.isdir(x)),
+                    "moi": os.path.getmtime(fp)})
+    return out
+
+
 def doc_mat_tay():
     try:
         return json.load(open(MAT_TAY, encoding="utf-8"))
@@ -459,8 +491,8 @@ class H(BaseHTTPRequestHandler):
                 self._json({"thu_muc": tuong_doi(tm), "anh": anh})
             elif u.path == "/api/thu_muc_con":
                 tm = trong_root(os.path.join(ROOT, q.get("p") or "")) or ROOT
-                subs = sorted(f for f in os.listdir(tm) if os.path.isdir(os.path.join(tm, f)) and not f.startswith((".", "_")))
-                self._json({"p": "" if tm == ROOT else tuong_doi(tm), "con": subs})
+                self._json({"p": "" if tm == ROOT else tuong_doi(tm), "con": thu_muc_con(tm),
+                            "so_anh": dem_anh(os.path.join(tm, f) for f in os.listdir(tm))[0]})
             elif u.path == "/api/nhac":
                 self._json(ds_nhac())
             elif u.path == "/api/video":

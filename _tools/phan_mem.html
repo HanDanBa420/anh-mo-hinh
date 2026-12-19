@@ -103,6 +103,23 @@ video{max-width:100%;border-radius:8px;background:#000}
 .tool{border:1px solid var(--ln);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}
 .tool.on{border-color:var(--ac);background:var(--pn2)}
 .tool b{display:block}
+.fp{display:flex;gap:14px;height:min(70vh,640px)}
+.fp .side{width:210px;flex:none;overflow:auto;border-right:1px solid var(--ln);padding-right:10px}
+.fp .side h4{margin:10px 0 6px;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
+.fp .side div{padding:5px 8px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp .side div:hover{background:var(--pn2)}
+.fp .main{flex:1;min-width:0;display:flex;flex-direction:column}
+.crumb{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-bottom:8px;font-size:13px}
+.crumb a{color:var(--tx);cursor:pointer;padding:2px 6px;border-radius:4px}
+.crumb a:hover{background:var(--pn2)}
+.flist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+.fr{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;cursor:pointer}
+.fr:hover{background:var(--pn2);border-color:var(--mu)}
+.fr .ic{width:28px;text-align:center;font-size:18px;flex:none}
+.fr .nm{flex:1;min-width:0}
+.fr .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .tb{display:flex;gap:3px;flex:none}
+.fr .tb img{width:34px;height:46px;object-fit:cover;border-radius:3px;background:#000}
 </style>
 </head>
 <body>
@@ -337,10 +354,17 @@ video{max-width:100%;border-radius:8px;background:#000}
 </section>
 </main>
 
-<div class="modal" id="m_tm"><div class="card" style="width:560px">
-  <h2>Chọn thư mục <span class="mu" id="m_tm_p"></span></h2>
-  <div id="m_tm_ds" style="max-height:60vh;overflow:auto"></div>
-  <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end"><button class="b" onclick="m_tm.classList.remove('on')">Hủy</button><button class="b p" onclick="chotThuMuc()">Chọn thư mục này</button></div>
+<div class="modal" id="m_tm"><div class="card" style="width:min(1000px,94vw)">
+  <h2>Chọn thư mục <span class="mu" id="m_tm_k"></span><span style="flex:1"></span><input type="text" id="m_tm_tim" placeholder="Lọc theo tên…" style="width:220px" oninput="veThuMuc()"></h2>
+  <div class="fp">
+    <div class="side" id="m_tm_side"></div>
+    <div class="main">
+      <div class="crumb" id="m_tm_crumb"></div>
+      <div class="flist" id="m_tm_ds"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span class="mu">Bấm thư mục để mở bên trong · bấm <b>Chọn</b> (hoặc nhấp đúp) để dùng luôn</span><span style="flex:1"></span>
+    <button class="b" onclick="$('m_tm').classList.remove('on')">Hủy</button><button class="b p" id="m_tm_ok" onclick="chotThuMuc(TMP)">Chọn thư mục đang mở</button></div>
 </div></div>
 <div class="modal" id="m_mat"><div class="card">
   <h2>Chấm vị trí mặt: bấm vào giữa mặt <span class="mu" id="m_mat_ten"></span></h2>
@@ -375,15 +399,35 @@ async function trangThai(){ const s=await api('/api/trang_thai'); if(s.loi)retur
 async function caiGoi(){ const r=await api('/api/cong_cu',{cong_cu:'cai_goi',ten_viec:'Cài gói Python thiếu'}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Cài gói Python thiếu');}
 trangThai();
 
-const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit',a:'anh lam edit',c:'clip lam edit'}; let TMK=null,TMP='';
-async function chonThuMuc(k){TMK=k;await diThuMuc(TM[k]);$('m_tm').classList.add('on');}
-async function diThuMuc(p){ const r=await api('/api/thu_muc_con?p='+encodeURIComponent(p)); if(r.loi)return; TMP=r.p;
-  $('m_tm_p').textContent=r.p||'(gốc dự án)'; const len=r.p?r.p.split('/').slice(0,-1).join('/'):'';
-  $('m_tm_ds').innerHTML=(r.p?`<div class="tool" data-p="${esc(len)}">⬆ Lên trên</div>`:'')+
-    (r.con.map(c=>`<div class="tool" data-p="${esc((r.p?r.p+'/':'')+c)}">📁 ${esc(c)}</div>`).join('')||'<span class="mu">Không có thư mục con.</span>');
-  $('m_tm_ds').querySelectorAll('.tool').forEach(e=>e.onclick=()=>diThuMuc(e.dataset.p));}
-function chotThuMuc(){ TM[TMK]=TMP; $(TMK+'_tm').textContent=TMP||'(gốc dự án)'; $('m_tm').classList.remove('on');
+const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit',a:'anh lam edit',c:'clip lam edit'}; let TMK=null,TMP='',TMDS=null;
+const TM_TEN={d:'ảnh để dựng video',r:'file RAW',x:'ảnh để tách nền / xóa vật',a:'ảnh để chỉnh',c:'clip quay'};
+const LOI_TAT=[['Ảnh làm edit','anh lam edit'],['Clip làm edit','clip lam edit'],['Mẫu · mecha','mau/1 mecha - gundam'],['Mẫu · figure','mau/2 figure - nhan vat'],
+  ['Kết quả · RAW','ket qua/raw'],['Kết quả · tách nền','ket qua/tach nen'],['Kết quả · xóa vật','ket qua/xoa vat'],['Kết quả · chỉnh ảnh','ket qua/chinh anh'],['Gốc dự án','']];
+const ganDay=()=>{try{return JSON.parse(localStorage.getItem('tm_gan_day')||'[]')}catch(e){return []}};
+async function chonThuMuc(k){ TMK=k; $('m_tm_k').textContent='– '+TM_TEN[k]; $('m_tm_tim').value='';
+  const gd=ganDay(); $('m_tm_side').innerHTML='<h4>Lối tắt</h4>'+LOI_TAT.map(([t,p])=>`<div data-p="${esc(p)}">${esc(t)}</div>`).join('')+
+    (gd.length?'<h4>Gần đây</h4>'+gd.map(p=>`<div data-p="${esc(p)}" title="${esc(p)}">${esc(p.split('/').pop()||'(gốc)')}</div>`).join(''):'');
+  $('m_tm_side').querySelectorAll('div').forEach(e=>e.onclick=()=>diThuMuc(e.dataset.p));
+  $('m_tm').classList.add('on'); await diThuMuc(TM[k]);}
+async function diThuMuc(p){ $('m_tm_ds').innerHTML='<span class="mu">Đang đọc…</span>';
+  const r=await api('/api/thu_muc_con?p='+encodeURIComponent(p)); if(r.loi){$('m_tm_ds').innerHTML='<span class="mu">'+esc(r.loi)+'</span>';return;}
+  TMP=r.p; TMDS=r; $('m_tm_tim').value='';
+  const ps=r.p?r.p.split('/'):[]; $('m_tm_crumb').innerHTML=`<a data-p="">🏠 Dự án</a>`+ps.map((x,i)=>` › <a data-p="${esc(ps.slice(0,i+1).join('/'))}">${esc(x)}</a>`).join('');
+  $('m_tm_crumb').querySelectorAll('a').forEach(e=>e.onclick=()=>diThuMuc(e.dataset.p));
+  $('m_tm_ok').textContent='Chọn thư mục đang mở'+(r.so_anh?` (${r.so_anh} ảnh)`:' (không có ảnh)'); veThuMuc();}
+function veThuMuc(){ const r=TMDS; if(!r)return; const t=$('m_tm_tim').value.toLowerCase();
+  const ds=r.con.filter(c=>c.ten.toLowerCase().includes(t));
+  $('m_tm_ds').innerHTML=(r.p&&!t?`<div class="fr" data-len="1"><span class="ic">⬆</span><div class="nm"><b>.. Lên trên</b></div></div>`:'')+
+    (ds.map((c,i)=>`<div class="fr" data-i="${r.con.indexOf(c)}"><span class="ic">${c.so_anh?'🖼':'📁'}</span>
+      <div class="nm"><b title="${esc(c.ten)}">${esc(c.ten)}</b><span class="mu">${[c.so_anh?c.so_anh+' ảnh':'',c.so_video?c.so_video+' video':'',c.so_con?c.so_con+' thư mục con':''].filter(Boolean).join(' · ')||'trống'}</span></div>
+      <div class="tb">${c.mau.map(m=>`<img loading="lazy" src="${nho(m,90)}">`).join('')}</div>
+      <button class="b s ch" ${c.so_anh||c.so_video?'':'disabled'}>Chọn</button></div>`).join('')||'<span class="mu">Không có thư mục con'+(t?' khớp':'')+'.</span>');
+  $('m_tm_ds').querySelectorAll('.fr').forEach(e=>{ if(e.dataset.len){e.onclick=()=>diThuMuc(r.p.split('/').slice(0,-1).join('/'));return;}
+    const c=r.con[+e.dataset.i]; e.onclick=ev=>{ if(ev.target.classList.contains('ch'))chotThuMuc(c.p); else diThuMuc(c.p);}; e.ondblclick=()=>chotThuMuc(c.p);});}
+function chotThuMuc(p){ TM[TMK]=p; $(TMK+'_tm').textContent=p||'(gốc dự án)'; $('m_tm').classList.remove('on');
+  const gd=[p].concat(ganDay().filter(x=>x!==p)).slice(0,8); try{localStorage.setItem('tm_gan_day',JSON.stringify(gd))}catch(e){}
   ({d:taiAnhDung,r:taiRaw,x:taiTach,a:taiAnhCC,c:()=>{}})[TMK]();}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){$('m_tm').classList.remove('on');$('m_mat').classList.remove('on');}});
 function moThuMuc(p){api('/api/mo_thu_muc',{p})}
 
 // ================= DUNG VIDEO
