@@ -198,7 +198,7 @@ function moTab(t){document.querySelectorAll('nav button').forEach(b=>b.classList
 $('nav').onclick=e=>{if(e.target.dataset.t)moTab(e.target.dataset.t)};
 
 // trang thai / thieu goi
-api('/api/trang_thai').then(s=>{ if(s.thieu&&s.thieu.length){ $('thieu').innerHTML='<div class="warn">Python trên máy còn thiếu gói: <b>'+s.thieu.join(', ')+'</b>. Các chức năng cần gói này sẽ báo lỗi. Mở cửa sổ lệnh (cmd) rồi chạy:<code>'+esc(s.lenh_cai)+'</code></div>';}});
+api('/api/trang_thai').then(s=>{ if(s.thieu&&s.thieu.length){ window.THIEU=s; $('thieu').innerHTML='<div class="warn">Python trên máy còn thiếu gói: <b>'+s.thieu.join(', ')+'</b>. Các chức năng cần gói này sẽ báo lỗi. Mở cửa sổ lệnh (cmd) rồi chạy:<code>'+esc(s.lenh_cai)+'</code></div>';}});
 
 // chon thu muc (don gian: di vao thu muc con)
 const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit'};
@@ -218,7 +218,7 @@ function moThuMuc(p){api('/api/mo_thu_muc',{p})}
 let ANH=[],CHON=new Set();
 async function taiAnhDung(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.d));
   if(r.loi){$('d_grid').innerHTML='<span class="mu">'+r.loi+'</span>';return;}
-  $('thieu').innerHTML=''; ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); veAnhDung();
+  if($('thieu').textContent.includes('Không kết nối'))$('thieu').innerHTML=''; ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); veAnhDung();
   if(!ANH.length)$('d_grid').innerHTML='<span class="mu">Thư mục này chưa có ảnh (.jpg/.png).</span>';}
 function veAnhDung(){ let n=0;
   $('d_grid').innerHTML=ANH.map(a=>{const on=CHON.has(a.file); if(on)n++;

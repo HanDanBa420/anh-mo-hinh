@@ -19,10 +19,19 @@ CAN_GOI = {"dung": ["numpy", "PIL", "cv2", "imageio_ffmpeg"], "raw": ["numpy", "
            "tach_nen": ["numpy", "PIL", "cv2", "onnxruntime"], "xoa_vat": ["numpy", "PIL", "cv2", "onnxruntime"]}
 
 JOBS, LOCK = {}, threading.Lock()
+DU_PHONG = os.path.join(TOOLS, "_du_phong")   # imageio_ffmpeg du phong (dung ffmpeg co san) khi chua cai goi
 
 
 def thieu_goi():
-    return [m for m in GOI if importlib.util.find_spec(m) is None]
+    th = [m for m in GOI if importlib.util.find_spec(m) is None]
+    if "imageio_ffmpeg" in th:
+        sys.path.append(DU_PHONG)
+        try:
+            __import__("imageio_ffmpeg").get_ffmpeg_exe()
+            th.remove("imageio_ffmpeg")
+        except Exception:
+            pass
+    return th
 
 
 def trong_root(p):
@@ -37,6 +46,7 @@ def chay(loai, cmd, env_them=None, ra_dir=None, ra_file=None):
     with LOCK:
         JOBS[jid] = job
     env = dict(os.environ, PYTHONIOENCODING="utf-8", **(env_them or {}))
+    env["PYTHONPATH"] = os.pathsep.join(x for x in (env.get("PYTHONPATH"), DU_PHONG) if x)
 
     def run():
         try:
