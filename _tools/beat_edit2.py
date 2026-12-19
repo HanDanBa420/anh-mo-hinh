@@ -522,7 +522,7 @@ def main(plan_path):
             r = FD.find(os.path.join(src, p["file"]))
             if r and r[1] < 0.65:
                 p["cx"], p["cy"] = round(r[0], 3), round(r[1], 3)
-    cd = plan.get("chuyen_dong")             # None = zoom vao/ra xen ke nhu cu
+    cd = plan.get("chuyen_dong", "tat_ca" if plan.get("_pc") in ("chill", "dien_anh") else None)   # mac dinh bat cho chill + dien anh (2026-12-20); false = tat
     cd = (CHUYEN_DONG if cd in (True, "tat_ca") else ([cd] if isinstance(cd, str) else list(cd))) if cd else None
     mg = 1.22 if cd else 1.08
     cd_canh = []
