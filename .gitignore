@@ -5,6 +5,7 @@
 !/CLAUDE.md
 !/rua_raw.bat
 !/dung_video.bat
+!/mo_phan_mem.bat
 
 # cong cu (chi file code)
 !/_tools/
@@ -13,6 +14,7 @@
 !/_tools/*.bat
 !/_tools/*.md
 !/_tools/*.txt
+!/_tools/*.html
 
 # LUT mau
 !/preset/
