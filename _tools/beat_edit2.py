@@ -136,10 +136,10 @@ def kenburns_at(big, q, u, v, direction=1):
 # so = so trong demo DEMO_hieu_ung_trong_canh. Nguoi dung xoa 05 lia_doc, 08 nhip_beat (2026-12-19; ham van giu)
 SO_CHUYEN_DONG = {"zoom_vao": "01", "zoom_ra": "02", "zoom_muot": "03", "day_vao": "04", "lia_doc": "05",
                   "lia_ngang": "06", "ken_burns": "07", "nhip_beat": "08", "lia_cheo": "07b"}
-CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_ngang"]   # 2026-12-19 bo ca 07 ken_burns va 07b lia_cheo
+CHUYEN_DONG = ["zoom_vao", "zoom_ra", "lia_ngang"]   # 2026-12-19 tat 03 zoom_muot, 04 day_vao, 05, 07, 07b, 08 (ham van giu)
 
 
-def chuyen_dong_at(big, q, u, v, kind, nhip=0.0):
+def chuyen_dong_at(big, q, u, v, kind, nhip=0.0, dai=2.0, huong=1):
     """Chuyen dong trong canh (2026-12-19, demo DEMO_hieu_ung_trong_canh): big lon hon khung ~1.22 lan.
     q = tien do canh 0..1; (u, v) = mat; nhip = pha beat 0..1 (cho 'nhip_beat')."""
     bh, bw = big.shape[:2]
@@ -162,8 +162,10 @@ def chuyen_dong_at(big, q, u, v, kind, nhip=0.0):
         return fix(1 + sm * 0.75 * eo)
     if kind == "lia_doc":             # tu than len mat
         return ctr(u, min(v + 0.12, 0.62) - (min(v + 0.12, 0.62) - v) * ez, 1 + sm * 0.9)
-    if kind == "lia_ngang":
-        return ctr(u - 0.08 + 0.16 * ez, v, 1 + sm * 0.9)
+    if kind == "lia_ngang":           # 2026-12-19: cham hon (nguoi dung): toc do deu ~0.035 khung/giay, toi da 0.08
+        d = min(0.08, 0.035 * dai)
+        h = -1 if huong < 0 else 1
+        return ctr(u - h * d / 2 + h * d * q, v, 1 + sm * 0.9)
     if kind == "ken_burns":
         return ctr(u - 0.05 + 0.10 * q, v + 0.05 - 0.10 * q, 1 + sm * (0.4 + 0.5 * q))
     if kind == "lia_cheo":            # 07 ban sua: chi lia cheo, khong zoom (2026-12-19)
@@ -515,6 +517,17 @@ def main(plan_path):
     cd = plan.get("chuyen_dong")             # None = zoom vao/ra xen ke nhu cu
     cd = (CHUYEN_DONG if cd in (True, "tat_ca") else ([cd] if isinstance(cd, str) else list(cd))) if cd else None
     mg = 1.22 if cd else 1.08
+    cd_canh = []
+    if cd:                                   # "biet dung": lia ngang chi cho canh dai (>= 1.2 s) va khong phai canh can;
+        dem = 0                              # con lai zoom vao/ra xen ke; khong de 2 canh lia lien nhau
+        for j in range(n_shots):
+            lia_ok = ("lia_ngang" in cd and j >= 2 and lens[j] >= 0.95 and shots[j][1] != "can"
+                      and "lia_ngang" not in cd_canh[-2:])      # cach it nhat 2 canh giua 2 lan lia
+            zz = [k for k in cd if k != "lia_ngang"] or ["zoom_vao"]
+            if lia_ok:
+                cd_canh.append("lia_ngang")
+            else:
+                cd_canh.append(zz[dem % len(zz)]); dem += 1
     bigs, anchors = [], []
     for i, (p, kind) in enumerate(shots):
         im = imgs[p["file"]]
@@ -529,7 +542,7 @@ def main(plan_path):
         anchors.append((min(max(u, 0), 1), min(max(v, 0), 1)))
 
     if cd:
-        print("Chuyen dong trong canh:", ", ".join("%.1fs %s %s" % (bounds[j], SO_CHUYEN_DONG.get(cd[j % len(cd)], ""), cd[j % len(cd)]) for j in range(2, n_shots)))
+        print("Chuyen dong trong canh:", ", ".join("%.1fs %s %s" % (bounds[j], SO_CHUYEN_DONG.get(cd_canh[j], ""), cd_canh[j]) for j in range(2, n_shots)))
     show_title = bool(plan.get("tieu_de"))
     if show_title:
         # kieu title card: nhat_anh (mac dinh) | anh_nhat | nhat_gothic | nhat_doc | nhat_khung | anh
@@ -623,7 +636,8 @@ def main(plan_path):
             # (dao chieu lam hinh 'troi' nguoc lai ngay sau chuyen canh, nhin nguong). "zoom_dao_chieu": true de bat lai.
             if cd:
                 bpm_ = float(getattr(CE.timeline, "bpm", 120) or 120)
-                return chuyen_dong_at(bigs[j], q, *anchors[j], cd[j % len(cd)], ((tt - bounds[1]) * bpm_ / 60) % 1)
+                return chuyen_dong_at(bigs[j], q, *anchors[j], cd_canh[j], ((tt - bounds[1]) * bpm_ / 60) % 1,
+                                      lens[j], 1 if j % 2 == 0 else -1)
             dao = plan.get("zoom_dao_chieu", True)   # 2026-12-19: nguoi dung thay zoom 1 chieu chan -> giu xen ke vao/ra
             return kenburns_at(bigs[j], q, *anchors[j], (1 if j % 2 == 0 else -1) if dao else 1)
 
@@ -687,7 +701,7 @@ def main(plan_path):
             frame = (frame.astype(np.float32) * (u * u * (3 - 2 * u))).astype(np.uint8)
         if cd and plan.get("danh_so_chuyen_dong") and i >= 2:      # in so hieu ung len hinh (de nguoi dung chon)
             frame = np.ascontiguousarray(frame).copy()
-            ten = cd[i % len(cd)]
+            ten = cd_canh[i]
             cv2.rectangle(frame, (30, 1700), (700, 1800), (0, 0, 0), -1)
             cv2.putText(frame, "%s %s" % (SO_CHUYEN_DONG.get(ten, "?"), ten), (50, 1770), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 220, 255), 4, cv2.LINE_AA)
         proc.stdin.write(np.ascontiguousarray(frame).tobytes())
