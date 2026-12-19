@@ -127,7 +127,7 @@ def cat_trong(valid, r):
     return tot[1]
 
 
-def chinh_sang(I):
+def chinh_sang(I, keo=0.22):
     """Keo sang/toi nhe theo do sang (loc giu canh), tuong phan cuc bo nhe; mau giu theo ti le."""
     import rua_raw as RR
     x = I.astype(np.float32) / 255
@@ -137,7 +137,7 @@ def chinh_sang(I):
     base = RR.guided(Yp, max(Yp.shape) / 60, 0.01)
     det = Yp - base
     # keo toi len, cháy xuong (chi phan nen, chi tiet giu nguyen)
-    lift = 0.22 * (1 - base) ** 2.5 * np.clip(base * 6, 0, 1)
+    lift = keo * (1 - base) ** 2.5 * np.clip(base * 6, 0, 1)
     tuck = 0.18 * np.clip((base - 0.72) / 0.28, 0, 1) ** 1.5
     base2 = base + lift - tuck
     # tuong phan cuc bo nhe (ban kinh lon) - bot "phang"
@@ -179,23 +179,60 @@ def net_mau(O, net=1.0, mau=1.0):
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def lam(path, ra, muc=1.0, sang=True, log=print, thang=True, net=0.0, mau=0.0):
+def mat_na_vung(H, W, vung):
+    """vung: 'tren' | 'duoi' | 'trai' | 'phai' (nua anh, chuyen mem kieu loc chuyen sac) | 'x0,y0,x1,y1' (0..1,
+    mep hoa mem) | 'x0,y0,...' 6+ so = da giac. Tra mat na 0..1."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    nua = {'tren': 1 - yy / H, 'duoi': yy / H, 'trai': 1 - xx / W, 'phai': xx / W}
+    if vung in nua:
+        t = np.clip((nua[vung] - 0.35) / 0.4, 0, 1)                # het tac dung o 35%, day du tu 75% ve mep
+        return t * t * (3 - 2 * t)
+    v = [float(t) for t in vung.split(',')]
+    m = np.zeros((H, W), np.uint8)
+    if len(v) == 4:
+        cv2.rectangle(m, (int(v[0] * W), int(v[1] * H)), (int(v[2] * W), int(v[3] * H)), 255, -1)
+    else:
+        cv2.fillPoly(m, [np.array([(v[i] * W, v[i + 1] * H) for i in range(0, len(v) - 1, 2)], np.int32)], 255)
+    k = 0.06 * max(H, W)
+    return np.clip(cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), k / 2), 0, 1)
+
+
+def sang_vung(O, do_sang=0.0, vungs=()):
+    """Tang/giam sang (don vi EV, -0.5 = toi nua stop) ca anh va tung vung, tinh trong anh sang tuyen tinh
+    (giu mau, khong bet). vungs: list 'vung:ev'."""
+    if not do_sang and not vungs:
+        return O
+    H, W = O.shape[:2]
+    ev = np.full((H, W), do_sang, np.float32)
+    for t in vungs:
+        vg, e = t.rsplit(':', 1)
+        ev += float(e) * mat_na_vung(H, W, vg.strip())
+    x = O.astype(np.float32) / 255
+    lin = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4) * (2.0 ** ev)[..., None]
+    lin = lin / np.maximum(lin.max(2, keepdims=True), 1)          # kenh nao vuot 1: ha ca 3 kenh, giu mau
+    lin = np.clip(lin, 0, 1)
+    srgb = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - 0.055)
+    return (np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def lam(path, ra, muc=1.0, sang=True, log=print, thang=True, net=0.0, mau=0.0, keo=0.22, do_sang=0.0, vungs=(), duoi='_chinh'):
     im = Image.open(path)
     f0 = tieu_cu(im, *im.size)
     I = np.asarray(ImageOps.exif_transpose(im).convert('RGB'))
     H, W = I.shape[:2]
     ten = os.path.splitext(os.path.basename(path))[0]
     if not thang:                                                 # giu nguyen khung anh goc, chi chinh net/mau/sang
-        O = chinh_sang(I) if sang else I
+        O = chinh_sang(I, keo) if sang else I
         O = net_mau(O, net, mau)
+        O = sang_vung(O, do_sang, vungs)
         os.makedirs(ra, exist_ok=True)
-        p = os.path.join(ra, ten + '_chinh.jpg')
+        p = os.path.join(ra, ten + duoi + '.jpg')
         Image.fromarray(O).save(p, quality=95)
         hh = 900
         a = cv2.resize(I, (int(W * hh / H), hh), interpolation=cv2.INTER_AREA)
         b = cv2.resize(O, (int(W * hh / H), hh), interpolation=cv2.INTER_AREA)
         Image.fromarray(np.hstack([a, np.full((hh, 12, 3), 255, np.uint8), b])).save(
-            os.path.join(ra, ten + '_chinh_so_sanh.jpg'), quality=88)
+            os.path.join(ra, ten + duoi + '_so_sanh.jpg'), quality=88)
         log(f'{ten}: giu khung goc, chinh sang + net + mau -> {p}')
         return p
     D = duong_dung(I)
@@ -247,8 +284,14 @@ if __name__ == '__main__':
     ap.add_argument('--khong_thang', action='store_true', help='giu nguyen khung goc (khong dung thang, khong cat)')
     ap.add_argument('--net', type=float, default=1.0, help='muc lam net (0 = tat)')
     ap.add_argument('--mau', type=float, default=1.0, help='muc tuoi mau (0 = tat)')
+    ap.add_argument('--keo_toi', type=float, default=0.22, help='muc keo sang vung toi (0 = khong keo)')
+    ap.add_argument('--do_sang', type=float, default=0.0, help='tang/giam sang ca anh, don vi EV (vd -0.3)')
+    ap.add_argument('--vung_sang', action='append', default=[],
+                    help="sang/toi tung vung: 'tren:-0.5' | 'duoi:0.3' | 'trai:..' | 'phai:..' | 'x0,y0,x1,y1:-0.4' (0..1)")
+    ap.add_argument('--duoi', default='_chinh', help='duoi ten file ra')
     ap.add_argument('--ra', default=os.path.join(ROOT, 'ket qua', 'chinh anh'))
     g = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     for p in g.anh:
-        lam(p, g.ra, g.muc, not g.khong_sang, thang=not g.khong_thang, net=g.net, mau=g.mau)
+        lam(p, g.ra, g.muc, not g.khong_sang, thang=not g.khong_thang, net=g.net, mau=g.mau,
+            keo=g.keo_toi, do_sang=g.do_sang, vungs=g.vung_sang, duoi=g.duoi)
