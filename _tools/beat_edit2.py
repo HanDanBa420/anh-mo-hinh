@@ -20,6 +20,7 @@ TR = 0.22   # do dai chuyen canh (giay), nam giua diem cat
 LOP_PHU_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lop_phu")
 LOP_PHU = ["vet_sang_nhieu_mau", "vet_sang_am_1", "vet_sang_am_6"]   # 2026-12-18 bo vet_sang_phim (demo so 02)
 LOP_PHU_DO = {"vet_sang_nhieu_mau": 0.5, "vet_sang_am_1": 0.25, "vet_sang_am_6": 0.5}   # do manh rieng tung vet (nguoi dung chon)
+LOP_PHU_TAT_CA = sorted(os.path.splitext(f)[0] for f in os.listdir(LOP_PHU_DIR) if f.lower().endswith((".mp4", ".mov", ".webm"))) if os.path.isdir(LOP_PHU_DIR) else LOP_PHU
 
 
 def load_leak(name, start, dur, fps=30, huong=0, muot=0.0):
@@ -453,8 +454,12 @@ def main(plan_path):
             b = [0.0] + cuts + [total]
             j = min(range(2, len(cuts) - 1), key=lambda k: (b[k + 2] - b[k], k % 2 == 0))
             del cuts[j]
+    if plan.get("diem_cat"):                      # diem cat chinh tay (phan mem: dong thoi gian) -> thay toan bo diem cat tu dong
+        cuts = sorted(float(c) for c in plan["diem_cat"] if 0.2 < float(c) < total - 0.2)
     bounds = [0.0] + cuts + [total]
     n_shots = len(bounds) - 1
+    canh_tc = list(plan.get("canh") or [])        # tuy chinh tung canh: {anh, kieu, chuyen, toc_do, chuyen_dong, lop_phu}
+    canh_tc += [{}] * max(0, n_shots - len(canh_tc))
     lens = [bounds[i + 1] - bounds[i] for i in range(n_shots)]
 
     # --- gan anh + khung cat cho tung canh ---
@@ -513,6 +518,11 @@ def main(plan_path):
             if ok_i and ok_j:
                 shots[i], shots[j] = shots[j], shots[i]
                 break
+    _pm = {q["file"]: q for q in pics}
+    for i in range(n_shots):
+        o = canh_tc[i] or {}
+        if o.get("anh") in _pm or o.get("kieu") in ("rong", "can", "vua"):
+            shots[i] = (_pm.get(o.get("anh"), shots[i][0]), o.get("kieu") if o.get("kieu") in ("rong", "can", "vua") else shots[i][1])
     # tam mat: tu do (face.py) tru khi anh co "khoa": true (toa do chinh tay)
     if plan.get("tu_do_mat", True):
         import face as FD
@@ -522,12 +532,14 @@ def main(plan_path):
             r = FD.find(os.path.join(src, p["file"]))
             if r and r[1] < 0.65:
                 p["cx"], p["cy"] = round(r[0], 3), round(r[1], 3)
+                p["_do_duoc"] = True
     for p in pics:                            # khong do duoc mat (robot...) va plan khong ghi -> lay giua ngang, 1/3 tren
         p.setdefault("cx", 0.5)
         p.setdefault("cy", 0.3)
     cd = plan.get("chuyen_dong", "tat_ca" if plan.get("_pc") in ("chill", "dien_anh") else None)   # mac dinh bat cho chill + dien anh (2026-12-20); false = tat
     cd = (CHUYEN_DONG if cd in (True, "tat_ca") else ([cd] if isinstance(cd, str) else list(cd))) if cd else None
-    mg = 1.22 if cd else 1.08
+    _cd_tc = any((o or {}).get("chuyen_dong") for o in canh_tc)
+    mg = 1.22 if (cd or _cd_tc) else 1.08
     cd_canh = []
     if cd:                                   # "biet dung": lia ngang chi cho canh dai (>= 1.2 s) va khong phai canh can;
         dem = 0                              # con lai zoom vao/ra xen ke; khong de 2 canh lia lien nhau
@@ -539,6 +551,12 @@ def main(plan_path):
                 cd_canh.append("lia_ngang")
             else:
                 cd_canh.append(zz[dem % len(zz)]); dem += 1
+    if _cd_tc:                               # chuyen dong chon tay cho tung canh ("kb" = zoom vao/ra cu, "dung_yen")
+        if not cd:
+            cd, cd_canh = ["kb"], ["kb"] * n_shots
+        for i in range(n_shots):
+            if (canh_tc[i] or {}).get("chuyen_dong"):
+                cd_canh[i] = canh_tc[i]["chuyen_dong"]
     bigs, anchors = [], []
     for i, (p, kind) in enumerate(shots):
         im = imgs[p["file"]]
@@ -568,7 +586,7 @@ def main(plan_path):
            "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-af", audio_filter(plan, total),
            "-t", f"{total:.3f}", "-movflags", "+faststart", out]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    proc = None if plan.get("xem_truoc") else subprocess.Popen(cmd, stdin=subprocess.PIPE)
     nframes = int(round(total * FPS))
     # --- chuyen canh tu thu vien: ten + do dai cho tung diem cat (diem cat c = bounds[c], c=1..n-1) ---
     import transitions as TL
@@ -582,10 +600,16 @@ def main(plan_path):
     if picked is None:
         picked = TL.plan_cuts(bounds[1:-1], strength, plan.get("chuyen_canh", "manh"),
                               plan.get("ti_le_chuyen"), plan.get("so_kieu", 5), plan.get("seed", 1))
+    for c in range(1, n_shots):
+        _o = canh_tc[c] or {}
+        if _o.get("chuyen") in TL.LIB or _o.get("chuyen") == "cat_thang":
+            picked[c] = _o["chuyen"]
     cut_name, cut_half = {}, {}
     for c in range(1, n_shots):
         nm = picked.get(c, "cat_thang")
         _td = 1.0 if (plan.get("_pc") in ("chill", "dien_anh") and c <= 2) else plan.get("toc_do_chuyen", 1.0)   # intro chill giu toc do cu
+        if (canh_tc[c] or {}).get("toc_do"):
+            _td = float(canh_tc[c]["toc_do"])
         d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * _td
         d = min(d, 0.8 * min(lens[c - 1], lens[c]))   # khong dai hon canh
         cut_name[c], cut_half[c] = nm, d / 2
@@ -624,10 +648,40 @@ def main(plan_path):
             cuts.remove(c)
             t0 = c - 0.35                      # vet sang quet qua diem cat
             nm = names[k % len(names)]
-            leaks.append((t0, t0 + dur, load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS,
+            leaks.append((t0, t0 + dur, [] if plan.get("xem_truoc") else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS,
                                                    (1 if k % 2 == 0 else -1) if plan.get("lop_phu_kieu") == "dai_quet" else 0,
                                                    float(plan.get("lop_phu_muot", 0.0))), nm))
         print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
+    if plan.get("lop_phu_canh"):                 # lop phu chon tay tung canh (phan mem): thay lop phu tu dong
+        dur = float(plan.get("lop_phu_giay", 1.4))
+        rng = np.random.default_rng(plan.get("seed", 1) + 77)
+        leaks = []
+        for i in range(1, n_shots):
+            nm = (canh_tc[i] or {}).get("lop_phu")
+            if nm and nm in LOP_PHU_TAT_CA:
+                t0 = max(0.0, bounds[i] - 0.35)
+                leaks.append((t0, min(total, t0 + dur), [] if plan.get("xem_truoc") else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS, 0,
+                              float(plan.get("lop_phu_muot", 0.0))), nm))
+        print("Lop phu (chon tay):", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks) or "khong")
+    if plan.get("xem_truoc"):                    # phan mem: chi tinh dong thoi gian, khong xuat video
+        lp_o = {}
+        for (l0, l1, _f, nm) in leaks:
+            j = min(range(1, n_shots), key=lambda c: abs(bounds[c] - 0.35 - l0)) if n_shots > 1 else 0
+            lp_o[j] = nm
+        bpm_ = float(getattr(CE.timeline, "bpm", 120) or 120)
+        tl = {"tong": total, "bpm": bpm_, "phong_cach": plan.get("_pc"), "nhac": audio_src, "nhac_tu": a_start,
+              "diem_cat": cuts, "beat": [round(float(b), 3) for b in beats if 0 <= b <= total],
+              "canh": [{"t0": round(bounds[i], 3), "t1": round(bounds[i + 1], 3), "anh": shots[i][0]["file"], "kieu": shots[i][1],
+                        "chuyen": cut_name.get(i, "") if i else "", "toc_do": round(2 * cut_half.get(i, 0) / TL.LIB[cut_name[i]][1], 2)
+                        if i and cut_name.get(i, "cat_thang") != "cat_thang" else 1.0,
+                        "chuyen_dong": cd_canh[i] if cd else "kb", "lop_phu": lp_o.get(i, "")} for i in range(n_shots)],
+              "mat": {q["file"]: {"cx": q["cx"], "cy": q["cy"], "do_duoc": bool(q.get("_do_duoc")), "khoa": bool(q.get("khoa"))} for q in pics},
+              "ds_chuyen": [{"ten": k, "dai": v[1], "nhom": v[2], "mo_ta": v[3] if len(v) > 3 else ""} for k, v in TL.LIB.items()],
+              "ds_chuyen_dong": ["kb", "dung_yen"] + list(SO_CHUYEN_DONG), "so_chuyen_dong": SO_CHUYEN_DONG,
+              "ds_lop_phu": LOP_PHU_TAT_CA, "tieu_de_den": round(bounds[2], 3) if n_shots > 2 else 0}
+        json.dump(tl, open(plan["xem_truoc"], "w", encoding="utf-8"), ensure_ascii=False)
+        print("Xem truoc dong thoi gian:", plan["xem_truoc"], f"{n_shots} canh")
+        return
     used = []
     # anh bia: lay khung (chua co chu) vua het fade in, truoc diem cat dau -> bia_caption ve chu + dai toi duoi chu
     import bia_caption as BC
@@ -645,7 +699,9 @@ def main(plan_path):
             q = np.clip((tt - bounds[j]) / lens[j], 0, 1)
             # zoom quanh mat. Chill/dien anh (2026-12-19): moi canh deu zoom vao cham, khong dao chieu vao/ra giua 2 canh
             # (dao chieu lam hinh 'troi' nguoc lai ngay sau chuyen canh, nhin nguong). "zoom_dao_chieu": true de bat lai.
-            if cd:
+            if cd and cd_canh[j] == "dung_yen":
+                return kenburns_at(bigs[j], 0.0, *anchors[j], 1)
+            if cd and cd_canh[j] != "kb":
                 bpm_ = float(getattr(CE.timeline, "bpm", 120) or 120)
                 return chuyen_dong_at(bigs[j], q, *anchors[j], cd_canh[j], ((tt - bounds[1]) * bpm_ / 60) % 1,
                                       lens[j], 1 if j % 2 == 0 else -1)

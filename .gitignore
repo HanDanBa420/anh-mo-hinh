@@ -42,3 +42,6 @@ __pycache__/
 !/gif convert/*.html
 # tool trich chu (13 MB, chua mau doc chu Tesseract ben trong) - khong luu
 /gif convert/trich-chu*.html
+
+# plan tam cua phan mem (moi lan bam dung / xem truoc) - khong luu
+/_work/plan_phan_mem_*.json

@@ -934,7 +934,8 @@ def chon_theo_plan(plan, times, strength, bpm):
         print("(Khong co phong cach", pc, "-> dung cach cu)")
         return None
     picked, ds = plan_style(times, strength, pc, plan.get("seed", 1))
-    ghi_phong_cach(plan.get("ra", ""), pc)
+    if not plan.get("xem_truoc"):                 # xem truoc (phan mem) khong ghi nhat ky
+        ghi_phong_cach(plan.get("ra", ""), pc)
     print(f"Phong cach chuyen canh: {pc} ({PHONG_CACH_TEN[pc]}, {bpm:.0f} BPM) - {len(ds)} kieu: {', '.join(ds)}")
     return picked
 

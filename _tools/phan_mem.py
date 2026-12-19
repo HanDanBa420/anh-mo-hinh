@@ -1,6 +1,7 @@
-"""Phan mem chay local (2026-12-20): trang web tren may de dung video, rua RAW, tach nen / xoa vat, quan ly nhac.
+"""Phan mem chay local (2026-12-20): trang web tren may de dung video, rua RAW, tach nen / xoa vat, cong cu anh, nhac.
 Chay: python _tools/phan_mem.py  (hoac nhap dup mo_phan_mem.bat) -> mo http://127.0.0.1:8765
-Chi dung thu vien co san cua Python; cac viec nang goi lai cac cong cu trong _tools (beat_edit2, rua_raw, tach_nen, xoa_vat)."""
+May chu chi dung thu vien co san cua Python; viec nang goi lai cac cong cu trong _tools (beat_edit2, rua_raw, tach_nen, ...).
+Chi doc/ghi trong thu muc du an."""
 import os, sys, json, re, csv, glob, time, threading, subprocess, webbrowser, mimetypes, io, importlib.util
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
@@ -10,16 +11,20 @@ ROOT = os.path.dirname(TOOLS)
 PY = sys.executable
 PORT = int(os.environ.get("PORT_PHAN_MEM", 8765))
 EXT_ANH = (".jpg", ".jpeg", ".png", ".webp")
-DIRS = {"video": os.path.join(ROOT, "ket qua", "video"), "raw": os.path.join(ROOT, "ket qua", "raw"),
-        "tach_nen": os.path.join(ROOT, "ket qua", "tach nen"), "xoa_vat": os.path.join(ROOT, "ket qua", "xoa vat"),
-        "nhac": os.path.join(ROOT, "nhac"), "anh": os.path.join(ROOT, "anh lam edit")}
+KQ = os.path.join(ROOT, "ket qua")
+DIRS = {"video": os.path.join(KQ, "video"), "raw": os.path.join(KQ, "raw"), "tach_nen": os.path.join(KQ, "tach nen"),
+        "xoa_vat": os.path.join(KQ, "xoa vat"), "nhac": os.path.join(ROOT, "nhac"), "anh": os.path.join(ROOT, "anh lam edit")}
+# goi Python cac cong cu can (ten import -> ten pip)
 GOI = {"numpy": "numpy", "PIL": "pillow", "cv2": "opencv-python-headless", "rawpy": "rawpy",
-       "imageio_ffmpeg": "imageio-ffmpeg", "onnxruntime": "onnxruntime"}
-CAN_GOI = {"dung": ["numpy", "PIL", "cv2", "imageio_ffmpeg"], "raw": ["numpy", "PIL", "cv2", "rawpy"],
-           "tach_nen": ["numpy", "PIL", "cv2", "onnxruntime"], "xoa_vat": ["numpy", "PIL", "cv2", "onnxruntime"]}
-
+       "imageio_ffmpeg": "imageio-ffmpeg", "onnxruntime": "onnxruntime", "rembg": "rembg", "scipy": "scipy",
+       "sklearn": "scikit-learn"}
+CAN_GOI = {"Dựng video": ["numpy", "PIL", "cv2", "imageio_ffmpeg", "rembg"], "Rửa RAW": ["numpy", "PIL", "rawpy"],
+           "Tách nền / Xóa vật": ["numpy", "PIL", "cv2", "onnxruntime", "rembg", "scipy"],
+           "Học LUT từ mẫu": ["sklearn"]}
 JOBS, LOCK = {}, threading.Lock()
 DU_PHONG = os.path.join(TOOLS, "_du_phong")   # imageio_ffmpeg du phong (dung ffmpeg co san) khi chua cai goi
+MAT_TAY = os.path.join(ROOT, "_work", "mat_tay.json")   # vi tri mat cham tay, luu lai cho lan sau
+NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def thieu_goi():
@@ -39,32 +44,50 @@ def trong_root(p):
     return p if os.path.commonpath([p, ROOT]) == ROOT else None
 
 
+def tuong_doi(p):
+    return os.path.relpath(p, ROOT).replace("\\", "/")
+
+
+def env_con(them=None):
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", **(them or {}))
+    env["PYTHONPATH"] = os.pathsep.join(x for x in (env.get("PYTHONPATH"), DU_PHONG) if x)
+    return env
+
+
 # ---------------------------------------------------------------- viec chay nen
-def chay(loai, cmd, env_them=None, ra_dir=None, ra_file=None):
+def chay(loai, cmds, env_them=None, ra_dir=None, ra_file=None, ten=""):
+    """cmds: 1 lenh hoac danh sach lenh chay lan luot. Ket qua = file moi trong ra_dir (1 hoac nhieu thu muc)."""
+    if cmds and isinstance(cmds[0], str):
+        cmds = [cmds]
     jid = "%s_%d" % (loai, int(time.time() * 1000))
-    job = {"id": jid, "loai": loai, "trang_thai": "dang_chay", "log": "", "ket_qua": [], "bat_dau": time.time()}
+    job = {"id": jid, "loai": loai, "ten": ten, "trang_thai": "dang_chay", "log": "", "ket_qua": [], "bat_dau": time.time()}
     with LOCK:
         JOBS[jid] = job
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", **(env_them or {}))
-    env["PYTHONPATH"] = os.pathsep.join(x for x in (env.get("PYTHONPATH"), DU_PHONG) if x)
+    dirs = [ra_dir] if isinstance(ra_dir, str) else list(ra_dir or [])
 
     def run():
+        rc = 0
         try:
-            p = subprocess.Popen(cmd, cwd=TOOLS, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            job["pid"] = p.pid
-            for line in io.TextIOWrapper(p.stdout, encoding="utf-8", errors="replace"):
-                job["log"] = (job["log"] + line)[-20000:]
-            p.wait()
-            kq = []
-            if ra_file and os.path.isfile(ra_file):
-                kq.append(ra_file)
-            if ra_dir and os.path.isdir(ra_dir):
-                kq += sorted((os.path.join(ra_dir, f) for f in os.listdir(ra_dir)
-                              if os.path.getmtime(os.path.join(ra_dir, f)) >= job["bat_dau"] - 1
-                              and f.lower().endswith((".jpg", ".png", ".mp4"))), key=os.path.getmtime)
-            job["ket_qua"] = [os.path.relpath(k, ROOT) for k in kq]
-            job["trang_thai"] = "xong" if p.returncode == 0 else "loi"
+            for cmd in cmds:
+                if job["trang_thai"] != "dang_chay":
+                    break
+                p = subprocess.Popen(cmd, cwd=TOOLS, env=env_con(env_them), stdout=subprocess.PIPE,
+                                     stderr=subprocess.STDOUT, creationflags=NO_WIN)
+                job["pid"] = p.pid
+                for line in io.TextIOWrapper(p.stdout, encoding="utf-8", errors="replace"):
+                    job["log"] = (job["log"] + line)[-20000:]
+                rc = p.wait()
+                if rc:
+                    break
+            kq = [ra_file] if ra_file and os.path.isfile(ra_file) else []
+            for d in dirs:
+                if os.path.isdir(d):
+                    kq += sorted((os.path.join(d, f) for f in os.listdir(d)
+                                  if os.path.getmtime(os.path.join(d, f)) >= job["bat_dau"] - 1
+                                  and f.lower().endswith((".jpg", ".png", ".mp4", ".mp3", ".csv"))), key=os.path.getmtime)
+            job["ket_qua"] = [tuong_doi(k) for k in kq]
+            if job["trang_thai"] == "dang_chay":
+                job["trang_thai"] = "xong" if rc == 0 else "loi"
         except Exception as e:
             job["log"] += "\nLOI: %s" % e
             job["trang_thai"] = "loi"
@@ -79,15 +102,24 @@ def ds_anh(thu_muc):
     for f in sorted(os.listdir(thu_muc)):
         fp = os.path.join(thu_muc, f)
         low = f.lower()
-        if low.endswith(EXT_ANH):
+        if low.endswith(EXT_ANH) and not low.endswith(("_mat_na.png",)):
             try:
                 w, h = ImageOps.exif_transpose(Image.open(fp)).size
             except Exception:
                 continue
-            out.append({"file": f, "w": w, "h": h, "doc": h >= w, "p": os.path.relpath(fp, ROOT)})
+            out.append({"file": f, "w": w, "h": h, "doc": h >= w, "p": tuong_doi(fp)})
         elif low.endswith(".dng"):
-            out.append({"file": f, "raw": True, "p": os.path.relpath(fp, ROOT)})
+            out.append({"file": f, "raw": True, "p": tuong_doi(fp)})
     return out
+
+
+def ten_dep(f):
+    """'tac gia - tieu de [id] (112 BPM, 34s).mp3' -> (tac gia, tieu de)."""
+    b = re.sub(r"\.(mp3|m4a|wav|mp4)$", "", f, flags=re.I)
+    b = re.sub(r"\s*\((\d+ BPM|LỜI NÓI)[^)]*\)\s*$", "", b)
+    b = re.sub(r"\s*\[\d{10,}\]\s*", " ", b).strip()
+    tg, _, td = b.partition(" - ")
+    return (tg.strip(), td.strip()) if td else ("", tg.strip())
 
 
 def ds_nhac():
@@ -99,29 +131,42 @@ def ds_nhac():
             continue
         for k in re.findall(r"\d{15,}", n):
             da_dung[k] = da_dung.get(k, 0) + 1
-    rows, co = [], set(os.listdir(DIRS["nhac"]))
+    co = set(os.listdir(DIRS["nhac"]))
+    info = {}
     csvp = os.path.join(DIRS["nhac"], "_danh_sach_nhac.csv")
     if os.path.isfile(csvp):
         for r in csv.DictReader(open(csvp, encoding="utf-8-sig")):
-            if r.get("file") in co:
-                m = re.search(r"\[(\d{15,})\]", r["file"])
-                rows.append({"file": r["file"], "bpm": float(r.get("bpm") or 0), "dai": float(r.get("dai_giay") or 0),
-                             "loai": r.get("loai", ""), "id": m.group(1) if m else "",
-                             "da_dung": da_dung.get(m.group(1), 0) if m else 0})
-    biet = {r["file"] for r in rows}
-    for f in sorted(co - biet):
-        if f.lower().endswith((".mp3", ".m4a", ".wav", ".mp4")):
-            rows.append({"file": f, "bpm": 0, "dai": 0, "loai": "chua_do", "id": "", "da_dung": 0})
+            info[r.get("file")] = r
+    rows = []
+    for f in sorted(co):
+        if not f.lower().endswith((".mp3", ".m4a", ".wav", ".mp4")):
+            continue
+        r = info.get(f, {})
+        m = re.search(r"\[(\d{15,})\]", f)
+        bpm = float(r.get("bpm") or 0)
+        if not bpm:
+            mb = re.search(r"\((\d+) BPM", f)
+            bpm = float(mb.group(1)) if mb else 0
+        dai = float(r.get("dai_giay") or 0)
+        if not dai:
+            md = re.search(r", (\d+)s\)", f)
+            dai = float(md.group(1)) if md else 0
+        tg, td = ten_dep(f)
+        rows.append({"file": f, "tac_gia": tg, "ten": td, "bpm": bpm, "dai": dai,
+                     "loai": r.get("loai", "") or ("loi_noi" if "LỜI NÓI" in f else ""), "id": m.group(1) if m else "",
+                     "da_dung": da_dung.get(m.group(1), 0) if m else 0,
+                     "moi": os.path.getmtime(os.path.join(DIRS["nhac"], f))})
     return rows
 
 
 def ds_video():
     d = DIRS["video"]
-    fs = [f for f in os.listdir(d) if f.lower().endswith(".mp4") and "_khong_nhac" not in f] if os.path.isdir(d) else []
+    fs = [f for f in os.listdir(d) if f.lower().endswith(".mp4") and "_khong_nhac" not in f and "_nhe" not in f] if os.path.isdir(d) else []
     fs.sort(key=lambda f: -os.path.getmtime(os.path.join(d, f)))
-    return [{"file": f, "p": os.path.relpath(os.path.join(d, f), ROOT),
+    return [{"file": f, "p": tuong_doi(os.path.join(d, f)),
              "mb": round(os.path.getsize(os.path.join(d, f)) / 1e6, 1),
-             "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:200]]
+             "bia": os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")),
+             "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:300]]
 
 
 def ds_lut():
@@ -133,37 +178,210 @@ def ds_lut():
     return out
 
 
+def doc_mat_tay():
+    try:
+        return json.load(open(MAT_TAY, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 # ---------------------------------------------------------------- tao plan dung video
-def tao_plan(d):
+def tao_plan(d, xem_truoc=None):
     thu_muc = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit")) or DIRS["anh"]
     chon = d.get("anh") or [a["file"] for a in ds_anh(thu_muc) if a.get("doc")]
     if len(chon) < 2:
-        raise ValueError("Can it nhat 2 anh")
+        raise ValueError("Cần ít nhất 2 ảnh")
     en = (d.get("tieu_de") or "MY GUNPLA").strip().upper()
     jp = (d.get("tieu_de_nhat") or "").strip()
     do_dai = float(d.get("do_dai") or 20)
     ten = re.sub(r"[^A-Za-z0-9]+", "_", en).strip("_") or "VIDEO"
     pc = d.get("phong_cach") or "tu_dong"
     ra = os.path.join(DIRS["video"], "%s_%ds_%s.mp4" % (ten, int(do_dai), time.strftime("%m%d_%H%M")))
-    plan = {"thu_muc": thu_muc, "ra": ra, "anh": [{"file": f} for f in chon],
+    mt = doc_mat_tay()
+    anh = []
+    for f in chon:
+        q = {"file": f}
+        m = (d.get("mat") or {}).get(f) or mt.get(tuong_doi(os.path.join(thu_muc, f)))
+        if m:
+            q.update(cx=round(float(m["cx"]), 3), cy=round(float(m["cy"]), 3), khoa=True)
+        anh.append(q)
+    plan = {"thu_muc": thu_muc, "ra": ra, "anh": anh,
             "tieu_de": en, "phu_de": "", "kieu_tieu_de": "nhat_anh" if jp else "anh", "tieu_de_nhat": jp,
-            "vien": "mong", "zoom_can": 1.7, "hieu_ung": [], "seed": int(time.time()) % 1000,
-            "tu_do_mat": True, "lop_phu": True, "do_dai": do_dai, "so_kieu": 0, "ti_le_chuyen": 1.0,
+            "vien": "mong", "zoom_can": 1.7, "hieu_ung": [], "seed": int(d.get("seed") or time.time() % 1000),
+            "tu_do_mat": True, "lop_phu": bool(d.get("lop_phu", True)), "do_dai": do_dai, "so_kieu": 0, "ti_le_chuyen": 1.0,
             "chuyen_canh": "manh", "phong_cach": False if pc == "cu" else pc}
     if d.get("nhac"):
         plan["nhac"] = d["nhac"]
+        if d.get("nhac_tu") not in (None, "", "tu_dong"):
+            plan["nhac_tu"] = float(d["nhac_tu"])
     else:
         plan["video_mau"] = os.path.join(ROOT, "mau video", "1 edit mo hinh", "SnapTik.Net_7655347721603255566.mp4")
+    if d.get("mat_do") in ("day", "vua", "thua"):
+        plan["mat_do"] = d["mat_do"]
     if d.get("lut"):
         plan["lut"] = d["lut"]
         plan["lut_do_manh"] = float(d.get("lut_do_manh") or 1)
+    if d.get("chuyen_dong") in ("tat", "tat_ca"):
+        plan["chuyen_dong"] = False if d["chuyen_dong"] == "tat" else "tat_ca"
     if do_dai <= 12:
         plan["so_lop_phu"] = 2
     if d.get("caption_tiktok"):
         plan["caption"] = {"tiktok": [x for x in d["caption_tiktok"].splitlines() if x.strip()], "douyin": []}
-    p = os.path.join(ROOT, "_work", "plan_phan_mem_%s.json" % time.strftime("%Y%m%d_%H%M%S"))
+    # dong thoi gian chinh tay
+    if d.get("diem_cat"):
+        plan["diem_cat"] = [float(x) for x in d["diem_cat"]]
+    if d.get("canh"):
+        plan["canh"] = d["canh"]
+        plan["lop_phu_canh"] = True
+    if xem_truoc:
+        plan["xem_truoc"] = xem_truoc
+        plan["kiem_tra"] = False
+    tag = "xem_truoc" if xem_truoc else time.strftime("%Y%m%d_%H%M%S")
+    p = os.path.join(ROOT, "_work", "plan_phan_mem_%s.json" % tag)
     json.dump(plan, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return p, ra
+
+
+def xem_truoc(d):
+    out = os.path.join(ROOT, "_work", "dong_thoi_gian_phan_mem.json")
+    if os.path.exists(out):
+        os.remove(out)
+    plan, _ = tao_plan(d, out)
+    r = subprocess.run([PY, os.path.join(TOOLS, "beat_edit2.py"), plan], cwd=TOOLS, env=env_con(),
+                       capture_output=True, timeout=900, creationflags=NO_WIN)
+    log = (r.stdout + r.stderr).decode("utf-8", "replace")
+    if r.returncode or not os.path.isfile(out):
+        raise RuntimeError(log[-3000:] or "khong ro loi")
+    tl = json.load(open(out, encoding="utf-8"))
+    if tl.get("nhac") and trong_root(tl["nhac"]):
+        tl["nhac_p"] = tuong_doi(tl["nhac"])
+    tl["log"] = log[-3000:]
+    return tl
+
+
+def do_mat(thu_muc, files):
+    code = ("import sys,json,os; sys.path.insert(0,%r); import face; d=sys.argv[1]; r={}\n"
+            "for f in sys.argv[2:]:\n"
+            "    try:\n        x=face.find(os.path.join(d,f)); r[f]=[round(x[0],3),round(x[1],3)] if x and x[1]<0.65 else None\n"
+            "    except Exception as e: r[f]=None\n"
+            "print('KQ'+json.dumps(r))") % TOOLS
+    r = subprocess.run([PY, "-c", code, thu_muc] + files, cwd=TOOLS, env=env_con(), capture_output=True,
+                       timeout=600, creationflags=NO_WIN)
+    txt = r.stdout.decode("utf-8", "replace")
+    m = re.search(r"^KQ(.*)$", txt, re.M)
+    if not m:
+        raise RuntimeError((txt + r.stderr.decode("utf-8", "replace"))[-2000:])
+    return json.loads(m.group(1))
+
+
+# ---------------------------------------------------------------- cong cu anh / nhac / video
+def cong_cu(d):
+    ten = d.get("cong_cu")
+    tc = d.get("tuy_chon") or {}
+    fs = [trong_root(os.path.join(ROOT, f)) for f in d.get("anh", [])]
+    fs = [f for f in fs if f and os.path.isfile(f)]
+    T = lambda s: os.path.join(TOOLS, s)
+    cmds, ra = [], []
+    if ten in ("lut", "bo_cuc", "spotlight", "phat_sang", "keo_vet", "doi_nen", "lam_net", "lr_so_sanh", "hoc_lut_demo") and not fs:
+        raise ValueError("Chọn ít nhất 1 ảnh")
+    if ten == "lut":
+        od = os.path.join(KQ, "chinh anh")
+        os.makedirs(od, exist_ok=True)
+        for f in fs:
+            st = os.path.splitext(os.path.basename(f))[0]
+            cmds.append([PY, T("lut.py"), "ap", tc.get("lut", "A"), f,
+                         os.path.join(od, "%s_LUT_%s_%s.jpg" % (st, tc.get("lut", "A"), str(tc.get("manh", 1)).replace(".", ""))),
+                         str(tc.get("manh", 1))])
+        ra = [od]
+    elif ten == "bo_cuc":
+        for f in fs:
+            c = [PY, T("bo_cuc.py"), f, "--ti_le", tc.get("ti_le", "9:16"), "--vi_tri", tc.get("vi_tri", "tu_dong")]
+            if str(tc.get("xoay", "")).strip():
+                c += ["--xoay", str(float(tc["xoay"]))]
+            cmds.append(c)
+        ra = [os.path.join(KQ, "bo cuc")]
+    elif ten == "spotlight":
+        od = os.path.join(KQ, "spotlight")
+        os.makedirs(od, exist_ok=True)
+        for f in fs:
+            st = os.path.splitext(os.path.basename(f))[0]
+            mn = os.path.join(DIRS["tach_nen"], st + "_mat_na.png")
+            if not os.path.isfile(mn):
+                cmds.append([PY, T("tach_nen.py"), f, "--giu_de"])
+            cmds.append([PY, T("spotlight.py"), f, mn, os.path.join(od, st + "_spotlight.jpg"),
+                         "--mo", str(tc.get("mo", 0.3)), "--toi", str(tc.get("toi", 0.42))])
+        ra = [od]
+    elif ten in ("phat_sang", "keo_vet"):
+        for f in fs:
+            c = [PY, T("hau_ky.py"), ten, f]
+            for v in tc.get("vung") or []:
+                c += ["--vung", ",".join("%.4f" % min(max(float(x), 0), 1) for x in v)]
+            if ten == "phat_sang":
+                if tc.get("mau"):
+                    c += ["--mau", tc["mau"]]
+                c += ["--manh", str(tc.get("manh", 1.0))]
+            else:
+                c += ["--goc", str(tc.get("goc", 0)), "--dai", str(tc.get("dai", 0.08))]
+            cmds.append(c)
+        ra = [os.path.join(KQ, "hau ky")]
+    elif ten == "doi_nen":
+        for f in fs:
+            cmds.append([PY, T("doi_nen.py"), f, "--nen", tc.get("nen", "studio")])
+        ra = [os.path.join(KQ, "doi nen")]
+    elif ten == "lam_net":
+        for f in fs:
+            cmds.append([PY, T("lam_net.py"), f, "--mau", tc.get("mau", "that")])
+        ra = [os.path.join(KQ, "lam net")]
+    elif ten == "lr_so_sanh":
+        cmds = [[PY, T("lr_preset.py"), "so_sanh"] + fs[:2]]
+        ra = [os.path.join(KQ, "preset")]
+    elif ten == "hoc_lut_demo":
+        cmds = [[PY, T("hoc_lut.py"), "demo"] + fs[:3]]
+        ra = [os.path.join(KQ, "preset")]
+    elif ten == "kiem_tra":
+        v = trong_root(os.path.join(ROOT, d.get("video", "")))
+        if not v or not os.path.isfile(v):
+            raise ValueError("Chọn 1 video")
+        cmds = [[PY, T("kiem_tra.py"), v]]
+        ra = [DIRS["video"]]
+    elif ten == "phan_loai_nhac":
+        cmds = [[PY, T("phan_loai_nhac.py")]]
+        ra = [DIRS["nhac"]]
+    elif ten == "nhac_tu_video":
+        cmds = [[PY, T("nhac_tu_video.py")]]
+        ra = [DIRS["nhac"]]
+    elif ten == "demo_chuyen":
+        c = [PY, T("demo_transitions.py")] + fs[:2]
+        if len(fs) >= 2 and tc.get("chi"):
+            c.append(tc["chi"])
+        cmds = [c]
+        ra = [DIRS["video"]]
+    elif ten == "dung_clip":
+        tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "clip lam edit"))
+        en = (tc.get("tieu_de") or "CLIP").strip().upper()
+        plan = {"thu_muc": tm, "ra": os.path.join(DIRS["video"], "%s_clip_%s.mp4" % (re.sub(r"[^A-Za-z0-9]+", "_", en).strip("_"),
+                                                                                    time.strftime("%m%d_%H%M"))),
+                "do_dai": float(tc.get("do_dai") or 15), "tieu_de": en, "chong_rung": tc.get("chong_rung", "vua"),
+                "khung": "tu_dong", "chuyen_canh": "manh", "ti_le_chuyen": 1.0, "so_kieu": 0, "hieu_ung": [], "sfx": False,
+                "seed": int(time.time()) % 1000}
+        if tc.get("nhac"):
+            plan["nhac"] = tc["nhac"]
+        else:
+            plan["video_mau"] = os.path.join(ROOT, "mau video", "1 edit mo hinh", "SnapTik.Net_7655347721603255566.mp4")
+        if tc.get("lut"):
+            plan["lut"] = tc["lut"]
+        pp = os.path.join(ROOT, "_work", "plan_phan_mem_clip_%s.json" % time.strftime("%Y%m%d_%H%M%S"))
+        json.dump(plan, open(pp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        cmds = [[PY, T("clip_edit.py"), pp]]
+        return chay("dung", cmds, ra_file=plan["ra"], ten="Dựng từ clip: " + en)
+    elif ten == "cai_goi":
+        th = thieu_goi()
+        if not th:
+            raise ValueError("Không thiếu gói nào")
+        cmds = [[PY, "-m", "pip", "install", "--user"] + [GOI[m] for m in th]]
+    else:
+        raise ValueError("Không có công cụ " + str(ten))
+    return chay(ten, cmds, ra_dir=ra, ten=d.get("ten_viec") or ten)
 
 
 # ---------------------------------------------------------------- may chu
@@ -176,18 +394,21 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(b)
 
     def _tep(self, fp):
         size = os.path.getsize(fp)
         ctype = mimetypes.guess_type(fp)[0] or "application/octet-stream"
+        if fp.lower().endswith(".m4a"):
+            ctype = "audio/mp4"
         rg = self.headers.get("Range")
         a, b = 0, size - 1
         if rg and rg.startswith("bytes="):
             s, _, e = rg[6:].partition("-")
             a = int(s) if s else max(0, size - int(e))
-            b = int(e) if (e and s) else size - 1
+            b = min(int(e), size - 1) if (e and s) else size - 1
             self.send_response(206)
             self.send_header("Content-Range", "bytes %d-%d/%d" % (a, b, size))
         else:
@@ -218,22 +439,28 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(b)))
+                self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(b)
             elif u.path == "/api/trang_thai":
                 th = thieu_goi()
-                self._json({"python": PY, "root": ROOT, "thieu": th,
+                self._json({"python": PY, "root": ROOT, "thieu": th, "goi": [GOI[m] for m in th],
                             "lenh_cai": ('"%s" -m pip install --user ' % PY + " ".join(GOI[m] for m in th)) if th else "",
-                            "can": CAN_GOI})
+                            "anh_huong": [k for k, v in CAN_GOI.items() if set(v) & set(th)]})
             elif u.path == "/api/anh":
                 tm = trong_root(os.path.join(ROOT, q.get("thu_muc") or "anh lam edit"))
                 if not tm or not os.path.isdir(tm):
-                    return self._json({"loi": "Khong thay thu muc"}, 404)
-                self._json({"thu_muc": os.path.relpath(tm, ROOT), "anh": ds_anh(tm)})
+                    return self._json({"loi": "Không thấy thư mục"}, 404)
+                mt = doc_mat_tay()
+                anh = ds_anh(tm)
+                for a in anh:
+                    if a["p"] in mt:
+                        a["mat"] = mt[a["p"]]
+                self._json({"thu_muc": tuong_doi(tm), "anh": anh})
             elif u.path == "/api/thu_muc_con":
-                tm = trong_root(os.path.join(ROOT, q.get("p") or ""))
+                tm = trong_root(os.path.join(ROOT, q.get("p") or "")) or ROOT
                 subs = sorted(f for f in os.listdir(tm) if os.path.isdir(os.path.join(tm, f)) and not f.startswith((".", "_")))
-                self._json({"p": os.path.relpath(tm, ROOT), "con": subs})
+                self._json({"p": "" if tm == ROOT else tuong_doi(tm), "con": subs})
             elif u.path == "/api/nhac":
                 self._json(ds_nhac())
             elif u.path == "/api/video":
@@ -243,23 +470,20 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/viec":
                 j = JOBS.get(q.get("id", ""))
                 self._json(j or {"loi": "khong co"}, 200 if j else 404)
-            elif u.path == "/api/viec_ds":
-                self._json(sorted(({k: v for k, v in j.items() if k != "log"} for j in JOBS.values()),
-                                  key=lambda j: -j["bat_dau"]))
             elif u.path == "/tep":
                 fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
                 if not fp or not os.path.isfile(fp):
-                    return self._json({"loi": "khong co tep"}, 404)
+                    return self._json({"loi": "không có tệp"}, 404)
                 self._tep(fp)
             elif u.path == "/anh_nho":
                 fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
                 if not fp or not os.path.isfile(fp):
-                    return self._json({"loi": "khong co tep"}, 404)
+                    return self._json({"loi": "không có tệp"}, 404)
                 from PIL import Image, ImageOps
                 w = int(q.get("w", 320))
                 cache = os.path.join(ROOT, "_work", "anh_nho")
                 os.makedirs(cache, exist_ok=True)
-                key = re.sub(r"[^A-Za-z0-9]+", "_", os.path.relpath(fp, ROOT))[-120:] + "_%d_%d.jpg" % (w, int(os.path.getmtime(fp)))
+                key = re.sub(r"[^A-Za-z0-9]+", "_", tuong_doi(fp))[-120:] + "_%d_%d.jpg" % (w, int(os.path.getmtime(fp)))
                 cp = os.path.join(cache, key)
                 if not os.path.isfile(cp):
                     im = ImageOps.exif_transpose(Image.open(fp)).convert("RGB")
@@ -267,7 +491,7 @@ class H(BaseHTTPRequestHandler):
                     im.save(cp, quality=85)
                 self._tep(cp)
             else:
-                self._json({"loi": "khong co"}, 404)
+                self._json({"loi": "không có"}, 404)
         except Exception as e:
             self._json({"loi": str(e)}, 500)
 
@@ -278,13 +502,30 @@ class H(BaseHTTPRequestHandler):
         try:
             if u.path == "/api/dung":
                 plan, ra = tao_plan(d)
-                jid = chay("dung", [PY, os.path.join(TOOLS, "beat_edit2.py"), plan], ra_file=ra)
-                self._json({"id": jid, "plan": os.path.relpath(plan, ROOT)})
+                jid = chay("dung", [PY, os.path.join(TOOLS, "beat_edit2.py"), plan], ra_file=ra,
+                           ten="Dựng video: " + (d.get("tieu_de") or "MY GUNPLA"))
+                self._json({"id": jid, "plan": tuong_doi(plan)})
+            elif u.path == "/api/xem_truoc":
+                self._json(xem_truoc(d))
+            elif u.path == "/api/do_mat":
+                tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
+                self._json(do_mat(tm, list(d.get("anh") or [])))
+            elif u.path == "/api/mat_tay":
+                mt = doc_mat_tay()
+                tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
+                key = tuong_doi(os.path.join(tm, d["file"]))
+                if d.get("xoa"):
+                    mt.pop(key, None)
+                else:
+                    mt[key] = {"cx": round(float(d["cx"]), 3), "cy": round(float(d["cy"]), 3)}
+                os.makedirs(os.path.dirname(MAT_TAY), exist_ok=True)
+                json.dump(mt, open(MAT_TAY, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                self._json({"ok": True})
             elif u.path == "/api/raw":
                 fs = [trong_root(os.path.join(ROOT, f)) for f in d.get("anh", [])]
                 fs = [f for f in fs if f and f.lower().endswith(".dng")]
                 if not fs:
-                    return self._json({"loi": "Chon it nhat 1 file .dng"}, 400)
+                    return self._json({"loi": "Chọn ít nhất 1 file .dng"}, 400)
                 keo = {"0": 0, "1": 0.15, "2": 0.25, "3": 0.40}[str(d.get("keo", 2))]
                 net = {"0": 0, "1": 0.5, "2": 0.9, "3": 1.4}[str(d.get("net", 0))]
                 nh = {"0": 0, "1": -1, "2": 1.2}[str(d.get("nhieu", 1))]
@@ -292,32 +533,34 @@ class H(BaseHTTPRequestHandler):
                 duoi = "_v2_keo%s_net%s_nhieu%s_suong%s" % (d.get("keo", 2), d.get("net", 0), d.get("nhieu", 1), d.get("suong", 2))
                 env = {"KEO_SANG_TOI": str(keo), "LAM_NET": str(net), "KHU_NHIEU": str(nh), "KHU_SUONG": str(su), "DUOI": duoi}
                 os.makedirs(DIRS["raw"], exist_ok=True)
-                jid = chay("raw", [PY, os.path.join(TOOLS, "rua_raw.py"), DIRS["raw"]] + fs, env, ra_dir=DIRS["raw"])
+                jid = chay("raw", [PY, os.path.join(TOOLS, "rua_raw.py"), DIRS["raw"]] + fs, env, ra_dir=DIRS["raw"],
+                           ten="Rửa RAW: %d file" % len(fs))
                 self._json({"id": jid})
             elif u.path == "/api/tach_nen":
                 fs = [trong_root(os.path.join(ROOT, f)) for f in d.get("anh", [])]
                 fs = [f for f in fs if f]
                 if not fs:
-                    return self._json({"loi": "Chon it nhat 1 anh"}, 400)
+                    return self._json({"loi": "Chọn ít nhất 1 ảnh"}, 400)
                 cmd = [PY, os.path.join(TOOLS, "tach_nen.py")] + fs + (["--giu_de"] if d.get("giu_de") else [])
-                self._json({"id": chay("tach_nen", cmd, ra_dir=DIRS["tach_nen"])})
+                self._json({"id": chay("tach_nen", cmd, ra_dir=DIRS["tach_nen"], ten="Tách nền: %d ảnh" % len(fs))})
             elif u.path == "/api/xoa_vat":
                 fp = trong_root(os.path.join(ROOT, d.get("anh", "")))
                 vung = d.get("vung") or []
                 if not fp or not vung:
-                    return self._json({"loi": "Chon 1 anh va ve it nhat 1 vung"}, 400)
+                    return self._json({"loi": "Chọn 1 ảnh và vẽ ít nhất 1 khung"}, 400)
                 cmd = [PY, os.path.join(TOOLS, "xoa_vat.py"), fp]
                 for v in vung:
                     cmd += ["--vung", ",".join("%.4f" % min(max(float(x), 0), 1) for x in v)]
                 if d.get("khong_bao_ve"):
                     cmd.append("--khong_bao_ve")
-                self._json({"id": chay("xoa_vat", cmd, ra_dir=DIRS["xoa_vat"])})
+                self._json({"id": chay("xoa_vat", cmd, ra_dir=DIRS["xoa_vat"], ten="Xóa vật: " + os.path.basename(fp))})
+            elif u.path == "/api/cong_cu":
+                self._json({"id": cong_cu(d)})
             elif u.path == "/api/dung_viec":
                 j = JOBS.get(d.get("id", ""))
                 if j and j.get("pid") and j["trang_thai"] == "dang_chay":
-                    subprocess.call(["taskkill", "/PID", str(j["pid"]), "/T", "/F"],
-                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                     j["trang_thai"] = "da_dung"
+                    subprocess.call(["taskkill", "/PID", str(j["pid"]), "/T", "/F"], creationflags=NO_WIN)
                 self._json({"ok": True})
             elif u.path == "/api/mo_thu_muc":
                 fp = trong_root(os.path.join(ROOT, d.get("p", "")))
@@ -325,18 +568,23 @@ class H(BaseHTTPRequestHandler):
                     os.startfile(fp if os.path.isdir(fp) else os.path.dirname(fp))
                 self._json({"ok": bool(fp)})
             else:
-                self._json({"loi": "khong co"}, 404)
+                self._json({"loi": "không có"}, 404)
         except Exception as e:
             self._json({"loi": str(e)}, 500)
 
 
 def main():
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    except OSError:
+        print("Cong %d dang duoc dung (phan mem da mo o cua so khac?). Mo trinh duyet: http://127.0.0.1:%d" % (PORT, PORT))
+        webbrowser.open("http://127.0.0.1:%d" % PORT)
+        return
     url = "http://127.0.0.1:%d" % PORT
     print("Phan mem dang chay:", url, "(dong cua so nay de tat)")
     th = thieu_goi()
     if th:
-        print("Thieu goi:", ", ".join(th), "-> cai bang:")
+        print("Thieu goi:", ", ".join(th), "-> bam nut 'Cai goi thieu' tren trang, hoac chay:")
         print('  "%s" -m pip install --user %s' % (PY, " ".join(GOI[m] for m in th)))
     if "--khong_mo" not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

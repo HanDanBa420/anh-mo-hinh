@@ -5,59 +5,98 @@
 <title>Xưởng edit mô hình</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#121316;--pn:#1b1d22;--pn2:#23262d;--ln:#30343c;--tx:#e8e9ec;--mu:#8d929c;--ac:#e0463c;--ok:#3fb27f;--wa:#e0a43c}
+:root{--bg:#111215;--pn:#1a1c21;--pn2:#22252c;--pn3:#2a2e36;--ln:#30343c;--tx:#e8e9ec;--mu:#8d929c;--ac:#e0463c;--ok:#3fb27f;--wa:#e0a43c;--bl:#4b8df0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
-header{display:flex;align-items:center;gap:18px;padding:10px 18px;background:var(--pn);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
-header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+header{display:flex;align-items:center;gap:18px;padding:8px 18px;background:var(--pn);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:20}
+header h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
 header h1 b{color:var(--ac)}
-nav{display:flex;gap:4px}
-nav button{background:none;border:0;color:var(--mu);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--mu);padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit}
 nav button.on{background:var(--pn2);color:var(--tx)}
-main{padding:18px;max-width:1400px;margin:0 auto}
+main{padding:16px 18px;max-width:1600px;margin:0 auto}
 .tab{display:none}.tab.on{display:block}
-.row{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
-.card{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:16px}
-.card h2{font-size:14px;margin:0 0 12px;font-weight:600}
-label.f{display:block;margin:0 0 10px}
-label.f span{display:block;color:var(--mu);font-size:12px;margin-bottom:3px}
-input[type=text],input[type=number],select,textarea{width:100%;background:var(--pn2);border:1px solid var(--ln);color:var(--tx);border-radius:6px;padding:7px 9px;font:inherit}
-textarea{min-height:60px;resize:vertical}
-button.b{background:var(--pn2);border:1px solid var(--ln);color:var(--tx);border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit}
-button.b:hover{border-color:var(--mu)}
-button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;padding:10px 18px}
-button.p:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px 16px}
+.card h2{font-size:14px;margin:0 0 10px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+label.f{display:block;margin:0 0 9px}
+label.f>span{display:block;color:var(--mu);font-size:12px;margin-bottom:3px}
+input[type=text],input[type=number],select,textarea{width:100%;background:var(--pn2);border:1px solid var(--ln);color:var(--tx);border-radius:6px;padding:6px 9px;font:inherit}
+input[type=range]{width:100%}
+textarea{min-height:56px;resize:vertical}
+.b{background:var(--pn2);border:1px solid var(--ln);color:var(--tx);border-radius:6px;padding:6px 11px;cursor:pointer;font:inherit;white-space:nowrap}
+.b:hover{border-color:var(--mu)}
+.b.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;padding:9px 16px}
+.b.s{padding:3px 8px;font-size:12px}
+.b:disabled{opacity:.45;cursor:default}
 .mu{color:var(--mu);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .th{position:relative;border-radius:6px;overflow:hidden;border:2px solid transparent;cursor:pointer;background:#000;aspect-ratio:9/16}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
-.th.on{border-color:var(--ac)}
-.th.off{opacity:.35}
-.th .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.7);padding:1px 6px;border-radius:4px;font-size:11px}
+.th.on{border-color:var(--ac)}.th.off{opacity:.35}
+.th .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.75);padding:0 6px;border-radius:4px;font-size:11px}
 .th .t{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:10px 5px 3px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.th.raw{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;background:var(--pn2)}
+.th .mt{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.75);border:1px solid var(--ln);color:var(--tx);border-radius:4px;font-size:12px;padding:0 6px;cursor:pointer}
+.th .mt.tay{border-color:var(--ok);color:var(--ok)}
+.th .mt.kd{border-color:var(--wa);color:var(--wa)}
+.th.raw{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;background:var(--pn2);padding:6px;text-align:center}
 .pathbar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-.pathbar code{background:var(--pn2);padding:5px 8px;border-radius:5px}
-table{width:100%;border-collapse:collapse}
-th,td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left;font-size:13px}
-th{color:var(--mu);font-weight:500;cursor:pointer;user-select:none}
-tr:hover td{background:var(--pn2)}
-.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:var(--pn2);color:var(--mu)}
-.tag.dd{background:#3a2a1c;color:var(--wa)}
-#viec{position:fixed;right:14px;bottom:14px;width:420px;max-height:60vh;display:flex;flex-direction:column;gap:8px;z-index:9}
-.job{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.pathbar code{background:var(--pn2);padding:4px 8px;border-radius:5px;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn{background:#3a2a1c;border:1px solid #6b4a1e;color:#f0c27a;border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.warn code{display:block;margin-top:6px;background:#1c140b;padding:6px 8px;border-radius:5px;user-select:all;word-break:break-all}
+#viec{position:fixed;right:14px;bottom:14px;width:430px;max-height:62vh;overflow:auto;display:flex;flex-direction:column;gap:8px;z-index:30}
+.job{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 .job .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.job pre{max-height:140px;overflow:auto;background:#0c0d0f;padding:6px 8px;border-radius:6px;font-size:11px;margin:8px 0 0;white-space:pre-wrap}
+.job pre{max-height:130px;overflow:auto;background:#0c0d0f;padding:6px 8px;border-radius:6px;font-size:11px;margin:8px 0 0;white-space:pre-wrap}
 .job.xong{border-color:var(--ok)}.job.loi{border-color:var(--ac)}
 .st{font-size:12px}.st.dang_chay{color:var(--wa)}.st.xong{color:var(--ok)}.st.loi,.st.da_dung{color:var(--ac)}
 video{max-width:100%;border-radius:8px;background:#000}
-.warn{background:#3a2a1c;border:1px solid #6b4a1e;color:#f0c27a;border-radius:8px;padding:10px 12px;margin-bottom:14px}
-.warn code{display:block;margin-top:6px;background:#1c140b;padding:6px 8px;border-radius:5px;user-select:all;word-break:break-all}
-#cv{max-width:100%;cursor:crosshair;border-radius:6px;display:block}
-.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.small{font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:40}
+.modal.on{display:flex}
+.modal .card{max-width:min(1100px,94vw);max-height:92vh;overflow:auto}
+#tl_wrap{overflow-x:auto;background:var(--pn2);border-radius:8px;padding:8px 0 4px;position:relative}
+#tl{position:relative;height:150px}
+.sh{position:absolute;top:22px;height:96px;border-radius:5px;overflow:hidden;cursor:pointer;border:2px solid #000;background:#000 center/cover}
+.sh.sel{border-color:var(--ac);z-index:2}
+.sh .lb{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.9));font-size:10px;padding:8px 4px 2px;white-space:nowrap;overflow:hidden}
+.sh .ix{position:absolute;left:3px;top:2px;font-size:10px;background:rgba(0,0,0,.7);padding:0 4px;border-radius:3px}
+.sh .cdg{position:absolute;right:3px;top:2px;font-size:10px;background:rgba(0,0,0,.7);padding:0 4px;border-radius:3px;color:#9fd3ff}
+.trn{position:absolute;top:30px;height:80px;background:rgba(224,70,60,.35);border-left:1px dashed #ff8c80;border-right:1px dashed #ff8c80;pointer-events:none;z-index:3}
+.bt{position:absolute;top:120px;width:1px;height:8px;background:#666}
+.bt.m{height:12px;background:#aaa}
+.lpk{position:absolute;top:4px;height:14px;background:linear-gradient(90deg,rgba(255,180,80,.15),rgba(255,180,80,.75),rgba(255,180,80,.15));border-radius:3px;font-size:9px;color:#000;padding:0 3px;overflow:hidden;white-space:nowrap}
+.ttl{position:absolute;top:4px;height:14px;background:rgba(75,141,240,.5);border-radius:3px;font-size:9px;padding:0 3px;white-space:nowrap}
+.ruler{position:absolute;top:130px;font-size:10px;color:var(--mu)}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:6px}
+.leg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;max-height:240px;overflow:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--pn2);border:1px solid var(--ln);color:var(--mu);border-radius:20px;padding:4px 12px;cursor:pointer;font-size:12px;user-select:none}
+.chip.on{background:var(--pn3);color:var(--tx);border-color:var(--ac)}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px}
+.mc{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.mc.play{border-color:var(--ac)}
+.mc .pl{width:40px;height:40px;border-radius:50%;border:0;background:var(--pn3);color:var(--tx);font-size:15px;cursor:pointer;flex:none}
+.mc.play .pl{background:var(--ac)}
+.mc .bd{flex:1;min-width:0}
+.mc .tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .tg{font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .meta{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.bpm{font-weight:700;font-size:12px;padding:1px 8px;border-radius:10px;color:#000}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:var(--pn3);color:var(--mu)}
+.tag.dd{background:#3a2a1c;color:var(--wa)}
+.prog{height:5px;background:var(--pn3);border-radius:3px;margin-top:6px;cursor:pointer;position:relative}
+.prog b{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:3px;width:0}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .vlist .card{padding:8px}
 .vlist video{width:100%;aspect-ratio:9/16}
-.small{font-size:12px}
+#cv,#cv2{max-width:100%;cursor:crosshair;border-radius:6px;display:block}
+.tool{border:1px solid var(--ln);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}
+.tool.on{border-color:var(--ac);background:var(--pn2)}
+.tool b{display:block}
 </style>
 </head>
 <body>
@@ -65,55 +104,118 @@ video{max-width:100%;border-radius:8px;background:#000}
   <h1><b>●</b> Xưởng edit mô hình</h1>
   <nav id="nav">
     <button data-t="dung" class="on">Dựng video</button>
+    <button data-t="nhac">Nhạc</button>
     <button data-t="raw">Rửa RAW</button>
     <button data-t="tach">Tách nền / Xóa vật</button>
-    <button data-t="nhac">Nhạc</button>
+    <button data-t="anh">Chỉnh ảnh</button>
+    <button data-t="khac">Công cụ khác</button>
     <button data-t="kq">Kết quả</button>
   </nav>
 </header>
 <main>
 <div id="thieu"></div>
 
-<!-- ============ DUNG VIDEO ============ -->
+<!-- ================= DUNG VIDEO ================= -->
 <section class="tab on" id="t_dung">
   <div class="row">
-    <div class="card" style="flex:2;min-width:420px">
-      <h2>Ảnh <span class="mu" id="d_dem"></span></h2>
+    <div class="card" style="flex:2;min-width:440px">
+      <h2>1. Ảnh <span class="mu" id="d_dem"></span></h2>
       <div class="pathbar"><span class="mu">Thư mục:</span><code id="d_tm">anh lam edit</code>
         <button class="b" onclick="chonThuMuc('d')">Đổi thư mục</button>
         <button class="b" onclick="taiAnhDung()">Tải lại</button>
-        <button class="b" onclick="chonHet(true)">Chọn hết</button><button class="b" onclick="chonHet(false)">Bỏ hết</button></div>
-      <div class="mu" style="margin-bottom:8px">Bấm ảnh để bật/tắt. Ảnh ngang mặc định tắt (bấm để bật – sẽ bị cắt thành khung dọc quanh mặt). Dựng theo thứ tự tên file (đặt tên 01_, 02_… để chọn thứ tự). Ảnh đầu = cảnh mở đầu + kết.</div>
+        <button class="b" onclick="chonHet(true)">Chọn hết</button><button class="b" onclick="chonHet(false)">Bỏ hết</button>
+        <button class="b" onclick="doMatTatCa()">Dò mặt tất cả</button></div>
+      <div class="mu" style="margin-bottom:8px">Bấm ảnh để bật/tắt (ảnh ngang mặc định tắt – bật thì bị cắt dọc). Nút <b>☺</b> ở góc = chấm vị trí mặt bằng tay (xanh = đã chấm tay, cam = máy không dò được). Dựng theo thứ tự tên file; ảnh đầu = mở đầu + kết.</div>
       <div class="grid" id="d_grid"></div>
     </div>
-    <div class="card" style="flex:1;min-width:300px">
-      <h2>Cài đặt</h2>
-      <label class="f"><span>Tiêu đề tiếng Anh</span><input type="text" id="d_en" placeholder="vd TACTICAL MAID"></label>
-      <label class="f"><span>Tiêu đề tiếng Nhật (chữ to ở giữa, có thể bỏ trống)</span><input type="text" id="d_jp" placeholder="vd 戦術メイド"></label>
-      <label class="f"><span>Độ dài (giây)</span><input type="number" id="d_dai" value="20" min="8" max="60"></label>
-      <label class="f"><span>Nhạc (để trống = nhịp mẫu 7655; "ngau_nhien" = chọn bừa)</span>
-        <div style="display:flex;gap:6px"><input type="text" id="d_nhac" placeholder="tên bài hoặc id"><button class="b" onclick="moTab('nhac')">Chọn…</button></div></label>
-      <label class="f"><span>Phong cách chuyển cảnh</span>
-        <select id="d_pc">
-          <option value="tu_dong">Tự động theo nhạc</option>
-          <option value="phonk">Phonk – gắt, dồn dập</option>
-          <option value="hanh_dong">Hành động – nhanh, gọn</option>
-          <option value="cong_nghe">Công nghệ – robot, máy móc</option>
-          <option value="dien_anh">Điện ảnh – mềm, sang</option>
-          <option value="chill">Chill – nhẹ nhàng</option>
-          <option value="cu">Kiểu cũ (rải đều 14 kiểu mạnh)</option>
-        </select></label>
-      <label class="f"><span>Màu (LUT) – mặc định giữ màu gốc</span><select id="d_lut"><option value="">Giữ màu gốc</option></select></label>
-      <label class="f"><span>Độ mạnh LUT: <b id="d_lutv">1.0</b></span><input type="range" id="d_lutd" min="0.2" max="1" step="0.1" value="1" oninput="d_lutv.textContent=this.value"></label>
+    <div class="card" style="flex:1;min-width:320px">
+      <h2>2. Cài đặt</h2>
+      <div class="two">
+        <label class="f"><span>Tiêu đề tiếng Anh (chữ nhỏ)</span><input type="text" id="d_en" placeholder="vd TACTICAL MAID"></label>
+        <label class="f"><span>Tiêu đề tiếng Nhật (chữ to)</span><input type="text" id="d_jp" placeholder="vd 戦術メイド"></label>
+      </div>
+      <div class="two">
+        <label class="f"><span>Độ dài (giây)</span><input type="number" id="d_dai" value="20" min="6" max="60"></label>
+        <label class="f"><span>Độ dày cắt cảnh</span><select id="d_matdo"><option value="vua">Vừa</option><option value="day">Dày (dồn dập)</option><option value="thua">Thưa</option></select></label>
+      </div>
+      <label class="f"><span>Nhạc <span id="d_nhac_ten" class="mu"></span></span>
+        <div style="display:flex;gap:6px"><input type="text" id="d_nhac" placeholder="trống = nhịp mẫu 7655 · ngau_nhien = chọn bừa" oninput="d_nhac_ten.textContent=''"><button class="b" onclick="moTab('nhac')">Chọn…</button></div></label>
+      <div class="two">
+        <label class="f"><span>Phong cách chuyển cảnh</span>
+          <select id="d_pc">
+            <option value="tu_dong">Tự động theo nhạc</option>
+            <option value="phonk">Phonk – gắt, dồn dập</option>
+            <option value="hanh_dong">Hành động – nhanh, gọn</option>
+            <option value="cong_nghe">Công nghệ – máy móc</option>
+            <option value="dien_anh">Điện ảnh – mềm, sang</option>
+            <option value="chill">Chill – nhẹ nhàng</option>
+            <option value="cu">Kiểu cũ (rải đều kiểu mạnh)</option>
+          </select></label>
+        <label class="f"><span>Hiệu ứng trong cảnh</span><select id="d_cd"><option value="">Mặc định theo phong cách</option><option value="tat_ca">Bật (zoom vào/ra + lia ngang)</option><option value="tat">Tắt (chỉ zoom chậm cũ)</option></select></label>
+      </div>
+      <div class="two">
+        <label class="f"><span>Màu (LUT)</span><select id="d_lut"><option value="">Giữ màu gốc</option></select></label>
+        <label class="f"><span>Độ mạnh LUT: <b id="d_lutv">1</b></span><input type="range" id="d_lutd" min="0.2" max="1" step="0.1" value="1" oninput="d_lutv.textContent=this.value"></label>
+      </div>
+      <label class="f small"><input type="checkbox" id="d_lp" checked> Lớp phủ vệt sáng tự động</label>
       <label class="f"><span>Caption TikTok (mỗi dòng 1 câu, có thể bỏ trống)</span><textarea id="d_cap"></textarea></label>
-      <button class="b p" id="d_go" onclick="dungVideo()">Dựng video</button>
-      <div class="mu" style="margin-top:8px">Mỗi 20 giây video mất khoảng 1–2 phút. Video, bản không nhạc, ảnh bìa, caption nằm trong <code>ket qua\video</code>.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="b p" onclick="xemTruoc()" id="d_xt">Xem trước dòng thời gian</button>
+        <button class="b" onclick="dungVideo(false)">Dựng luôn (tự động)</button>
+      </div>
+      <div class="mu" style="margin-top:8px">“Xem trước” tính sẵn các cảnh (vài giây, chưa xuất video) để bạn chỉnh từng cảnh rồi mới dựng.</div>
     </div>
   </div>
-  <div class="card" id="d_kq" style="margin-top:18px;display:none"><h2>Video vừa dựng</h2><div id="d_kqv"></div></div>
+
+  <div class="card" id="tl_card" style="margin-top:16px;display:none">
+    <h2>3. Dòng thời gian <span class="mu" id="tl_info"></span>
+      <span style="flex:1"></span>
+      <button class="b s" onclick="choiNhac()" id="tl_play">▶ Nghe</button>
+      <span class="mu">Thu phóng</span><input type="range" id="tl_zoom" min="30" max="220" value="70" style="width:120px" oninput="veTL()">
+      <button class="b s" onclick="xemTruoc()">Tính lại tự động</button>
+    </h2>
+    <div id="tl_wrap"><div id="tl"></div></div>
+    <div class="leg"><span><i style="background:rgba(224,70,60,.6)"></i>chuyển cảnh</span><span><i style="background:rgba(255,180,80,.8)"></i>lớp phủ vệt sáng</span><span><i style="background:rgba(75,141,240,.6)"></i>tiêu đề</span><span><i style="background:#aaa"></i>beat (vạch dài = phách mạnh)</span><span>Góc phải mỗi cảnh: số hiệu ứng trong cảnh</span></div>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1;min-width:380px" id="ed"></div>
+      <div style="width:300px">
+        <button class="b p" style="width:100%" onclick="dungVideo(true)">Dựng theo dòng thời gian này</button>
+        <div class="mu" style="margin-top:8px">Mọi thay đổi (ảnh, khung, chuyển cảnh, tốc độ, hiệu ứng, lớp phủ, giây cắt) được giữ đúng như trên dòng thời gian.</div>
+        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="b s" onclick="apTatCa('chuyen')">Áp chuyển cảnh này cho mọi cảnh</button>
+          <button class="b s" onclick="apTatCa('chuyen_dong')">Áp hiệu ứng này cho mọi cảnh</button>
+          <button class="b s" onclick="boLopPhu()">Bỏ hết lớp phủ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="d_kq" style="margin-top:16px;display:none"><h2>Video vừa dựng</h2><div id="d_kqv"></div></div>
 </section>
 
-<!-- ============ RUA RAW ============ -->
+<!-- ================= NHAC ================= -->
+<section class="tab" id="t_nhac">
+  <div class="card">
+    <div class="pathbar" style="margin-bottom:8px">
+      <input type="text" id="n_tim" placeholder="Tìm tên bài, tác giả, id…" style="max-width:320px" oninput="veNhac()">
+      <select id="n_sx" style="width:auto" onchange="veNhac()"><option value="moi">Mới thêm trước</option><option value="bpm">BPM tăng dần</option><option value="-bpm">BPM giảm dần</option><option value="dai">Ngắn trước</option><option value="ten">Theo tên</option></select>
+      <span class="mu" id="n_dem"></span>
+    </div>
+    <div class="chips" id="n_chip">
+      <span class="chip on" data-k="tat">Tất cả</span>
+      <span class="chip" data-k="cham">Chậm &lt;115 BPM · chill / điện ảnh</span>
+      <span class="chip" data-k="vua">Vừa 115–135 · hành động / công nghệ</span>
+      <span class="chip" data-k="nhanh">Nhanh ≥135 · phonk / công nghệ</span>
+    </div>
+    <div class="chips" style="margin-top:6px">
+      <span class="chip" id="n_chua">Chỉ bài chưa dùng</span>
+      <span class="chip on" id="n_boloi">Bỏ bài có lời nói</span>
+      <span class="chip" id="n_du">Đủ dài cho video (≥ độ dài đã đặt)</span>
+    </div>
+    <div class="mlist" id="n_list"></div>
+  </div>
+</section>
+
+<!-- ================= RUA RAW ================= -->
 <section class="tab" id="t_raw">
   <div class="row">
     <div class="card" style="flex:2;min-width:420px">
@@ -132,174 +234,399 @@ video{max-width:100%;border-radius:8px;background:#000}
       <div class="mu" style="margin-top:8px">Kết quả: <code>ket qua\raw</code> (tên file ghi kèm tùy chọn, không ghi đè bản cũ).</div>
     </div>
   </div>
-  <div class="card" id="r_kq" style="margin-top:18px;display:none"><h2>Ảnh vừa rửa</h2><div class="grid" id="r_kqg"></div></div>
+  <div class="card" id="raw_kq" style="margin-top:16px;display:none"><h2>Ảnh vừa rửa</h2><div class="grid"></div></div>
 </section>
 
-<!-- ============ TACH NEN / XOA VAT ============ -->
+<!-- ================= TACH NEN / XOA VAT ================= -->
 <section class="tab" id="t_tach">
   <div class="row">
     <div class="card" style="flex:1;min-width:340px">
       <h2>Ảnh</h2>
       <div class="pathbar"><span class="mu">Thư mục:</span><code id="x_tm">anh lam edit</code>
         <button class="b" onclick="chonThuMuc('x')">Đổi thư mục</button><button class="b" onclick="taiTach()">Tải lại</button></div>
-      <div class="mu" style="margin-bottom:8px">Bấm 1 ảnh để mở ở khung bên phải. Giữ Ctrl để chọn nhiều ảnh cho tách nền.</div>
+      <div class="mu" style="margin-bottom:8px">Bấm 1 ảnh để mở bên phải. Giữ Ctrl để chọn nhiều ảnh cho tách nền.</div>
       <div class="grid" id="x_grid"></div>
     </div>
     <div class="card" style="flex:1.4;min-width:420px">
       <h2>Xóa vật: kéo chuột vẽ khung quanh vật cần xóa <span class="mu" id="x_ten"></span></h2>
       <canvas id="cv" width="10" height="10"></canvas>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
-        <button class="b" onclick="vung=[];veLai()">Xóa các khung</button>
+        <button class="b" onclick="VE.cv=[];veCv('cv')">Xóa các khung</button>
         <label class="small"><input type="checkbox" id="x_kbv"> Không bảo vệ mô hình</label>
         <button class="b p" onclick="xoaVat()">Xóa vật trong khung</button>
         <span style="flex:1"></span>
         <label class="small"><input type="checkbox" id="x_giude"> Giữ đế</label>
         <button class="b p" onclick="tachNen()">Tách nền ảnh đã chọn</button>
       </div>
-      <div class="mu" style="margin-top:8px">Xóa vật hợp với vật nhỏ/vừa (logo, dây, hộp). Tách nền mặc định bỏ đế, giữ đủ chân. Kết quả: <code>ket qua\xoa vat</code>, <code>ket qua\tach nen</code>.</div>
+      <div class="mu" style="margin-top:8px">Xóa vật hợp vật nhỏ/vừa (logo, dây, hộp). Tách nền mặc định bỏ đế, giữ đủ chân. Kết quả: <code>ket qua\xoa vat</code>, <code>ket qua\tach nen</code>.</div>
     </div>
   </div>
-  <div class="card" id="x_kq" style="margin-top:18px;display:none"><h2>Kết quả</h2><div class="grid" id="x_kqg"></div></div>
+  <div class="card" id="tach_kq" style="margin-top:16px;display:none"><h2>Kết quả</h2><div class="grid"></div></div>
 </section>
 
-<!-- ============ NHAC ============ -->
-<section class="tab" id="t_nhac">
-  <div class="card">
-    <div class="pathbar"><input type="text" id="n_tim" placeholder="Tìm tên bài, tác giả, id…" style="max-width:340px" oninput="veNhac()">
-      <label class="small"><input type="checkbox" id="n_chua" onchange="veNhac()"> Chỉ bài chưa dùng</label>
-      <span class="mu">BPM từ</span><input type="number" id="n_b0" style="width:70px" oninput="veNhac()"><span class="mu">đến</span><input type="number" id="n_b1" style="width:70px" oninput="veNhac()">
-      <span class="mu" id="n_dem"></span></div>
-    <audio id="n_au" controls style="width:100%;margin:6px 0 10px"></audio>
-    <table><thead><tr><th onclick="sx('file')">Bài</th><th onclick="sx('bpm')">BPM</th><th onclick="sx('dai')">Dài</th><th onclick="sx('da_dung')">Đã dùng</th><th></th></tr></thead><tbody id="n_tb"></tbody></table>
+<!-- ================= CHINH ANH ================= -->
+<section class="tab" id="t_anh">
+  <div class="row">
+    <div class="card" style="flex:1;min-width:340px">
+      <h2>Ảnh <span class="mu" id="a_dem"></span></h2>
+      <div class="pathbar"><span class="mu">Thư mục:</span><code id="a_tm">anh lam edit</code>
+        <button class="b" onclick="chonThuMuc('a')">Đổi thư mục</button><button class="b" onclick="taiAnhCC()">Tải lại</button></div>
+      <div class="mu" style="margin-bottom:8px">Bấm để chọn (nhiều ảnh được). Ảnh chọn đầu tiên hiện ở khung vẽ (công cụ phát sáng).</div>
+      <div class="grid" id="a_grid"></div>
+    </div>
+    <div class="card" style="flex:1.4;min-width:440px">
+      <h2>Công cụ</h2>
+      <div class="row" style="gap:12px">
+        <div style="width:220px" id="a_tools"></div>
+        <div style="flex:1;min-width:240px">
+          <div class="mu" style="margin-bottom:8px" id="a_ghi"></div>
+          <div id="a_opt"></div>
+          <canvas id="cv2" width="10" height="10" style="display:none;margin-top:8px"></canvas>
+          <button class="b p" style="margin-top:10px" onclick="chayCC()">Chạy</button>
+        </div>
+      </div>
+    </div>
   </div>
+  <div class="card" id="anh_kq" style="margin-top:16px;display:none"><h2>Kết quả</h2><div class="grid"></div></div>
 </section>
 
-<!-- ============ KET QUA ============ -->
+<!-- ================= CONG CU KHAC ================= -->
+<section class="tab" id="t_khac">
+  <div class="row">
+    <div class="card" style="flex:1;min-width:320px">
+      <h2>Nhạc</h2>
+      <div class="tool"><b>Cập nhật danh sách nhạc</b><span class="mu">Đo BPM / độ dài / lời nói cho bài mới bỏ vào <code>nhac</code>, ghi vào tên file.</span><br><button class="b s" style="margin-top:6px" onclick="ccDon('phan_loai_nhac','Cập nhật danh sách nhạc')">Chạy</button></div>
+      <div class="tool"><b>Tách nhạc từ video mẫu</b><span class="mu">Lấy nhạc của mọi video trong <code>mau video</code> thành mp3 (bỏ bài trùng).</span><br><button class="b s" style="margin-top:6px" onclick="ccDon('nhac_tu_video','Tách nhạc từ video mẫu')">Chạy</button></div>
+    </div>
+    <div class="card" style="flex:1;min-width:320px">
+      <h2>Video</h2>
+      <div class="tool"><b>Kiểm tra chuẩn TikTok</b><span class="mu">Chuẩn hóa độ to -14 LUFS, xuất bản không nhạc / bản nhẹ.</span>
+        <select id="k_vid" style="margin-top:6px"></select><button class="b s" style="margin-top:6px" onclick="kiemTra()">Kiểm tra</button></div>
+      <div class="tool"><b>Demo chuyển cảnh</b><span class="mu">Video đánh số chuyển cảnh trên 2 ảnh đang chọn ở thẻ Chỉnh ảnh.</span>
+        <select id="k_chuyen" style="margin-top:6px"><option value="">Tất cả kiểu</option></select><button class="b s" style="margin-top:6px" onclick="demoChuyen()">Làm demo</button></div>
+    </div>
+    <div class="card" style="flex:1;min-width:320px">
+      <h2>Dựng từ clip quay</h2>
+      <div class="pathbar"><span class="mu">Thư mục:</span><code id="c_tm">clip lam edit</code><button class="b s" onclick="chonThuMuc('c')">Đổi</button></div>
+      <label class="f"><span>Tiêu đề</span><input type="text" id="c_td"></label>
+      <div class="two"><label class="f"><span>Độ dài (giây)</span><input type="number" id="c_dai" value="15"></label>
+      <label class="f"><span>Chống rung</span><select id="c_cr"><option value="tat">Tắt</option><option value="nhe">Nhẹ</option><option value="vua" selected>Vừa</option><option value="manh">Mạnh</option><option value="khoa">Khóa khung</option></select></label></div>
+      <label class="f"><span>Nhạc (tên/id; trống = nhịp mẫu)</span><input type="text" id="c_nhac"></label>
+      <button class="b p" onclick="dungClip()">Dựng từ clip</button>
+      <div class="mu" style="margin-top:6px">Công cụ dựng clip chưa chạy trên clip thật lần nào – kết quả có thể cần chỉnh.</div>
+    </div>
+  </div>
+  <div class="card" id="khac_kq" style="margin-top:16px;display:none"><h2>Kết quả</h2><div class="grid"></div></div>
+</section>
+
+<!-- ================= KET QUA ================= -->
 <section class="tab" id="t_kq">
   <div class="pathbar"><button class="b" onclick="taiVideo()">Tải lại</button><button class="b" onclick="moThuMuc('ket qua/video')">Mở thư mục</button></div>
   <div class="vlist" id="k_list"></div>
 </section>
 </main>
+
+<div class="modal" id="m_tm"><div class="card" style="width:560px">
+  <h2>Chọn thư mục <span class="mu" id="m_tm_p"></span></h2>
+  <div id="m_tm_ds" style="max-height:60vh;overflow:auto"></div>
+  <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end"><button class="b" onclick="m_tm.classList.remove('on')">Hủy</button><button class="b p" onclick="chotThuMuc()">Chọn thư mục này</button></div>
+</div></div>
+<div class="modal" id="m_mat"><div class="card">
+  <h2>Chấm vị trí mặt: bấm vào giữa mặt <span class="mu" id="m_mat_ten"></span></h2>
+  <canvas id="cvm" style="cursor:crosshair;max-width:100%;display:block;border-radius:6px"></canvas>
+  <div class="mu" style="margin-top:6px">Xanh lá = chấm tay · xanh dương = máy dò · cam = mặc định (máy không dò được). Cảnh cận zoom vào đúng chỗ này. Được lưu cho lần sau.</div>
+  <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+    <button class="b" onclick="matDoTD()">Dò tự động</button><button class="b" onclick="matXoa()">Bỏ chấm tay</button><button class="b p" onclick="m_mat.classList.remove('on')">Xong</button></div>
+</div></div>
 <div id="viec"></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const api=(u,b)=>fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json()).catch(e=>{
-  $('thieu').innerHTML='<div class="warn">Không kết nối được phần mềm – cửa sổ đen của <b>mo_phan_mem.bat</b> đã bị đóng hoặc bị lỗi. Nhấp đúp <b>mo_phan_mem.bat</b> để mở lại rồi bấm Tải lại.</div>';
+  $('thieu').innerHTML='<div class="warn">Không kết nối được phần mềm – cửa sổ đen của <b>mo_phan_mem.bat</b> đã bị đóng hoặc bị lỗi. Nhấp đúp <b>mo_phan_mem.bat</b> để mở lại rồi tải lại trang.</div>';
   return {loi:'Không kết nối được phần mềm'};});
 const tep=p=>'/tep?p='+encodeURIComponent(p);
 const nho=(p,w)=>'/anh_nho?w='+(w||320)+'&p='+encodeURIComponent(p);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ten=p=>p.split(/[\\/]/).pop();
+const fmt=t=>(+t).toFixed(2)+'s';
 
-// tabs
 function moTab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id=='t_'+t));
-  if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='raw'&&!RAW.length)taiRaw(); if(t=='tach'&&!TACH.length)taiTach();}
+  if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='raw'&&!RAW.length)taiRaw();
+  if(t=='tach'&&!TACH.length)taiTach(); if(t=='anh'&&!ACC.length)taiAnhCC(); if(t=='khac')taiKhac();}
 $('nav').onclick=e=>{if(e.target.dataset.t)moTab(e.target.dataset.t)};
 
-// trang thai / thieu goi
-api('/api/trang_thai').then(s=>{ if(s.thieu&&s.thieu.length){ window.THIEU=s; $('thieu').innerHTML='<div class="warn">Python trên máy còn thiếu gói: <b>'+s.thieu.join(', ')+'</b>. Các chức năng cần gói này sẽ báo lỗi. Mở cửa sổ lệnh (cmd) rồi chạy:<code>'+esc(s.lenh_cai)+'</code></div>';}});
+async function trangThai(){ const s=await api('/api/trang_thai'); if(s.loi)return;
+  $('thieu').innerHTML=s.thieu&&s.thieu.length?`<div class="warn">Python trên máy còn thiếu gói: <b>${s.goi.join(', ')}</b>${s.anh_huong.length?' (ảnh hưởng: '+s.anh_huong.join(', ')+')':''}.
+   <button class="b s" style="margin-left:8px" onclick="caiGoi()">Cài gói thiếu</button> <span class="mu">(tải từ mạng vào Python của bạn, vài phút; xong thì đóng và mở lại mo_phan_mem.bat)</span>
+   <code>${esc(s.lenh_cai)}</code></div>`:'';}
+async function caiGoi(){ const r=await api('/api/cong_cu',{cong_cu:'cai_goi',ten_viec:'Cài gói Python thiếu'}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Cài gói Python thiếu');}
+trangThai();
 
-// chon thu muc (don gian: di vao thu muc con)
-const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit'};
-async function chonThuMuc(k){
-  let p=TM[k];
-  for(;;){ const r=await api('/api/thu_muc_con?p='+encodeURIComponent(p));
-    const ds=['.. (lên trên)'].concat(r.con);
-    const s=prompt('Đang ở: '+r.p+'\n\nGõ SỐ để vào thư mục, Enter để chọn thư mục này:\n'+ds.map((x,i)=>i+'. '+x).join('\n'),'');
-    if(s===null)return; if(s===''){TM[k]=r.p=='.'?'':r.p;break;}
-    const i=+s; if(i===0)p=r.p.split(/[\\/]/).slice(0,-1).join('/'); else if(r.con[i-1])p=(r.p=='.'?'':r.p+'/')+r.con[i-1]; }
-  $(k+'_tm').textContent=TM[k]||'(gốc dự án)';
-  ({d:taiAnhDung,r:taiRaw,x:taiTach})[k]();
-}
+const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit',a:'anh lam edit',c:'clip lam edit'}; let TMK=null,TMP='';
+async function chonThuMuc(k){TMK=k;await diThuMuc(TM[k]);$('m_tm').classList.add('on');}
+async function diThuMuc(p){ const r=await api('/api/thu_muc_con?p='+encodeURIComponent(p)); if(r.loi)return; TMP=r.p;
+  $('m_tm_p').textContent=r.p||'(gốc dự án)'; const len=r.p?r.p.split('/').slice(0,-1).join('/'):'';
+  $('m_tm_ds').innerHTML=(r.p?`<div class="tool" data-p="${esc(len)}">⬆ Lên trên</div>`:'')+
+    (r.con.map(c=>`<div class="tool" data-p="${esc((r.p?r.p+'/':'')+c)}">📁 ${esc(c)}</div>`).join('')||'<span class="mu">Không có thư mục con.</span>');
+  $('m_tm_ds').querySelectorAll('.tool').forEach(e=>e.onclick=()=>diThuMuc(e.dataset.p));}
+function chotThuMuc(){ TM[TMK]=TMP; $(TMK+'_tm').textContent=TMP||'(gốc dự án)'; $('m_tm').classList.remove('on');
+  ({d:taiAnhDung,r:taiRaw,x:taiTach,a:taiAnhCC,c:()=>{}})[TMK]();}
 function moThuMuc(p){api('/api/mo_thu_muc',{p})}
 
-// ---- dung video
-let ANH=[],CHON=new Set();
+// ================= DUNG VIDEO
+let ANH=[],CHON=new Set(),MAT={},DOMAT={},TL=null,SEL=1,SEED=Math.floor(Math.random()*900)+1;
 async function taiAnhDung(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.d));
-  if(r.loi){$('d_grid').innerHTML='<span class="mu">'+r.loi+'</span>';return;}
-  if($('thieu').textContent.includes('Không kết nối'))$('thieu').innerHTML=''; ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); veAnhDung();
+  if(r.loi){$('d_grid').innerHTML='<span class="mu">'+esc(r.loi)+'</span>';return;}
+  if($('thieu').textContent.includes('Không kết nối'))trangThai();
+  ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); MAT={};DOMAT={};
+  ANH.forEach(a=>{if(a.mat)MAT[a.file]=a.mat}); TL=null; $('tl_card').style.display='none'; veAnhDung();
   if(!ANH.length)$('d_grid').innerHTML='<span class="mu">Thư mục này chưa có ảnh (.jpg/.png).</span>';}
 function veAnhDung(){ let n=0;
-  $('d_grid').innerHTML=ANH.map(a=>{const on=CHON.has(a.file); if(on)n++;
-    return `<div class="th ${on?'on':'off'}" onclick="batAnh('${esc(a.file)}',${a.doc})"><img loading="lazy" src="${nho(a.p,240)}">${on?`<span class="n">${n}</span>`:''}<span class="t">${esc(a.file)}${a.doc?'':' (ngang – sẽ cắt dọc)'}</span></div>`}).join('');
-  $('d_dem').textContent=CHON.size+' / '+ANH.length+' ảnh – nên có ~15 ảnh cho 20 giây';}
-function batAnh(f,doc){ CHON.has(f)?CHON.delete(f):CHON.add(f); veAnhDung();}
+  $('d_grid').innerHTML=ANH.map((a,i)=>{const on=CHON.has(a.file); if(on)n++;
+    const cls=MAT[a.file]?'tay':DOMAT[a.file]===null?'kd':'';
+    return `<div class="th ${on?'on':'off'}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240)}">${on?`<span class="n">${n}</span>`:''}
+      <span class="mt ${cls}" title="Chấm vị trí mặt" data-mat="${i}">☺</span><span class="t">${esc(a.file)}${a.doc?'':' (ngang)'}</span></div>`}).join('');
+  $('d_grid').querySelectorAll('.th').forEach(e=>e.onclick=ev=>{ const a=ANH[+e.dataset.i];
+    if(ev.target.dataset.mat!==undefined)return moMat(a.file); CHON.has(a.file)?CHON.delete(a.file):CHON.add(a.file); veAnhDung();});
+  $('d_dem').textContent=CHON.size+' / '+ANH.length+' ảnh – 20 giây cắt dồn dập cần ~15 ảnh';}
 function chonHet(v){CHON=new Set(v?ANH.map(a=>a.file):[]);veAnhDung();}
-async function dungVideo(){
-  const anh=ANH.filter(a=>CHON.has(a.file)).map(a=>a.file);
-  if(anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
-  if(!$('d_en').value.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return;
-  const r=await api('/api/dung',{thu_muc:TM.d,anh,tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,do_dai:$('d_dai').value,
-     nhac:$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,caption_tiktok:$('d_cap').value});
-  if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng video: '+($('d_en').value||'MY GUNPLA'));
-}
-api('/api/lut').then(ls=>{$('d_lut').innerHTML+=ls.map(l=>`<option value="${l.ma}">${l.ma} – ${esc(l.ten)}</option>`).join('')});
+function anhChon(){return ANH.filter(a=>CHON.has(a.file)).map(a=>a.file)}
+api('/api/lut').then(ls=>{if(Array.isArray(ls))$('d_lut').innerHTML+=ls.map(l=>`<option value="${l.ma}">${l.ma} – ${esc(l.ten)}</option>`).join('')});
+async function doMatTatCa(){ const fs=ANH.map(a=>a.file); if(!fs.length)return; $('d_dem').textContent='Đang dò mặt '+fs.length+' ảnh…';
+  const r=await api('/api/do_mat',{thu_muc:TM.d,anh:fs}); if(r.loi){veAnhDung();return alert(r.loi);}
+  Object.assign(DOMAT,r); const kd=fs.filter(f=>r[f]===null&&!MAT[f]); veAnhDung();
+  if(kd.length)alert('Không dò được mặt ở '+kd.length+' ảnh (nút ☺ màu cam): '+kd.join(', ')+'\nBấm nút ☺ trên ảnh đó để chấm tay. Không chấm thì lấy giữa, 1/3 phía trên.');}
+// cham mat
+let MF=null,MIMG=new Image();
+function moMat(f){ MF=f; const a=ANH.find(x=>x.file==f); $('m_mat_ten').textContent='– '+f; MIMG=new Image();
+  MIMG.onload=()=>{const c=$('cvm'); const H=Math.min(window.innerHeight*0.72,900); let W=H*MIMG.width/MIMG.height; W=Math.min(W,window.innerWidth*0.88); c.width=W; c.height=W*MIMG.height/MIMG.width; veMat();};
+  MIMG.src=nho(a.p,1200); $('m_mat').classList.add('on');
+  if(DOMAT[f]===undefined&&!MAT[f])api('/api/do_mat',{thu_muc:TM.d,anh:[f]}).then(r=>{if(!r.loi){DOMAT[f]=r[f];veMat();veAnhDung();}});}
+function matDangDung(f){ if(MAT[f])return [MAT[f].cx,MAT[f].cy,'tay']; if(DOMAT[f])return [DOMAT[f][0],DOMAT[f][1],'do'];
+  if(TL&&TL.mat[f]&&TL.mat[f].do_duoc)return [TL.mat[f].cx,TL.mat[f].cy,'do']; return [0.5,0.3,'md'];}
+function veMat(){ const c=$('cvm'),g=c.getContext('2d'); if(!MIMG.complete)return; g.drawImage(MIMG,0,0,c.width,c.height); const [x,y,k]=matDangDung(MF);
+  g.strokeStyle=k=='tay'?'#3fb27f':k=='do'?'#4b8df0':'#e0a43c'; g.lineWidth=3; g.beginPath(); g.arc(x*c.width,y*c.height,18,0,7); g.stroke();
+  g.fillStyle=g.strokeStyle; g.beginPath(); g.arc(x*c.width,y*c.height,4,0,7); g.fill();
+  g.font='bold 14px Segoe UI'; g.fillText(k=='tay'?'chấm tay':k=='do'?'máy dò':'mặc định (không dò được)',x*c.width+22,y*c.height+5);}
+$('cvm').onclick=async e=>{ const r=e.target.getBoundingClientRect(); const cx=(e.clientX-r.left)/r.width, cy=(e.clientY-r.top)/r.height;
+  MAT[MF]={cx,cy}; veMat(); veAnhDung(); await api('/api/mat_tay',{thu_muc:TM.d,file:MF,cx,cy});};
+function matDoTD(){ api('/api/do_mat',{thu_muc:TM.d,anh:[MF]}).then(r=>{ if(r.loi)return alert(r.loi); DOMAT[MF]=r[MF];
+  if(r[MF]===null)alert('Máy không dò được mặt ở ảnh này – bấm vào giữa mặt để chấm tay.'); delete MAT[MF];
+  api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();});}
+function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();}
 
-// ---- RAW
+function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,do_dai:$('d_dai').value,
+  nhac:$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
+  chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
+async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
+  const b=$('d_xt'); b.disabled=true; b.textContent='Đang tính…';
+  const r=await api('/api/xem_truoc',f); b.disabled=false; b.textContent='Xem trước dòng thời gian';
+  if(r.loi)return alert('Lỗi khi tính dòng thời gian:\n'+r.loi.slice(-1500));
+  TL=r; SEL=Math.min(2,TL.canh.length-1); $('tl_card').style.display='block';
+  const kd=Object.entries(TL.mat).filter(([k,v])=>!v.do_duoc&&!v.khoa&&!MAT[k]).map(([k])=>k);
+  kd.forEach(k=>DOMAT[k]=null); Object.entries(TL.mat).forEach(([k,v])=>{if(v.do_duoc&&!DOMAT[k])DOMAT[k]=[v.cx,v.cy]}); veAnhDung();
+  $('tl_info').textContent=`${TL.canh.length} cảnh · ${TL.tong.toFixed(1)}s · ${Math.round(TL.bpm)} BPM · phong cách ${TL.phong_cach||'cũ'}`+(kd.length?` · ${kd.length} ảnh máy không dò được mặt (☺ cam) – nên chấm tay`:'');
+  veTL(); veED(); $('tl_card').scrollIntoView({behavior:'smooth'});}
+const TEN_CD=k=>k=='kb'?'Zoom vào/ra chậm (kiểu cũ)':k=='dung_yen'?'Đứng yên':((TL.so_chuyen_dong[k]||'')+' '+k.replace(/_/g,' ')+(['zoom_vao','zoom_ra','lia_ngang'].includes(k)?'':' (đã tắt mặc định)'));
+function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; const el=$('tl'); el.style.width=W+'px';
+  let h='';
+  for(let s=0;s<=TL.tong;s++)h+=`<div class="ruler" style="left:${s*px+16}px">${s}s</div>`;
+  TL.beat.forEach((b,i)=>{h+=`<div class="bt ${i%2==0?'m':''}" style="left:${b*px+20}px"></div>`});
+  if(TL.tieu_de_den)h+=`<div class="ttl" style="left:20px;width:${TL.tieu_de_den*px}px">tiêu đề</div>`;
+  TL.canh.forEach((c,i)=>{ const a=ANH.find(x=>x.file==c.anh);
+    h+=`<div class="sh ${i==SEL?'sel':''}" data-i="${i}" style="left:${c.t0*px+20}px;width:${Math.max(6,(c.t1-c.t0)*px-2)}px;background-image:url('${a?nho(a.p,160):''}')">
+      <span class="ix">${i+1}</span><span class="cdg">${c.chuyen_dong=='kb'?'':c.chuyen_dong=='dung_yen'?'■':(TL.so_chuyen_dong[c.chuyen_dong]||'')}</span>
+      <div class="lb">${esc(c.anh)} · ${({rong:'toàn',can:'cận',vua:'vừa'})[c.kieu]||''}<br>${i?esc(c.chuyen&&c.chuyen!='cat_thang'?c.chuyen:'cắt thẳng'):'mở đầu'}</div></div>`;
+    if(i&&c.chuyen&&c.chuyen!='cat_thang'){ const ds=TL.ds_chuyen.find(x=>x.ten==c.chuyen); const d=Math.min((ds?ds.dai:0.3)*(c.toc_do||1),0.8*(c.t1-c.t0),0.8*(TL.canh[i-1].t1-TL.canh[i-1].t0));
+      h+=`<div class="trn" style="left:${(c.t0-d/2)*px+20}px;width:${d*px}px"></div>`;}
+    if(c.lop_phu)h+=`<div class="lpk" style="left:${(c.t0-0.35)*px+20}px;width:${1.4*px}px">${esc(c.lop_phu.replace('vet_sang_',''))}</div>`;});
+  h+='<div id="ph" style="left:20px;display:none"></div>'; el.innerHTML=h;
+  el.querySelectorAll('.sh').forEach(e=>e.onclick=()=>{SEL=+e.dataset.i;veTL();veED();});}
+function optChuyen(cur){ const g={manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang bật)',thu:'Đang thử',an:'Đã tắt'};
+  let o=`<option value="cat_thang" ${cur=='cat_thang'||!cur?'selected':''}>Cắt thẳng (không hiệu ứng)</option>`;
+  for(const k of ['manh','nhe','thu','an']){ const ds=TL.ds_chuyen.filter(x=>x.nhom==k); if(!ds.length)continue;
+    o+=`<optgroup label="${g[k]}">`+ds.map(x=>`<option value="${x.ten}" ${x.ten==cur?'selected':''}>${esc(x.ten)}${x.mo_ta?' – '+esc(x.mo_ta):''}</option>`).join('')+'</optgroup>';}
+  return o;}
+function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.canh.length-1;
+  const pk=anhChon().map(f=>{const a=ANH.find(x=>x.file==f);return `<div class="th ${f==c.anh?'on':''}" data-f="${esc(f)}"><img src="${nho(a.p,120)}"><span class="t">${esc(f)}</span></div>`}).join('');
+  $('ed').innerHTML=`<div class="card" style="background:var(--pn2)"><h2>Cảnh ${i+1} / ${TL.canh.length} <span class="mu">${fmt(c.t0)} → ${fmt(c.t1)} (dài ${fmt(c.t1-c.t0)})</span>
+     <span style="flex:1"></span><button class="b s" id="e_lui" ${dau?'disabled':''}>◀ cảnh trước</button><button class="b s" id="e_toi" ${cuoi?'disabled':''}>cảnh sau ▶</button></h2>
+   <div class="row" style="gap:14px">
+    <div style="flex:1;min-width:260px">
+      <label class="f"><span>Bắt đầu ở giây ${dau?'(cảnh đầu luôn ở 0)':''}</span><div style="display:flex;gap:6px">
+        <input type="number" step="0.01" id="e_t0" value="${c.t0.toFixed(2)}" ${dau?'disabled':''}>
+        <button class="b s" id="e_bl" ${dau?'disabled':''}>◀ beat</button><button class="b s" id="e_br" ${dau?'disabled':''}>beat ▶</button></div></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px">
+        <button class="b s" id="e_tach">Tách đôi cảnh (ở beat giữa)</button>
+        <button class="b s" id="e_gop" ${cuoi?'disabled':''}>Gộp với cảnh sau</button></div>
+      <label class="f"><span>Khung</span><select id="e_kieu">${[['rong','Toàn thân'],['vua','Vừa (thân trên)'],['can','Cận mặt (zoom 1.7)']].map(([v,t])=>`<option value="${v}" ${c.kieu==v?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label class="f"><span>Chuyển cảnh vào cảnh này ${dau?'(cảnh đầu: không có)':''}</span><select id="e_ch" ${dau?'disabled':''}>${optChuyen(dau?'':c.chuyen)}</select></label>
+      <label class="f"><span>Tốc độ chuyển cảnh: <b id="e_tdv">${(+c.toc_do||1).toFixed(1)}</b>× (lớn = chậm hơn)</span><input type="range" id="e_td" min="0.5" max="2.5" step="0.1" value="${c.toc_do||1}" ${dau?'disabled':''}></label>
+      <label class="f"><span>Hiệu ứng trong cảnh</span><select id="e_cd">${TL.ds_chuyen_dong.map(k=>`<option value="${k}" ${c.chuyen_dong==k?'selected':''}>${esc(TEN_CD(k))}</option>`).join('')}</select></label>
+      <label class="f"><span>Lớp phủ vệt sáng (quét qua đầu cảnh)</span><select id="e_lp" ${dau?'disabled':''}><option value="">Không</option>${TL.ds_lop_phu.map(k=>`<option value="${k}" ${c.lop_phu==k?'selected':''}>${k.replace(/_/g,' ')}</option>`).join('')}</select></label>
+    </div>
+    <div style="width:340px"><div class="mu" style="margin-bottom:4px">Ảnh của cảnh (bấm để đổi) · <a href="#" id="e_mat" style="color:var(--bl)">chấm mặt ảnh này</a></div><div class="pick" id="e_pick">${pk}</div></div>
+   </div></div>`;
+  const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn;};
+  on('e_lui','onclick',()=>{SEL--;veTL();veED()}); on('e_toi','onclick',()=>{SEL++;veTL();veED()});
+  on('e_t0','onchange',e=>doiGiay(+e.target.value)); on('e_bl','onclick',()=>bamBeat(-1)); on('e_br','onclick',()=>bamBeat(1));
+  on('e_tach','onclick',tachCanh); on('e_gop','onclick',gopCanh);
+  on('e_kieu','onchange',e=>sua('kieu',e.target.value)); on('e_ch','onchange',e=>sua('chuyen',e.target.value));
+  on('e_td','oninput',e=>$('e_tdv').textContent=(+e.target.value).toFixed(1)); on('e_td','onchange',e=>sua('toc_do',+e.target.value));
+  on('e_cd','onchange',e=>sua('chuyen_dong',e.target.value)); on('e_lp','onchange',e=>sua('lop_phu',e.target.value));
+  on('e_mat','onclick',e=>{e.preventDefault();moMat(c.anh)});
+  $('e_pick').querySelectorAll('.th').forEach(e=>e.onclick=()=>sua('anh',e.dataset.f));}
+function sua(k,v){ TL.canh[SEL][k]=v; veTL(); veED();}
+function apTatCa(k){ if(!TL)return; const s=TL.canh[SEL]; TL.canh.forEach((c,i)=>{ if(k=='chuyen'){ if(i>0&&s.chuyen){c.chuyen=s.chuyen;c.toc_do=s.toc_do;} } else c[k]=s[k];}); veTL(); veED();}
+function boLopPhu(){ TL.canh.forEach(c=>c.lop_phu=''); veTL(); veED();}
+function doiGiay(t){ const i=SEL,c=TL.canh; if(!i)return; const lo=c[i-1].t0+0.25, hi=c[i].t1-0.25; t=Math.min(Math.max(t,lo),hi);
+  c[i].t0=t; c[i-1].t1=t; veTL(); veED();}
+function bamBeat(d){ const t=TL.canh[SEL].t0; const bs=d>0?TL.beat.filter(b=>b>t+0.02):TL.beat.filter(b=>b<t-0.02).reverse(); if(bs.length)doiGiay(bs[0]);}
+function tachCanh(){ const c=TL.canh[SEL]; if(c.t1-c.t0<0.6)return alert('Cảnh quá ngắn để tách.');
+  const bs=TL.beat.filter(b=>b>c.t0+0.25&&b<c.t1-0.25); const t=bs.length?bs[Math.floor(bs.length/2)]:(c.t0+c.t1)/2;
+  const moi=Object.assign({},c,{t0:t,lop_phu:'',chuyen:SEL&&c.chuyen?c.chuyen:'hoa_tan',toc_do:1}); c.t1=t;
+  const khac=anhChon().find(f=>f!=c.anh); if(khac)moi.anh=khac; TL.canh.splice(SEL+1,0,moi); SEL++; veTL(); veED();}
+function gopCanh(){ const c=TL.canh[SEL],s=TL.canh[SEL+1]; if(!s)return; c.t1=s.t1; TL.canh.splice(SEL+1,1); veTL(); veED();}
+const AU=new Audio(); let AUraf=0;
+function choiNhac(){ if(!TL||!TL.nhac_p)return alert('Không phát được nhạc của bản xem trước.');
+  if(!AU.paused){AU.pause();return;} NAU.pause();
+  if(AU.dataset.src!=TL.nhac_p){AU.src=tep(TL.nhac_p);AU.dataset.src=TL.nhac_p;}
+  const go=()=>{AU.currentTime=TL.nhac_tu; AU.play(); $('tl_play').textContent='■ Dừng'; loop();};
+  AU.readyState>0?go():AU.addEventListener('loadedmetadata',go,{once:true});}
+function loop(){ cancelAnimationFrame(AUraf); const px=+$('tl_zoom').value, ph=$('ph');
+  if(AU.paused){$('tl_play').textContent='▶ Nghe'; if(ph)ph.style.display='none'; document.querySelectorAll('.sh').forEach(e=>e.style.outline=''); return;}
+  const t=AU.currentTime-TL.nhac_tu; if(t>TL.tong){AU.pause();loop();return;}
+  if(ph){ph.style.display='block';ph.style.left=(t*px+20)+'px';}
+  const k=TL.canh.findIndex(c=>t>=c.t0&&t<c.t1); document.querySelectorAll('.sh').forEach((e,j)=>e.style.outline=j==k?'2px solid #fff':'');
+  AUraf=requestAnimationFrame(loop);}
+async function dungVideo(theoTL){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
+  if(!f.tieu_de.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return;
+  if(theoTL){ if(!TL)return; f.diem_cat=TL.canh.slice(1).map(c=>+c.t0.toFixed(3)); f.phong_cach=TL.phong_cach||'cu';
+    f.canh=TL.canh.map(c=>({anh:c.anh,kieu:c.kieu,chuyen:c.chuyen||'',toc_do:+c.toc_do||1,chuyen_dong:c.chuyen_dong,lop_phu:c.lop_phu||''})); }
+  const r=await api('/api/dung',f); if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng video: '+(f.tieu_de||'MY GUNPLA'));}
+
+// ================= NHAC
+let NHAC=[],NK='tat',NAU=new Audio(),NCUR=null;
+async function taiNhac(){const r=await api('/api/nhac'); NHAC=Array.isArray(r)?r:[]; veNhac();}
+document.querySelectorAll('#n_chip .chip').forEach(c=>c.onclick=()=>{NK=c.dataset.k;document.querySelectorAll('#n_chip .chip').forEach(x=>x.classList.toggle('on',x==c));veNhac();});
+['n_chua','n_boloi','n_du'].forEach(id=>$(id).onclick=()=>{$(id).classList.toggle('on');veNhac();});
+const mauBpm=b=>!b?'#777':b<115?'#7fc8ff':b<135?'#ffd166':'#ff7b6b';
+const goiY=b=>!b?'':b<115?'chill / điện ảnh':b<135?'hành động / công nghệ':'phonk / công nghệ';
+function veNhac(){ const t=$('n_tim').value.toLowerCase(), dai=+$('d_dai').value||20, on=id=>$(id).classList.contains('on');
+  let ds=NHAC.filter(r=>r.file.toLowerCase().includes(t)&&(NK=='tat'||(NK=='cham'&&r.bpm&&r.bpm<115)||(NK=='vua'&&r.bpm>=115&&r.bpm<135)||(NK=='nhanh'&&r.bpm>=135))
+    &&(!on('n_chua')||!r.da_dung)&&(!on('n_boloi')||r.loai!='loi_noi')&&(!on('n_du')||r.dai>=dai+1));
+  const sx=$('n_sx').value; ds.sort((a,b)=>sx=='moi'?b.moi-a.moi:sx=='bpm'?a.bpm-b.bpm:sx=='-bpm'?b.bpm-a.bpm:sx=='dai'?a.dai-b.dai:(a.ten+a.tac_gia).localeCompare(b.ten+b.tac_gia));
+  $('n_dem').textContent=ds.length+' / '+NHAC.length+' bài';
+  const dang=f=>NCUR==f&&!NAU.paused;
+  $('n_list').innerHTML=ds.slice(0,400).map((r,i)=>`<div class="mc ${dang(r.file)?'play':''}" data-i="${NHAC.indexOf(r)}">
+    <button class="pl">${dang(r.file)?'❚❚':'▶'}</button>
+    <div class="bd"><div class="tn" title="${esc(r.file)}">${esc(r.ten||r.file)}</div><div class="tg">${esc(r.tac_gia)}</div>
+      <div class="meta"><span class="bpm" style="background:${mauBpm(r.bpm)}">${r.bpm?Math.round(r.bpm)+' BPM':'? BPM'}</span><span class="tag">${r.dai?Math.round(r.dai)+'s':'?'}</span>
+        ${r.bpm?`<span class="tag">${goiY(r.bpm)}</span>`:''}${r.loai=='loi_noi'?'<span class="tag dd">có lời nói</span>':''}${r.da_dung?`<span class="tag dd">đã dùng ${r.da_dung} lần</span>`:''}</div>
+      <div class="prog"><b style="width:${NCUR==r.file&&NAU.duration?NAU.currentTime/NAU.duration*100:0}%"></b></div></div>
+    <button class="b s dg">Dùng</button></div>`).join('');
+  $('n_list').querySelectorAll('.mc').forEach(e=>{ const r=NHAC[+e.dataset.i];
+    e.querySelector('.pl').onclick=()=>ngheBai(r.file); e.querySelector('.dg').onclick=()=>dungBai(r);
+    e.querySelector('.prog').onclick=ev=>tuaBai(ev,r.file);});}
+function ngheBai(f){ if(NCUR==f&&!NAU.paused){NAU.pause();veNhac();return;} if(NCUR!=f){NAU.src=tep('nhac/'+f);NCUR=f;} AU.pause(); NAU.play().then(veNhac);}
+function tuaBai(e,f){ const r=e.currentTarget.getBoundingClientRect(), x=(e.clientX-r.left)/r.width; if(NCUR!=f){NAU.src=tep('nhac/'+f);NCUR=f;} AU.pause();
+  const go=()=>{NAU.currentTime=x*(NAU.duration||0);NAU.play().then(veNhac);}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true});}
+NAU.ontimeupdate=()=>{const i=NHAC.findIndex(r=>r.file==NCUR); const c=document.querySelector(`.mc[data-i="${i}"] .prog b`); if(c&&NAU.duration)c.style.width=(NAU.currentTime/NAU.duration*100)+'%';};
+NAU.onended=NAU.onpause=()=>veNhac();
+function dungBai(r){ $('d_nhac').value=r.id||r.file; $('d_nhac_ten').textContent='– '+(r.ten||r.file)+(r.bpm?' ('+Math.round(r.bpm)+' BPM)':''); NAU.pause(); TL=null; $('tl_card').style.display='none'; moTab('dung');}
+
+// ================= RAW
 let RAW=[],RCHON=new Set();
 async function taiRaw(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.r)); if(r.loi)return;
   RAW=r.anh.filter(a=>a.raw); RCHON=new Set(RAW.map(a=>a.p)); veRaw();}
-function veRaw(){ $('r_grid').innerHTML=RAW.length?RAW.map(a=>`<div class="th raw ${RCHON.has(a.p)?'on':'off'}" onclick="RCHON.has('${esc(a.p)}')?RCHON.delete('${esc(a.p)}'):RCHON.add('${esc(a.p)}');veRaw()"><span class="small">${esc(a.file)}</span></div>`).join(''):'<span class="mu">Không có file .dng trong thư mục này.</span>';
+function veRaw(){ $('r_grid').innerHTML=RAW.length?RAW.map((a,i)=>`<div class="th raw ${RCHON.has(a.p)?'on':'off'}" data-i="${i}"><span class="small">${esc(a.file)}</span></div>`).join(''):'<span class="mu">Không có file .dng trong thư mục này.</span>';
+  $('r_grid').querySelectorAll('.th').forEach(e=>e.onclick=()=>{const p=RAW[+e.dataset.i].p;RCHON.has(p)?RCHON.delete(p):RCHON.add(p);veRaw();});
   $('r_dem').textContent=RCHON.size+' / '+RAW.length;}
 async function ruaRaw(){ if(!RCHON.size)return alert('Chọn ít nhất 1 file .dng');
   const r=await api('/api/raw',{anh:[...RCHON],keo:$('r_keo').value,net:$('r_net').value,nhieu:$('r_nhieu').value,suong:$('r_suong').value});
-  if(r.loi)return alert(r.loi); theoDoi(r.id,'Rửa RAW: '+RCHON.size+' file');}
+  if(r.loi)return alert(r.loi); theoDoi(r.id,'Rửa RAW: '+RCHON.size+' file','raw_kq');}
 
-// ---- tach nen / xoa vat
-let TACH=[],XCHON=new Set(),CUR=null,IMG=new Image(),vung=[],keo=null;
-async function taiTach(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.x)); if(r.loi)return;
-  TACH=r.anh.filter(a=>!a.raw); XCHON=new Set(); veTach(); if(TACH[0])moAnh(TACH[0].p);}
-function veTach(){ $('x_grid').innerHTML=TACH.map(a=>`<div class="th ${XCHON.has(a.p)||CUR==a.p?'on':''}" onclick="bamTach(event,'${esc(a.p)}')"><img loading="lazy" src="${nho(a.p,240)}"><span class="t">${esc(a.file)}</span></div>`).join('');}
-function bamTach(e,p){ if(e.ctrlKey){XCHON.has(p)?XCHON.delete(p):XCHON.add(p);veTach();} else {XCHON=new Set([p]);moAnh(p);} }
-function moAnh(p){ CUR=p; XCHON.add(p); vung=[]; $('x_ten').textContent='– '+p.split(/[\\/]/).pop(); veTach();
-  IMG=new Image(); IMG.onload=()=>{const cv=$('cv'),W=Math.min(cv.parentElement.clientWidth-34,900),H=Math.min(W*IMG.height/IMG.width,window.innerHeight*0.7);
-    cv.height=H; cv.width=H*IMG.width/IMG.height; veLai();}; IMG.src=nho(p,1200);}
-function veLai(){ const cv=$('cv'),g=cv.getContext('2d'); g.drawImage(IMG,0,0,cv.width,cv.height);
+// ================= ve khung tren anh
+const VE={cv:[],cv2:[]},VIMG={},VKEO={};
+function moCanvas(id,p){ const im=new Image(); VIMG[id]=im; VE[id]=[];
+  im.onload=()=>{const cv=$(id),W=Math.min(cv.parentElement.clientWidth-10,900),H=Math.min(W*im.height/im.width,window.innerHeight*0.65); cv.height=H; cv.width=H*im.width/im.height; veCv(id);}; im.src=nho(p,1200);}
+function veCv(id){ const cv=$(id),g=cv.getContext('2d'); if(!VIMG[id]||!VIMG[id].complete)return; g.drawImage(VIMG[id],0,0,cv.width,cv.height);
   g.lineWidth=2; g.strokeStyle='#e0463c'; g.fillStyle='rgba(224,70,60,.25)';
-  for(const v of vung.concat(keo?[keo]:[])){const x=v[0]*cv.width,y=v[1]*cv.height,w=(v[2]-v[0])*cv.width,h=(v[3]-v[1])*cv.height; g.fillRect(x,y,w,h); g.strokeRect(x,y,w,h);} }
-(()=>{const cv=$('cv');let a=null;
+  for(const v of VE[id].concat(VKEO[id]?[VKEO[id]]:[])){const x=v[0]*cv.width,y=v[1]*cv.height,w=(v[2]-v[0])*cv.width,h=(v[3]-v[1])*cv.height; g.fillRect(x,y,w,h); g.strokeRect(x,y,w,h);}}
+for(const id of ['cv','cv2'])(()=>{const cv=$(id);let a=null;
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-  cv.onmousedown=e=>{a=pos(e)}; cv.onmousemove=e=>{if(!a)return;const b=pos(e);keo=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];veLai()};
-  window.addEventListener('mouseup',()=>{if(a&&keo&&(keo[2]-keo[0])>0.01&&(keo[3]-keo[1])>0.01)vung.push(keo);a=null;keo=null;veLai()});})();
-async function xoaVat(){ if(!CUR)return alert('Chọn 1 ảnh'); if(!vung.length)return alert('Kéo chuột vẽ ít nhất 1 khung quanh vật cần xóa');
-  const r=await api('/api/xoa_vat',{anh:CUR,vung,khong_bao_ve:$('x_kbv').checked}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Xóa vật: '+CUR.split(/[\\/]/).pop());}
+  cv.onmousedown=e=>{a=pos(e)}; cv.onmousemove=e=>{if(!a)return;const b=pos(e);VKEO[id]=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];veCv(id)};
+  window.addEventListener('mouseup',()=>{const k=VKEO[id];if(a&&k&&(k[2]-k[0])>0.01&&(k[3]-k[1])>0.01)VE[id].push(k);a=null;VKEO[id]=null;veCv(id)});})();
+
+// ================= TACH NEN / XOA VAT
+let TACH=[],XCHON=new Set(),CUR=null;
+async function taiTach(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.x)); if(r.loi)return;
+  TACH=r.anh.filter(a=>!a.raw); XCHON=new Set(); CUR=null; veTach(); if(TACH[0])moAnhX(0);}
+function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>`<div class="th ${XCHON.has(a.p)?'on':''}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240)}"><span class="t">${esc(a.file)}</span></div>`).join('')||'<span class="mu">Không có ảnh.</span>';
+  $('x_grid').querySelectorAll('.th').forEach(e=>e.onclick=ev=>{const i=+e.dataset.i,p=TACH[i].p; if(ev.ctrlKey){XCHON.has(p)?XCHON.delete(p):XCHON.add(p);veTach();} else moAnhX(i);});}
+function moAnhX(i){ CUR=TACH[i].p; XCHON=new Set([CUR]); $('x_ten').textContent='– '+TACH[i].file; veTach(); moCanvas('cv',CUR);}
+async function xoaVat(){ if(!CUR)return alert('Chọn 1 ảnh'); if(!VE.cv.length)return alert('Kéo chuột vẽ ít nhất 1 khung quanh vật cần xóa');
+  const r=await api('/api/xoa_vat',{anh:CUR,vung:VE.cv,khong_bao_ve:$('x_kbv').checked}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Xóa vật: '+ten(CUR),'tach_kq');}
 async function tachNen(){ if(!XCHON.size)return alert('Chọn ít nhất 1 ảnh');
-  const r=await api('/api/tach_nen',{anh:[...XCHON],giu_de:$('x_giude').checked}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Tách nền: '+XCHON.size+' ảnh');}
+  const r=await api('/api/tach_nen',{anh:[...XCHON],giu_de:$('x_giude').checked}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Tách nền: '+XCHON.size+' ảnh','tach_kq');}
 
-// ---- nhac
-let NHAC=[],SX='file',SXD=1;
-async function taiNhac(){NHAC=await api('/api/nhac');veNhac();}
-function sx(k){SXD=SX==k?-SXD:1;SX=k;veNhac();}
-function veNhac(){ const t=$('n_tim').value.toLowerCase(),b0=+$('n_b0').value||0,b1=+$('n_b1').value||999,chua=$('n_chua').checked;
-  const ds=NHAC.filter(r=>r.file.toLowerCase().includes(t)&&r.bpm>=b0&&r.bpm<=b1&&(!chua||!r.da_dung)).sort((a,b)=>(a[SX]>b[SX]?1:a[SX]<b[SX]?-1:0)*SXD);
-  $('n_dem').textContent=ds.length+' / '+NHAC.length+' bài';
-  $('n_tb').innerHTML=ds.map(r=>`<tr><td>${esc(r.file.replace(/ \(\d+ BPM.*$/,''))} ${r.loai=='loi_noi'?'<span class="tag">lời nói</span>':''}</td><td>${r.bpm?Math.round(r.bpm):'?'}</td><td>${r.dai?Math.round(r.dai)+'s':'?'}</td>
-    <td>${r.da_dung?'<span class="tag dd">'+r.da_dung+' lần</span>':''}</td>
-    <td style="white-space:nowrap"><button class="b" onclick="nghe('${esc(r.file)}')">▶ Nghe</button> <button class="b" onclick="dungBai('${esc(r.id||r.file)}')">Dùng</button></td></tr>`).join('');}
-function nghe(f){const a=$('n_au');a.src=tep('nhac/'+f);a.play();}
-function dungBai(x){$('d_nhac').value=x;$('n_au').pause();moTab('dung');}
+// ================= CHINH ANH
+let ACC=[],ACHON=[],CC='lut';
+const TOOLS={
+ lut:{t:'Áp màu (LUT)',m:'Áp 1 trong 30 LUT lên ảnh. Kết quả: ket qua\\chinh anh',o:()=>`<label class="f"><span>LUT</span><select id="o_lut">${$('d_lut').innerHTML.replace(/<option value="">[^<]*<\/option>/,'')}</select></label><label class="f"><span>Độ mạnh (0.1–1)</span><input type="number" id="o_manh" value="1" min="0.1" max="1" step="0.1"></label>`,g:()=>({lut:$('o_lut').value,manh:+$('o_manh').value})},
+ bo_cuc:{t:'Bố cục / chỉnh nghiêng',m:'Tự đo nghiêng, đề xuất khung cắt (cắt thoải mái, không vẽ AI). Kết quả: ket qua\\bo cuc',o:()=>`<div class="two"><label class="f"><span>Tỉ lệ</span><select id="o_tl"><option>9:16</option><option>4:5</option><option>1:1</option><option>3:4</option><option>16:9</option></select></label><label class="f"><span>Vị trí</span><select id="o_vt"><option value="tu_dong">Tự động</option><option value="giua">Giữa</option><option value="trai">Trái</option><option value="phai">Phải</option></select></label></div><label class="f"><span>Tự xoay (độ, trống = tự đo)</span><input type="number" id="o_xoay" step="0.1"></label>`,g:()=>({ti_le:$('o_tl').value,vi_tri:$('o_vt').value,xoay:$('o_xoay').value})},
+ spotlight:{t:'Spotlight / mờ nền',m:'Mờ nền + tối môi trường + đèn chéo (tự tách nền trước nếu chưa có). Kết quả: ket qua\\spotlight',o:()=>`<div class="two"><label class="f"><span>Độ mờ nền (0.2–0.4)</span><input type="number" id="o_mo" value="0.3" step="0.05"></label><label class="f"><span>Độ sáng nền còn lại</span><input type="number" id="o_toi" value="0.42" step="0.02"></label></div>`,g:()=>({mo:+$('o_mo').value,toi:+$('o_toi').value})},
+ phat_sang:{t:'Mắt / đèn phát sáng',m:'Kéo chuột vẽ khung quanh mắt hoặc đèn trên ảnh bên dưới. Kết quả: ket qua\\hau ky',ve:1,o:()=>`<div class="two"><label class="f"><span>Màu (trống = tự lấy)</span><input type="text" id="o_mau" placeholder="#7dff5a"></label><label class="f"><span>Độ mạnh</span><input type="number" id="o_ms" value="1" step="0.1"></label></div><button class="b s" onclick="VE.cv2=[];veCv('cv2')">Xóa các khung</button>`,g:()=>({vung:VE.cv2,mau:$('o_mau').value,manh:+$('o_ms').value})},
+ keo_vet:{t:'Vệt chuyển động',m:'Vệt kéo phía sau, mô hình giữ nét. Kết quả: ket qua\\hau ky',o:()=>`<div class="two"><label class="f"><span>Góc (độ)</span><input type="number" id="o_goc" value="0"></label><label class="f"><span>Độ dài vệt</span><input type="number" id="o_dai" value="0.08" step="0.01"></label></div>`,g:()=>({goc:+$('o_goc').value,dai:+$('o_dai').value})},
+ doi_nen:{t:'Đổi nền',m:'Thay nền: studio / neon / khói / mờ / tối / màu. Kết quả: ket qua\\doi nen',o:()=>`<label class="f"><span>Kiểu nền</span><select id="o_nen"><option value="studio">Studio</option><option value="neon">Neon</option><option value="khoi">Khói</option><option value="mo">Mờ nền gốc</option><option value="toi">Tối</option><option value="mau:#20232a">Màu xám đậm</option></select></label>`,g:()=>({nen:$('o_nen').value})},
+ lam_net:{t:'Làm nét AI (phóng to x2)',m:'Real-ESRGAN. Kết quả: ket qua\\lam net',o:()=>`<label class="f"><span>Mẫu</span><select id="o_ln"><option value="that">Ảnh thật</option><option value="anime">Anime</option><option value="tron">Trộn</option></select></label>`,g:()=>({mau:$('o_ln').value})},
+ lr_so_sanh:{t:'So sánh preset Lightroom',m:'Bảng so sánh ảnh gốc + 8 preset L–S (tối đa 2 ảnh). Kết quả: ket qua\\preset',o:()=>'',g:()=>({})},
+ hoc_lut_demo:{t:'So sánh LUT học từ mẫu',m:'Bảng so sánh MẪU 1–11 (T01–T11), tối đa 3 ảnh. Kết quả: ket qua\\preset',o:()=>'',g:()=>({})},
+};
+$('a_tools').innerHTML=Object.entries(TOOLS).map(([k,v])=>`<div class="tool ${k==CC?'on':''}" data-k="${k}"><b>${v.t}</b></div>`).join('');
+$('a_tools').querySelectorAll('.tool').forEach(e=>e.onclick=()=>chonCC(e.dataset.k));
+function chonCC(k){CC=k;document.querySelectorAll('#a_tools .tool').forEach(e=>e.classList.toggle('on',e.dataset.k==k));
+  $('a_opt').innerHTML=TOOLS[k].o(); $('a_ghi').textContent=TOOLS[k].m; $('cv2').style.display=TOOLS[k].ve?'block':'none'; if(TOOLS[k].ve&&ACHON[0])moCanvas('cv2',ACHON[0]);}
+async function taiAnhCC(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.a)); if(r.loi)return; ACC=r.anh.filter(a=>!a.raw); ACHON=[]; veCC(); chonCC(CC);}
+function veCC(){ $('a_grid').innerHTML=ACC.map((a,i)=>{const k=ACHON.indexOf(a.p);return `<div class="th ${k>=0?'on':''}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240)}">${k>=0?`<span class="n">${k+1}</span>`:''}<span class="t">${esc(a.file)}</span></div>`}).join('')||'<span class="mu">Không có ảnh.</span>';
+  $('a_grid').querySelectorAll('.th').forEach(e=>e.onclick=()=>{const p=ACC[+e.dataset.i].p,k=ACHON.indexOf(p); k>=0?ACHON.splice(k,1):ACHON.push(p); veCC(); if(TOOLS[CC].ve&&ACHON[0])moCanvas('cv2',ACHON[0]);});
+  $('a_dem').textContent=ACHON.length+' đã chọn';}
+async function chayCC(){ if(!ACHON.length)return alert('Chọn ít nhất 1 ảnh'); const tc=TOOLS[CC].g();
+  if(CC=='phat_sang'&&!VE.cv2.length)return alert('Vẽ khung quanh mắt/đèn trên ảnh trước.');
+  const r=await api('/api/cong_cu',{cong_cu:CC,anh:ACHON,tuy_chon:tc,ten_viec:TOOLS[CC].t+': '+ACHON.length+' ảnh'}); if(r.loi)return alert(r.loi); theoDoi(r.id,TOOLS[CC].t,'anh_kq');}
 
-// ---- ket qua
-async function taiVideo(){ const vs=await api('/api/video');
-  $('k_list').innerHTML=vs.map(v=>`<div class="card"><video preload="none" controls src="${tep(v.p)}" poster="${nho(v.p.replace(/\.mp4$/,'_bia.jpg'),360)}"></video><div class="small" style="margin-top:6px;word-break:break-all">${esc(v.file)}</div><div class="mu">${v.luc} · ${v.mb} MB</div></div>`).join('')||'<span class="mu">Chưa có video.</span>';}
+// ================= CONG CU KHAC
+async function taiKhac(){ const vs=await api('/api/video'); if(Array.isArray(vs))$('k_vid').innerHTML=vs.map(v=>`<option value="${esc(v.p)}">${esc(v.file)}</option>`).join('');
+  if(TL&&$('k_chuyen').options.length<2)$('k_chuyen').innerHTML+=TL.ds_chuyen.map(x=>`<option value="${x.ten}">${x.ten}</option>`).join('');}
+async function ccDon(k,t){ const r=await api('/api/cong_cu',{cong_cu:k,ten_viec:t}); if(r.loi)return alert(r.loi); theoDoi(r.id,t,'khac_kq');}
+async function kiemTra(){ const r=await api('/api/cong_cu',{cong_cu:'kiem_tra',video:$('k_vid').value}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Kiểm tra TikTok: '+ten($('k_vid').value),'khac_kq');}
+async function demoChuyen(){ if(ACHON.length<2)return alert('Chọn 2 ảnh ở thẻ Chỉnh ảnh trước.'); const r=await api('/api/cong_cu',{cong_cu:'demo_chuyen',anh:ACHON.slice(0,2),tuy_chon:{chi:$('k_chuyen').value}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Demo chuyển cảnh','khac_kq');}
+async function dungClip(){ const r=await api('/api/cong_cu',{cong_cu:'dung_clip',thu_muc:TM.c,tuy_chon:{tieu_de:$('c_td').value,do_dai:$('c_dai').value,chong_rung:$('c_cr').value,nhac:$('c_nhac').value.trim()}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng từ clip');}
 
-// ---- theo doi viec
-function theoDoi(id,ten){ const el=document.createElement('div'); el.className='job'; el.id='j_'+id;
-  el.innerHTML=`<div class="hd"><b class="small">${esc(ten)}</b><span><span class="st dang_chay">đang chạy…</span> <button class="b" style="padding:2px 8px" onclick="dungViec('${id}')">Dừng</button> <button class="b" style="padding:2px 8px" onclick="this.closest('.job').remove()">×</button></span></div><pre></pre>`;
+// ================= KET QUA
+async function taiVideo(){ const vs=await api('/api/video'); if(!Array.isArray(vs))return;
+  $('k_list').innerHTML=vs.map(v=>`<div class="card"><video preload="none" controls src="${tep(v.p)}" ${v.bia?`poster="${nho(v.p.replace(/\.mp4$/,'_bia.jpg'),360)}"`:''}></video><div class="small" style="margin-top:6px;word-break:break-all">${esc(v.file)}</div><div class="mu">${v.luc} · ${v.mb} MB</div></div>`).join('')||'<span class="mu">Chưa có video.</span>';}
+
+// ================= viec chay nen
+function theoDoi(id,tenv,kqbox){ const el=document.createElement('div'); el.className='job';
+  el.innerHTML=`<div class="hd"><b class="small">${esc(tenv)}</b><span><span class="st dang_chay">đang chạy…</span> <button class="b s">Dừng</button> <button class="b s">×</button></span></div><pre></pre>`;
+  const [bd,bx]=el.querySelectorAll('.hd button'); bd.onclick=()=>api('/api/dung_viec',{id}); bx.onclick=()=>el.remove();
   $('viec').prepend(el); const pre=el.querySelector('pre'),st=el.querySelector('.st');
   const t=setInterval(async()=>{ const j=await api('/api/viec?id='+id); if(j.loi)return;
     pre.textContent=j.log.split('\n').slice(-40).join('\n'); pre.scrollTop=1e9;
     if(j.trang_thai!='dang_chay'){ clearInterval(t); el.classList.add(j.trang_thai=='xong'?'xong':'loi');
       st.className='st '+j.trang_thai; st.textContent={xong:'xong ✓',loi:'lỗi – xem chữ bên dưới',da_dung:'đã dừng'}[j.trang_thai];
-      ketQua(j); }},1000);}
-function dungViec(id){api('/api/dung_viec',{id});}
-function ketQua(j){ if(j.trang_thai!='xong'||!j.ket_qua.length)return;
+      if(j.loai=='cai_goi'&&j.trang_thai=='xong')pre.textContent+='\n\nĐã cài xong. Đóng cửa sổ đen rồi nhấp đúp mo_phan_mem.bat để mở lại.';
+      ketQua(j,kqbox); }},1000);}
+function ketQua(j,kqbox){ if(j.trang_thai!='xong'||!j.ket_qua.length)return;
   if(j.loai=='dung'){ const p=j.ket_qua[0]; $('d_kq').style.display='block';
-    $('d_kqv').innerHTML=`<video controls autoplay style="max-height:70vh" src="${tep(p)}"></video><div class="small" style="margin-top:6px">${esc(p)} <button class="b" onclick="moThuMuc('${esc(p).replace(/\\/g,'/')}')">Mở thư mục</button></div>`; }
-  else { const k={raw:'r',tach_nen:'x',xoa_vat:'x'}[j.loai]; $(k+'_kq').style.display='block';
-    $(k+'_kqg').innerHTML=j.ket_qua.filter(p=>/\.(jpg|png)$/i.test(p)).map(p=>`<a class="th" href="${tep(p)}" target="_blank" style="aspect-ratio:auto"><img src="${nho(p,360)}" style="height:auto"><span class="t">${esc(p.split(/[\\/]/).pop())}</span></a>`).join(''); }
-}
+    $('d_kqv').innerHTML=`<video controls autoplay style="max-height:72vh" src="${tep(p)}"></video><div class="small" style="margin-top:6px">${esc(p)} <button class="b s" id="d_mo">Mở thư mục</button></div>`;
+    $('d_mo').onclick=()=>moThuMuc(p); $('d_kq').scrollIntoView({behavior:'smooth'}); return;}
+  if(!kqbox)return; const box=$(kqbox); box.style.display='block';
+  box.querySelector('.grid').innerHTML=j.ket_qua.map(p=>/\.(jpg|png)$/i.test(p)?`<a class="th" href="${tep(p)}" target="_blank" style="aspect-ratio:auto"><img src="${nho(p,360)}" style="height:auto"><span class="t">${esc(ten(p))}</span></a>`
+    :/\.mp4$/i.test(p)?`<div><video controls src="${tep(p)}" style="width:100%"></video><div class="small">${esc(ten(p))}</div></div>`:`<div class="small">${esc(ten(p))}</div>`).join('');}
 taiAnhDung();
 </script>
 </body>

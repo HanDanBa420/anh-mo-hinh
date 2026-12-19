@@ -193,10 +193,10 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "tao":
         for k in MOI:
             print(write_cube(k))
-    elif len(sys.argv) == 5 and sys.argv[1] == "ap":
-        from PIL import Image
-        im = np.asarray(Image.open(sys.argv[3]).convert("RGB"))
-        Image.fromarray(apply(im, sys.argv[2])).save(sys.argv[4], quality=95)
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "ap":          # ap <lut> <vao> <ra> [do_manh]
+        from PIL import Image, ImageOps
+        im = np.asarray(ImageOps.exif_transpose(Image.open(sys.argv[3])).convert("RGB"))
+        Image.fromarray(apply(im, sys.argv[2], float(sys.argv[5]) if len(sys.argv) == 6 else 1.0)).save(sys.argv[4], quality=95)
         print(sys.argv[4])
     else:
         print(__doc__)
