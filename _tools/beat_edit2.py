@@ -136,7 +136,7 @@ def kenburns_at(big, q, u, v, direction=1):
 # so = so trong demo DEMO_hieu_ung_trong_canh. Nguoi dung xoa 05 lia_doc, 08 nhip_beat (2026-12-19; ham van giu)
 SO_CHUYEN_DONG = {"zoom_vao": "01", "zoom_ra": "02", "zoom_muot": "03", "day_vao": "04", "lia_doc": "05",
                   "lia_ngang": "06", "ken_burns": "07", "nhip_beat": "08", "lia_cheo": "07b"}
-CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_ngang", "ken_burns"]
+CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_ngang"]   # 2026-12-19 bo ca 07 ken_burns va 07b lia_cheo
 
 
 def chuyen_dong_at(big, q, u, v, kind, nhip=0.0):
