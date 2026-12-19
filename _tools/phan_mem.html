@@ -70,6 +70,12 @@ video{max-width:100%;border-radius:8px;background:#000}
 .ttl{position:absolute;top:4px;height:14px;background:rgba(75,141,240,.5);border-radius:3px;font-size:9px;padding:0 3px;white-space:nowrap}
 .ruler{position:absolute;top:130px;font-size:10px;color:var(--mu)}
 #ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none}
+.cut{position:absolute;top:22px;height:96px;width:12px;margin-left:-6px;cursor:col-resize;z-index:4;border-radius:3px}
+.cut::after{content:'';position:absolute;left:5px;top:30px;width:2px;height:36px;background:rgba(255,255,255,.55);border-radius:1px}
+.cut:hover,.cut.drag{background:rgba(255,255,255,.25)}
+#tip{position:absolute;top:0;background:#000;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;z-index:6;pointer-events:none;display:none;white-space:nowrap}
+.kbd{display:inline-block;border:1px solid var(--ln);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;color:var(--tx);background:var(--pn2)}
+.ed2{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:6px}
 .leg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;max-height:240px;overflow:auto}
@@ -139,7 +145,8 @@ video{max-width:100%;border-radius:8px;background:#000}
         <label class="f"><span>Độ dày cắt cảnh</span><select id="d_matdo"><option value="vua">Vừa</option><option value="day">Dày (dồn dập)</option><option value="thua">Thưa</option></select></label>
       </div>
       <label class="f"><span>Nhạc <span id="d_nhac_ten" class="mu"></span></span>
-        <div style="display:flex;gap:6px"><input type="text" id="d_nhac" placeholder="trống = nhịp mẫu 7655 · ngau_nhien = chọn bừa" oninput="d_nhac_ten.textContent=''"><button class="b" onclick="moTab('nhac')">Chọn…</button></div></label>
+        <div style="display:flex;gap:6px;align-items:center"><input type="text" id="d_nhac" placeholder="tên bài hoặc id · để trống = nhịp mẫu 7655" oninput="d_nhac_ten.textContent=''"><button class="b" onclick="moTab('nhac')">Chọn…</button>
+          <label class="small" style="white-space:nowrap;display:flex;gap:4px;align-items:center"><input type="checkbox" id="d_nn" onchange="batNN()"> Ngẫu nhiên</label></div></label>
       <div class="two">
         <label class="f"><span>Phong cách chuyển cảnh</span>
           <select id="d_pc">
@@ -170,12 +177,16 @@ video{max-width:100%;border-radius:8px;background:#000}
   <div class="card" id="tl_card" style="margin-top:16px;display:none">
     <h2>3. Dòng thời gian <span class="mu" id="tl_info"></span>
       <span style="flex:1"></span>
-      <button class="b s" onclick="choiNhac()" id="tl_play">▶ Nghe</button>
+      <button class="b s" onclick="hoanTac()" id="tl_undo" title="Ctrl+Z">↶ Hoàn tác</button>
+      <button class="b s" onclick="lamLai()" id="tl_redo" title="Ctrl+Y">↷ Làm lại</button>
+      <button class="b s" onclick="choiNhac()" id="tl_play" title="Phím cách">▶ Nghe</button>
       <span class="mu">Thu phóng</span><input type="range" id="tl_zoom" min="30" max="220" value="70" style="width:120px" oninput="veTL()">
       <button class="b s" onclick="xemTruoc()">Tính lại tự động</button>
     </h2>
     <div id="tl_wrap"><div id="tl"></div></div>
     <div class="leg"><span><i style="background:rgba(224,70,60,.6)"></i>chuyển cảnh</span><span><i style="background:rgba(255,180,80,.8)"></i>lớp phủ vệt sáng</span><span><i style="background:rgba(75,141,240,.6)"></i>tiêu đề</span><span><i style="background:#aaa"></i>beat (vạch dài = phách mạnh)</span><span>Góc phải mỗi cảnh: số hiệu ứng trong cảnh</span></div>
+    <div class="mu" style="margin-top:4px">Kéo <b>vạch trắng giữa 2 cảnh</b> để đổi giây cắt (tự bám beat, giữ <span class="kbd">Alt</span> để kéo tự do) · Bấm cảnh để chỉnh · Phím tắt:
+      <span class="kbd">Ctrl+Z</span> hoàn tác · <span class="kbd">Ctrl+Y</span> làm lại · <span class="kbd">←</span><span class="kbd">→</span> chọn cảnh · <span class="kbd">S</span> tách đôi · <span class="kbd">G</span> gộp với cảnh sau · <span class="kbd">P</span> nghe cảnh này · <span class="kbd">Cách</span> nghe/dừng</div>
     <div class="row" style="margin-top:12px">
       <div style="flex:1;min-width:380px" id="ed"></div>
       <div style="width:300px">
@@ -418,13 +429,13 @@ function matDoTD(){ api('/api/do_mat',{thu_muc:TM.d,anh:[MF]}).then(r=>{ if(r.lo
 function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();}
 
 function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,do_dai:$('d_dai').value,
-  nhac:$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
+  nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
   chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
 async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   const b=$('d_xt'); b.disabled=true; b.textContent='Đang tính…';
   const r=await api('/api/xem_truoc',f); b.disabled=false; b.textContent='Xem trước dòng thời gian';
   if(r.loi)return alert('Lỗi khi tính dòng thời gian:\n'+r.loi.slice(-1500));
-  TL=r; SEL=Math.min(2,TL.canh.length-1); $('tl_card').style.display='block';
+  TL=r; if($('d_nn').checked&&TL.nhac)$('d_nhac_ten').textContent='– máy chọn: '+ten(TL.nhac).replace(/ \[\d+\].*$/,''); SEL=Math.min(2,TL.canh.length-1); $('tl_card').style.display='block'; HT=[];LL=[];nutHT();
   const kd=Object.entries(TL.mat).filter(([k,v])=>!v.do_duoc&&!v.khoa&&!MAT[k]).map(([k])=>k);
   kd.forEach(k=>DOMAT[k]=null); Object.entries(TL.mat).forEach(([k,v])=>{if(v.do_duoc&&!DOMAT[k])DOMAT[k]=[v.cx,v.cy]}); veAnhDung();
   $('tl_info').textContent=`${TL.canh.length} cảnh · ${TL.tong.toFixed(1)}s · ${Math.round(TL.bpm)} BPM · phong cách ${TL.phong_cach||'cũ'}`+(kd.length?` · ${kd.length} ảnh máy không dò được mặt (☺ cam) – nên chấm tay`:'');
@@ -442,7 +453,9 @@ function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; c
     if(i&&c.chuyen&&c.chuyen!='cat_thang'){ const ds=TL.ds_chuyen.find(x=>x.ten==c.chuyen); const d=Math.min((ds?ds.dai:0.3)*(c.toc_do||1),0.8*(c.t1-c.t0),0.8*(TL.canh[i-1].t1-TL.canh[i-1].t0));
       h+=`<div class="trn" style="left:${(c.t0-d/2)*px+20}px;width:${d*px}px"></div>`;}
     if(c.lop_phu)h+=`<div class="lpk" style="left:${(c.t0-0.35)*px+20}px;width:${1.4*px}px">${esc(c.lop_phu.replace('vet_sang_',''))}</div>`;});
-  h+='<div id="ph" style="left:20px;display:none"></div>'; el.innerHTML=h;
+  TL.canh.forEach((c,i)=>{ if(i)h+=`<div class="cut" data-i="${i}" title="Kéo để đổi giây cắt" style="left:${c.t0*px+20}px"></div>`;});
+  h+='<div id="ph" style="left:20px;display:none"></div><div id="tip"></div>'; el.innerHTML=h;
+  el.querySelectorAll('.cut').forEach(e=>e.onmousedown=ev=>{ev.preventDefault();ev.stopPropagation();luu();KEO={i:+e.dataset.i};});
   el.querySelectorAll('.sh').forEach(e=>e.onclick=()=>{SEL=+e.dataset.i;veTL();veED();});}
 function optChuyen(cur){ const g={manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang bật)',thu:'Đang thử',an:'Đã tắt'};
   let o=`<option value="cat_thang" ${cur=='cat_thang'||!cur?'selected':''}>Cắt thẳng (không hiệu ứng)</option>`;
@@ -454,56 +467,87 @@ function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.can
   $('ed').innerHTML=`<div class="card" style="background:var(--pn2)"><h2>Cảnh ${i+1} / ${TL.canh.length} <span class="mu">${fmt(c.t0)} → ${fmt(c.t1)} (dài ${fmt(c.t1-c.t0)})</span>
      <span style="flex:1"></span><button class="b s" id="e_lui" ${dau?'disabled':''}>◀ cảnh trước</button><button class="b s" id="e_toi" ${cuoi?'disabled':''}>cảnh sau ▶</button></h2>
    <div class="row" style="gap:14px">
-    <div style="flex:1;min-width:260px">
-      <label class="f"><span>Bắt đầu ở giây ${dau?'(cảnh đầu luôn ở 0)':''}</span><div style="display:flex;gap:6px">
+    <div style="flex:1;min-width:300px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="b s" id="e_nghe" title="P">▶ Nghe cảnh này</button>
+        <button class="b s" id="e_tach" title="S">Tách đôi (ở beat giữa)</button>
+        <button class="b s" id="e_gop" title="G" ${cuoi?'disabled':''}>Gộp với cảnh sau</button></div>
+      <div class="ed2">
+      <label class="f"><span>Bắt đầu ở giây ${dau?'(cảnh đầu: 0)':''}</span><div style="display:flex;gap:4px">
         <input type="number" step="0.01" id="e_t0" value="${c.t0.toFixed(2)}" ${dau?'disabled':''}>
         <button class="b s" id="e_bl" ${dau?'disabled':''}>◀ beat</button><button class="b s" id="e_br" ${dau?'disabled':''}>beat ▶</button></div></label>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px">
-        <button class="b s" id="e_tach">Tách đôi cảnh (ở beat giữa)</button>
-        <button class="b s" id="e_gop" ${cuoi?'disabled':''}>Gộp với cảnh sau</button></div>
       <label class="f"><span>Khung</span><select id="e_kieu">${[['rong','Toàn thân'],['vua','Vừa (thân trên)'],['can','Cận mặt (zoom 1.7)']].map(([v,t])=>`<option value="${v}" ${c.kieu==v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f"><span>Chuyển cảnh vào cảnh này ${dau?'(cảnh đầu: không có)':''}</span><select id="e_ch" ${dau?'disabled':''}>${optChuyen(dau?'':c.chuyen)}</select></label>
       <label class="f"><span>Tốc độ chuyển cảnh: <b id="e_tdv">${(+c.toc_do||1).toFixed(1)}</b>× (lớn = chậm hơn)</span><input type="range" id="e_td" min="0.5" max="2.5" step="0.1" value="${c.toc_do||1}" ${dau?'disabled':''}></label>
       <label class="f"><span>Hiệu ứng trong cảnh</span><select id="e_cd">${TL.ds_chuyen_dong.map(k=>`<option value="${k}" ${c.chuyen_dong==k?'selected':''}>${esc(TEN_CD(k))}</option>`).join('')}</select></label>
       <label class="f"><span>Lớp phủ vệt sáng (quét qua đầu cảnh)</span><select id="e_lp" ${dau?'disabled':''}><option value="">Không</option>${TL.ds_lop_phu.map(k=>`<option value="${k}" ${c.lop_phu==k?'selected':''}>${k.replace(/_/g,' ')}</option>`).join('')}</select></label>
-    </div>
+    </div></div>
     <div style="width:340px"><div class="mu" style="margin-bottom:4px">Ảnh của cảnh (bấm để đổi) · <a href="#" id="e_mat" style="color:var(--bl)">chấm mặt ảnh này</a></div><div class="pick" id="e_pick">${pk}</div></div>
    </div></div>`;
   const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn;};
   on('e_lui','onclick',()=>{SEL--;veTL();veED()}); on('e_toi','onclick',()=>{SEL++;veTL();veED()});
   on('e_t0','onchange',e=>doiGiay(+e.target.value)); on('e_bl','onclick',()=>bamBeat(-1)); on('e_br','onclick',()=>bamBeat(1));
-  on('e_tach','onclick',tachCanh); on('e_gop','onclick',gopCanh);
+  on('e_tach','onclick',tachCanh); on('e_gop','onclick',gopCanh); on('e_nghe','onclick',ngheCanh);
   on('e_kieu','onchange',e=>sua('kieu',e.target.value)); on('e_ch','onchange',e=>sua('chuyen',e.target.value));
   on('e_td','oninput',e=>$('e_tdv').textContent=(+e.target.value).toFixed(1)); on('e_td','onchange',e=>sua('toc_do',+e.target.value));
   on('e_cd','onchange',e=>sua('chuyen_dong',e.target.value)); on('e_lp','onchange',e=>sua('lop_phu',e.target.value));
   on('e_mat','onclick',e=>{e.preventDefault();moMat(c.anh)});
   $('e_pick').querySelectorAll('.th').forEach(e=>e.onclick=()=>sua('anh',e.dataset.f));}
-function sua(k,v){ TL.canh[SEL][k]=v; veTL(); veED();}
-function apTatCa(k){ if(!TL)return; const s=TL.canh[SEL]; TL.canh.forEach((c,i)=>{ if(k=='chuyen'){ if(i>0&&s.chuyen){c.chuyen=s.chuyen;c.toc_do=s.toc_do;} } else c[k]=s[k];}); veTL(); veED();}
-function boLopPhu(){ TL.canh.forEach(c=>c.lop_phu=''); veTL(); veED();}
-function doiGiay(t){ const i=SEL,c=TL.canh; if(!i)return; const lo=c[i-1].t0+0.25, hi=c[i].t1-0.25; t=Math.min(Math.max(t,lo),hi);
+let HT=[],LL=[],KEO=null;
+function anh_chup(){return JSON.stringify({c:TL.canh,s:SEL})}
+function luu(){ if(!TL)return; HT.push(anh_chup()); if(HT.length>300)HT.shift(); LL=[]; nutHT();}
+function nutHT(){ $('tl_undo').disabled=!HT.length; $('tl_redo').disabled=!LL.length; $('tl_undo').textContent='↶ Hoàn tác'+(HT.length?' ('+HT.length+')':''); }
+function khoiPhuc(x){ const o=JSON.parse(x); TL.canh=o.c; SEL=Math.min(o.s,TL.canh.length-1); veTL(); veED(); nutHT();}
+function hoanTac(){ if(!TL||!HT.length)return; LL.push(anh_chup()); khoiPhuc(HT.pop());}
+function lamLai(){ if(!TL||!LL.length)return; HT.push(anh_chup()); khoiPhuc(LL.pop());}
+function sua(k,v){ if(TL.canh[SEL][k]===v)return; luu(); TL.canh[SEL][k]=v; veTL(); veED();}
+function apTatCa(k){ if(!TL)return; luu(); const s=TL.canh[SEL]; TL.canh.forEach((c,i)=>{ if(k=='chuyen'){ if(i>0&&s.chuyen){c.chuyen=s.chuyen;c.toc_do=s.toc_do;} } else c[k]=s[k];}); veTL(); veED();}
+function boLopPhu(){ luu(); TL.canh.forEach(c=>c.lop_phu=''); veTL(); veED();}
+function doiGiay(t,khongLuu){ const i=SEL,c=TL.canh; if(!i)return; if(!khongLuu)luu(); const lo=c[i-1].t0+0.25, hi=c[i].t1-0.25; t=Math.min(Math.max(t,lo),hi);
   c[i].t0=t; c[i-1].t1=t; veTL(); veED();}
 function bamBeat(d){ const t=TL.canh[SEL].t0; const bs=d>0?TL.beat.filter(b=>b>t+0.02):TL.beat.filter(b=>b<t-0.02).reverse(); if(bs.length)doiGiay(bs[0]);}
-function tachCanh(){ const c=TL.canh[SEL]; if(c.t1-c.t0<0.6)return alert('Cảnh quá ngắn để tách.');
+function tachCanh(){ const c=TL.canh[SEL]; if(c.t1-c.t0<0.6)return alert('Cảnh quá ngắn để tách.'); luu();
   const bs=TL.beat.filter(b=>b>c.t0+0.25&&b<c.t1-0.25); const t=bs.length?bs[Math.floor(bs.length/2)]:(c.t0+c.t1)/2;
   const moi=Object.assign({},c,{t0:t,lop_phu:'',chuyen:SEL&&c.chuyen?c.chuyen:'hoa_tan',toc_do:1}); c.t1=t;
   const khac=anhChon().find(f=>f!=c.anh); if(khac)moi.anh=khac; TL.canh.splice(SEL+1,0,moi); SEL++; veTL(); veED();}
-function gopCanh(){ const c=TL.canh[SEL],s=TL.canh[SEL+1]; if(!s)return; c.t1=s.t1; TL.canh.splice(SEL+1,1); veTL(); veED();}
+function gopCanh(){ const c=TL.canh[SEL],s=TL.canh[SEL+1]; if(!s)return; luu(); c.t1=s.t1; TL.canh.splice(SEL+1,1); veTL(); veED();}
+window.addEventListener('mousemove',e=>{ if(!KEO||!TL)return; const px=+$('tl_zoom').value, r=$('tl').getBoundingClientRect();
+  let t=(e.clientX-r.left-20)/px; const i=KEO.i,c=TL.canh;
+  if(!e.altKey){ const b=TL.beat.reduce((a,x)=>Math.abs(x-t)<Math.abs(a-t)?x:a,1e9); if(Math.abs(b-t)<0.12)t=b; }
+  t=Math.min(Math.max(t,c[i-1].t0+0.25),c[i].t1-0.25); c[i].t0=t; c[i-1].t1=t; SEL=i; veTL();
+  const tip=$('tip'); tip.style.display='block'; tip.style.left=(t*px+26)+'px'; tip.textContent=t.toFixed(2)+'s'+(TL.beat.some(b=>Math.abs(b-t)<1e-6)?' · đúng beat':'');
+  document.querySelector(`.cut[data-i="${i}"]`).classList.add('drag');});
+window.addEventListener('mouseup',()=>{ if(KEO){KEO=null;veTL();veED();} });
+document.addEventListener('keydown',e=>{ if(!TL||!$('t_dung').classList.contains('on')||$('m_mat').classList.contains('on'))return;
+  const go=e.target.tagName, dangGo=(go=='INPUT'&&e.target.type!='range'&&e.target.type!='checkbox')||go=='TEXTAREA'||go=='SELECT';
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k=='z'&&!e.shiftKey){ if(dangGo)return; e.preventDefault(); hoanTac(); return;}
+  if((e.ctrlKey||e.metaKey)&&(k=='y'||(k=='z'&&e.shiftKey))){ if(dangGo)return; e.preventDefault(); lamLai(); return;}
+  if(dangGo||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(k=='arrowleft'&&SEL>0){SEL--;veTL();veED();e.preventDefault();}
+  else if(k=='arrowright'&&SEL<TL.canh.length-1){SEL++;veTL();veED();e.preventDefault();}
+  else if(k=='s')tachCanh(); else if(k=='g')gopCanh(); else if(k=='p')ngheCanh();
+  else if(k==' '){e.preventDefault();choiNhac();}});
+let NGHE_DEN=null;
+function ngheCanh(){ if(!TL||!TL.nhac_p)return; const c=TL.canh[SEL]; NAU.pause();
+  if(AU.dataset.src!=TL.nhac_p){AU.src=tep(TL.nhac_p);AU.dataset.src=TL.nhac_p;}
+  const go=()=>{AU.currentTime=TL.nhac_tu+Math.max(0,c.t0-0.6); NGHE_DEN=TL.nhac_tu+c.t1+0.3; AU.play(); $('tl_play').textContent='■ Dừng'; loop();};
+  AU.readyState>0?go():AU.addEventListener('loadedmetadata',go,{once:true});}
 const AU=new Audio(); let AUraf=0;
 function choiNhac(){ if(!TL||!TL.nhac_p)return alert('Không phát được nhạc của bản xem trước.');
   if(!AU.paused){AU.pause();return;} NAU.pause();
   if(AU.dataset.src!=TL.nhac_p){AU.src=tep(TL.nhac_p);AU.dataset.src=TL.nhac_p;}
-  const go=()=>{AU.currentTime=TL.nhac_tu; AU.play(); $('tl_play').textContent='■ Dừng'; loop();};
+  const go=()=>{AU.currentTime=TL.nhac_tu; NGHE_DEN=null; AU.play(); $('tl_play').textContent='■ Dừng'; loop();};
   AU.readyState>0?go():AU.addEventListener('loadedmetadata',go,{once:true});}
 function loop(){ cancelAnimationFrame(AUraf); const px=+$('tl_zoom').value, ph=$('ph');
   if(AU.paused){$('tl_play').textContent='▶ Nghe'; if(ph)ph.style.display='none'; document.querySelectorAll('.sh').forEach(e=>e.style.outline=''); return;}
-  const t=AU.currentTime-TL.nhac_tu; if(t>TL.tong){AU.pause();loop();return;}
+  const t=AU.currentTime-TL.nhac_tu; if(t>TL.tong||(NGHE_DEN&&AU.currentTime>NGHE_DEN)){AU.pause();loop();return;}
   if(ph){ph.style.display='block';ph.style.left=(t*px+20)+'px';}
   const k=TL.canh.findIndex(c=>t>=c.t0&&t<c.t1); document.querySelectorAll('.sh').forEach((e,j)=>e.style.outline=j==k?'2px solid #fff':'');
   AUraf=requestAnimationFrame(loop);}
 async function dungVideo(theoTL){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   if(!f.tieu_de.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return;
-  if(theoTL){ if(!TL)return; f.diem_cat=TL.canh.slice(1).map(c=>+c.t0.toFixed(3)); f.phong_cach=TL.phong_cach||'cu';
+  if(theoTL){ if(!TL)return; if(TL.nhac&&f.nhac){f.nhac=TL.nhac; f.nhac_tu=TL.nhac_tu;} f.diem_cat=TL.canh.slice(1).map(c=>+c.t0.toFixed(3)); f.phong_cach=TL.phong_cach||'cu';
     f.canh=TL.canh.map(c=>({anh:c.anh,kieu:c.kieu,chuyen:c.chuyen||'',toc_do:+c.toc_do||1,chuyen_dong:c.chuyen_dong,lop_phu:c.lop_phu||''})); }
   const r=await api('/api/dung',f); if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng video: '+(f.tieu_de||'MY GUNPLA'));}
 
@@ -535,7 +579,8 @@ function tuaBai(e,f){ const r=e.currentTarget.getBoundingClientRect(), x=(e.clie
   const go=()=>{NAU.currentTime=x*(NAU.duration||0);NAU.play().then(veNhac);}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true});}
 NAU.ontimeupdate=()=>{const i=NHAC.findIndex(r=>r.file==NCUR); const c=document.querySelector(`.mc[data-i="${i}"] .prog b`); if(c&&NAU.duration)c.style.width=(NAU.currentTime/NAU.duration*100)+'%';};
 NAU.onended=NAU.onpause=()=>veNhac();
-function dungBai(r){ $('d_nhac').value=r.id||r.file; $('d_nhac_ten').textContent='– '+(r.ten||r.file)+(r.bpm?' ('+Math.round(r.bpm)+' BPM)':''); NAU.pause(); TL=null; $('tl_card').style.display='none'; moTab('dung');}
+function batNN(){ const on=$('d_nn').checked; $('d_nhac').disabled=on; if(on){$('d_nhac_ten').textContent='– máy tự chọn bài (tránh bài có lời nói, bài ngắn hơn video)';} else $('d_nhac_ten').textContent=''; TL=null; $('tl_card').style.display='none';}
+function dungBai(r){ $('d_nn').checked=false; $('d_nhac').disabled=false; $('d_nhac').value=r.id||r.file; $('d_nhac_ten').textContent='– '+(r.ten||r.file)+(r.bpm?' ('+Math.round(r.bpm)+' BPM)':''); NAU.pause(); TL=null; $('tl_card').style.display='none'; moTab('dung');}
 
 // ================= RAW
 let RAW=[],RCHON=new Set();
