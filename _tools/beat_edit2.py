@@ -139,7 +139,7 @@ SO_CHUYEN_DONG = {"zoom_vao": "01", "zoom_ra": "02", "zoom_muot": "03", "day_vao
 CHUYEN_DONG = ["zoom_vao", "zoom_ra", "lia_ngang"]   # 2026-12-19 tat 03 zoom_muot, 04 day_vao, 05, 07, 07b, 08 (ham van giu)
 
 
-LIA_NGANG_DO = 0.05      # quang lia ngang = 5% chieu rong khung (nguoi dung 2026-12-20: cham lai, ngan di)
+LIA_NGANG_DO = 0.03      # quang lia ngang = 3% chieu rong khung (nguoi dung chon muc 01, 2026-12-20)
 
 
 def chuyen_dong_at(big, q, u, v, kind, nhip=0.0, dai=2.0, huong=1):
