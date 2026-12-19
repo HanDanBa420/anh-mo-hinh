@@ -163,9 +163,14 @@ def chuyen_dong_at(big, q, u, v, kind, nhip=0.0, dai=2.0, huong=1):
     if kind == "lia_doc":             # tu than len mat
         return ctr(u, min(v + 0.12, 0.62) - (min(v + 0.12, 0.62) - v) * ez, 1 + sm * 0.9)
     if kind == "lia_ngang":           # 2026-12-19: cham hon (nguoi dung): toc do deu ~0.035 khung/giay, toi da 0.08
-        d = min(0.08, 0.035 * dai)
+        sc = 1 + sm * 0.9
+        cw, ch = bw / sc, bh / sc
+        room = bw - cw                                   # khoang trong de lia (khong bi kep o mep anh -> dung yen)
+        d = min(0.9 * room, 0.07 * bw * dai)            # ~nua toc do ban dau (ban 0.035 cham qua, nhin nhu dung yen)
         h = -1 if huong < 0 else 1
-        return ctr(u - h * d / 2 + h * d * q, v, 1 + sm * 0.9)
+        xm = min(max(u * bw - cw / 2, d / 2), room - d / 2)
+        y0 = min(max(v * bh - ch / 2, 0), bh - ch)
+        return crop_subpx(big, xm - h * d / 2 + h * d * q, y0, cw, ch)
     if kind == "ken_burns":
         return ctr(u - 0.05 + 0.10 * q, v + 0.05 - 0.10 * q, 1 + sm * (0.4 + 0.5 * q))
     if kind == "lia_cheo":            # 07 ban sua: chi lia cheo, khong zoom (2026-12-19)
@@ -521,7 +526,7 @@ def main(plan_path):
     if cd:                                   # "biet dung": lia ngang chi cho canh dai (>= 1.2 s) va khong phai canh can;
         dem = 0                              # con lai zoom vao/ra xen ke; khong de 2 canh lia lien nhau
         for j in range(n_shots):
-            lia_ok = ("lia_ngang" in cd and j >= 2 and lens[j] >= 0.95 and shots[j][1] != "can"
+            lia_ok = ("lia_ngang" in cd and j >= 2 and lens[j] >= 1.2 and shots[j][1] != "can"
                       and "lia_ngang" not in cd_canh[-2:])      # cach it nhat 2 canh giua 2 lan lia
             zz = [k for k in cd if k != "lia_ngang"] or ["zoom_vao"]
             if lia_ok:
