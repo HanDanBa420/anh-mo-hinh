@@ -135,7 +135,7 @@ def kenburns_at(big, q, u, v, direction=1):
 
 # so = so trong demo DEMO_hieu_ung_trong_canh. Nguoi dung xoa 05 lia_doc, 08 nhip_beat (2026-12-19; ham van giu)
 SO_CHUYEN_DONG = {"zoom_vao": "01", "zoom_ra": "02", "zoom_muot": "03", "day_vao": "04", "lia_doc": "05",
-                  "lia_ngang": "06", "ken_burns": "07", "nhip_beat": "08"}
+                  "lia_ngang": "06", "ken_burns": "07", "nhip_beat": "08", "lia_cheo": "07b"}
 CHUYEN_DONG = ["zoom_vao", "zoom_ra", "zoom_muot", "day_vao", "lia_ngang", "ken_burns"]
 
 
@@ -166,6 +166,8 @@ def chuyen_dong_at(big, q, u, v, kind, nhip=0.0):
         return ctr(u - 0.08 + 0.16 * ez, v, 1 + sm * 0.9)
     if kind == "ken_burns":
         return ctr(u - 0.05 + 0.10 * q, v + 0.05 - 0.10 * q, 1 + sm * (0.4 + 0.5 * q))
+    if kind == "lia_cheo":            # 07 ban sua: chi lia cheo, khong zoom (2026-12-19)
+        return ctr(u - 0.07 + 0.14 * ez, v + 0.06 - 0.12 * ez, 1 + sm * 0.9)
     if kind == "nhip_beat":
         return fix(1 + sm * (0.25 * q + 0.18 * float(np.exp(-nhip * 6))))
     return fix(1 + sm * 0.36 * q)
