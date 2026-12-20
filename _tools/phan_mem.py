@@ -544,6 +544,15 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/do_mat":
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
                 self._json(do_mat(tm, list(d.get("anh") or [])))
+            elif u.path == "/api/cham_anh":
+                tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
+                fs = [f for f in (d.get("anh") or []) if os.path.isfile(os.path.join(tm, f))]
+                r = subprocess.run([PY, os.path.join(TOOLS, "cham_anh.py"), tm] + fs, cwd=TOOLS, env=env_con(),
+                                   capture_output=True, timeout=900, creationflags=NO_WIN)
+                m = re.search(r"^KQ(.*)$", r.stdout.decode("utf-8", "replace"), re.M)
+                if not m:
+                    raise RuntimeError((r.stdout + r.stderr).decode("utf-8", "replace")[-2000:])
+                self._json(json.loads(m.group(1)))
             elif u.path == "/api/mat_tay":
                 mt = doc_mat_tay()
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
