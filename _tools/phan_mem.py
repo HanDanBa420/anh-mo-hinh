@@ -107,7 +107,9 @@ def ds_anh(thu_muc):
                 w, h = ImageOps.exif_transpose(Image.open(fp)).size
             except Exception:
                 continue
-            out.append({"file": f, "w": w, "h": h, "doc": h >= w, "p": tuong_doi(fp)})
+            st = os.stat(fp)
+            out.append({"file": f, "w": w, "h": h, "doc": h >= w, "p": tuong_doi(fp),
+                        "v": "%d_%d" % (st.st_mtime, st.st_size)})
         elif low.endswith(".dng"):
             out.append({"file": f, "raw": True, "p": tuong_doi(fp)})
     return out
@@ -253,8 +255,8 @@ def tao_plan(d, xem_truoc=None):
     if d.get("lut"):
         plan["lut"] = d["lut"]
         plan["lut_do_manh"] = float(d.get("lut_do_manh") or 1)
-    if d.get("chuyen_dong") in ("tat", "tat_ca"):
-        plan["chuyen_dong"] = False if d["chuyen_dong"] == "tat" else "tat_ca"
+    if d.get("chuyen_dong") in ("tat", "tat_ca", "zoom"):
+        plan["chuyen_dong"] = {"tat": False, "tat_ca": "tat_ca", "zoom": ["zoom_vao", "zoom_ra"]}[d["chuyen_dong"]]
     if do_dai <= 12:
         plan["so_lop_phu"] = 2
     if d.get("caption_tiktok"):
@@ -515,7 +517,7 @@ class H(BaseHTTPRequestHandler):
                 w = int(q.get("w", 320))
                 cache = os.path.join(ROOT, "_work", "anh_nho")
                 os.makedirs(cache, exist_ok=True)
-                key = re.sub(r"[^A-Za-z0-9]+", "_", tuong_doi(fp))[-120:] + "_%d_%d.jpg" % (w, int(os.path.getmtime(fp)))
+                key = re.sub(r"[^A-Za-z0-9]+", "_", tuong_doi(fp))[-120:] + "_%d_%d_%d.jpg" % (w, int(os.path.getmtime(fp)), os.path.getsize(fp))
                 cp = os.path.join(cache, key)
                 if not os.path.isfile(cp):
                     im = ImageOps.exif_transpose(Image.open(fp)).convert("RGB")

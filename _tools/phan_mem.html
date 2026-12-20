@@ -175,7 +175,7 @@ video{max-width:100%;border-radius:8px;background:#000}
             <option value="chill">Chill – nhẹ nhàng</option>
             <option value="cu">Kiểu cũ (rải đều kiểu mạnh)</option>
           </select></label>
-        <label class="f"><span>Hiệu ứng trong cảnh</span><select id="d_cd"><option value="">Mặc định theo phong cách</option><option value="tat_ca">Bật (zoom vào/ra + lia ngang)</option><option value="tat">Tắt (chỉ zoom chậm cũ)</option></select></label>
+        <label class="f"><span>Hiệu ứng trong cảnh</span><select id="d_cd"><option value="">Mặc định theo phong cách</option><option value="tat_ca">Bật (zoom vào/ra + lia ngang)</option><option value="zoom">Chỉ zoom vào/ra (không lia)</option><option value="tat">Tắt (chỉ zoom chậm cũ)</option></select></label>
       </div>
       <div class="two">
         <label class="f"><span>Màu (LUT)</span><select id="d_lut"><option value="">Giữ màu gốc</option></select></label>
@@ -381,7 +381,7 @@ const api=(u,b)=>fetch(u,b?{method:'POST',headers:{'Content-Type':'application/j
   $('thieu').innerHTML='<div class="warn">Không kết nối được phần mềm – cửa sổ đen của <b>mo_phan_mem.bat</b> đã bị đóng hoặc bị lỗi. Nhấp đúp <b>mo_phan_mem.bat</b> để mở lại rồi tải lại trang.</div>';
   return {loi:'Không kết nối được phần mềm'};});
 const tep=p=>'/tep?p='+encodeURIComponent(p);
-const nho=(p,w)=>'/anh_nho?w='+(w||320)+'&p='+encodeURIComponent(p);
+const nho=(p,w,v)=>'/anh_nho?w='+(w||320)+'&p='+encodeURIComponent(p)+(v?'&v='+v:'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ten=p=>p.split(/[\\/]/).pop();
 const fmt=t=>(+t).toFixed(2)+'s';
@@ -441,7 +441,7 @@ async function taiAnhDung(){ const r=await api('/api/anh?thu_muc='+encodeURIComp
 function veAnhDung(){ let n=0;
   $('d_grid').innerHTML=ANH.map((a,i)=>{const on=CHON.has(a.file); if(on)n++;
     const cls=MAT[a.file]?'tay':DOMAT[a.file]===null?'kd':'';
-    return `<div class="th ${on?'on':'off'}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240)}">${on?`<span class="n">${n}</span>`:''}
+    return `<div class="th ${on?'on':'off'}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240,a.v)}">${on?`<span class="n">${n}</span>`:''}
       <span class="mt ${cls}" title="Chấm vị trí mặt" data-mat="${i}">☺</span><span class="t">${esc(a.file)}${a.doc?'':' (ngang)'}</span></div>`}).join('');
   $('d_grid').querySelectorAll('.th').forEach(e=>e.onclick=ev=>{ const a=ANH[+e.dataset.i];
     if(ev.target.dataset.mat!==undefined)return moMat(a.file); CHON.has(a.file)?CHON.delete(a.file):CHON.add(a.file); veAnhDung();});
@@ -457,7 +457,7 @@ async function doMatTatCa(){ const fs=ANH.map(a=>a.file); if(!fs.length)return; 
 let MF=null,MIMG=new Image();
 function moMat(f){ MF=f; const a=ANH.find(x=>x.file==f); $('m_mat_ten').textContent='– '+f; MIMG=new Image();
   MIMG.onload=()=>{const c=$('cvm'); const H=Math.min(window.innerHeight*0.72,900); let W=H*MIMG.width/MIMG.height; W=Math.min(W,window.innerWidth*0.88); c.width=W; c.height=W*MIMG.height/MIMG.width; veMat();};
-  MIMG.src=nho(a.p,1200); $('m_mat').classList.add('on');
+  MIMG.src=nho(a.p,1200,a.v); $('m_mat').classList.add('on');
   if(DOMAT[f]===undefined&&!MAT[f])api('/api/do_mat',{thu_muc:TM.d,anh:[f]}).then(r=>{if(!r.loi){DOMAT[f]=r[f];veMat();veAnhDung();}});}
 function matDangDung(f){ if(MAT[f])return [MAT[f].cx,MAT[f].cy,'tay']; if(DOMAT[f])return [DOMAT[f][0],DOMAT[f][1],'do'];
   if(TL&&TL.mat[f]&&TL.mat[f].do_duoc)return [TL.mat[f].cx,TL.mat[f].cy,'do']; return [0.5,0.3,'md'];}
@@ -491,7 +491,7 @@ function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; c
   TL.beat.forEach((b,i)=>{h+=`<div class="bt ${i%2==0?'m':''}" style="left:${b*px+20}px"></div>`});
   if(TL.tieu_de_den)h+=`<div class="ttl" style="left:20px;width:${TL.tieu_de_den*px}px">tiêu đề</div>`;
   TL.canh.forEach((c,i)=>{ const a=ANH.find(x=>x.file==c.anh);
-    h+=`<div class="sh ${i==SEL?'sel':''}" data-i="${i}" style="left:${c.t0*px+20}px;width:${Math.max(6,(c.t1-c.t0)*px-2)}px;background-image:url('${a?nho(a.p,160):''}')">
+    h+=`<div class="sh ${i==SEL?'sel':''}" data-i="${i}" style="left:${c.t0*px+20}px;width:${Math.max(6,(c.t1-c.t0)*px-2)}px;background-image:url('${a?nho(a.p,160,a.v):''}')">
       <span class="ix">${i+1}</span><span class="cdg">${c.chuyen_dong=='kb'?'':c.chuyen_dong=='dung_yen'?'■':(TL.so_chuyen_dong[c.chuyen_dong]||'')}</span>
       <div class="lb">${esc(c.anh)} · ${({rong:'toàn',can:'cận',vua:'vừa'})[c.kieu]||''}<br>${i?esc(c.chuyen&&c.chuyen!='cat_thang'?c.chuyen:'cắt thẳng'):'mở đầu'}</div></div>`;
     if(i&&c.chuyen&&c.chuyen!='cat_thang'){ const ds=TL.ds_chuyen.find(x=>x.ten==c.chuyen); const d=Math.min((ds?ds.dai:0.3)*(c.toc_do||1),0.8*(c.t1-c.t0),0.8*(TL.canh[i-1].t1-TL.canh[i-1].t0));
@@ -507,7 +507,7 @@ function optChuyen(cur){ const g={manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang 
     o+=`<optgroup label="${g[k]}">`+ds.map(x=>`<option value="${x.ten}" ${x.ten==cur?'selected':''}>${esc(x.ten)}${x.mo_ta?' – '+esc(x.mo_ta):''}</option>`).join('')+'</optgroup>';}
   return o;}
 function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.canh.length-1;
-  const pk=anhChon().map(f=>{const a=ANH.find(x=>x.file==f);return `<div class="th ${f==c.anh?'on':''}" data-f="${esc(f)}"><img src="${nho(a.p,120)}"><span class="t">${esc(f)}</span></div>`}).join('');
+  const pk=anhChon().map(f=>{const a=ANH.find(x=>x.file==f);return `<div class="th ${f==c.anh?'on':''}" data-f="${esc(f)}"><img src="${nho(a.p,120,a.v)}"><span class="t">${esc(f)}</span></div>`}).join('');
   $('ed').innerHTML=`<div class="card" style="background:var(--pn2)"><h2>Cảnh ${i+1} / ${TL.canh.length} <span class="mu">${fmt(c.t0)} → ${fmt(c.t1)} (dài ${fmt(c.t1-c.t0)})</span>
      <span style="flex:1"></span><button class="b s" id="e_lui" ${dau?'disabled':''}>◀ cảnh trước</button><button class="b s" id="e_toi" ${cuoi?'disabled':''}>cảnh sau ▶</button></h2>
    <div class="row" style="gap:14px">
@@ -640,7 +640,7 @@ async function ruaRaw(){ if(!RCHON.size)return alert('Chọn ít nhất 1 file .
 // ================= ve khung tren anh
 const VE={cv:[],cv2:[]},VIMG={},VKEO={};
 function moCanvas(id,p){ const im=new Image(); VIMG[id]=im; VE[id]=[];
-  im.onload=()=>{const cv=$(id),W=Math.min(cv.parentElement.clientWidth-10,900),H=Math.min(W*im.height/im.width,window.innerHeight*0.65); cv.height=H; cv.width=H*im.width/im.height; veCv(id);}; im.src=nho(p,1200);}
+  im.onload=()=>{const cv=$(id),W=Math.min(cv.parentElement.clientWidth-10,900),H=Math.min(W*im.height/im.width,window.innerHeight*0.65); cv.height=H; cv.width=H*im.width/im.height; veCv(id);}; im.src=nho(p,1200,Date.now());}
 function veCv(id){ const cv=$(id),g=cv.getContext('2d'); if(!VIMG[id]||!VIMG[id].complete)return; g.drawImage(VIMG[id],0,0,cv.width,cv.height);
   g.lineWidth=2; g.strokeStyle='#e0463c'; g.fillStyle='rgba(224,70,60,.25)';
   for(const v of VE[id].concat(VKEO[id]?[VKEO[id]]:[])){const x=v[0]*cv.width,y=v[1]*cv.height,w=(v[2]-v[0])*cv.width,h=(v[3]-v[1])*cv.height; g.fillRect(x,y,w,h); g.strokeRect(x,y,w,h);}}
@@ -653,7 +653,7 @@ for(const id of ['cv','cv2'])(()=>{const cv=$(id);let a=null;
 let TACH=[],XCHON=new Set(),CUR=null;
 async function taiTach(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.x)); if(r.loi)return;
   TACH=r.anh.filter(a=>!a.raw); XCHON=new Set(); CUR=null; veTach(); if(TACH[0])moAnhX(0);}
-function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>`<div class="th ${XCHON.has(a.p)?'on':''}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240)}"><span class="t">${esc(a.file)}</span></div>`).join('')||'<span class="mu">Không có ảnh.</span>';
+function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>`<div class="th ${XCHON.has(a.p)?'on':''}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240,a.v)}"><span class="t">${esc(a.file)}</span></div>`).join('')||'<span class="mu">Không có ảnh.</span>';
   $('x_grid').querySelectorAll('.th').forEach(e=>e.onclick=ev=>{const i=+e.dataset.i,p=TACH[i].p; if(ev.ctrlKey){XCHON.has(p)?XCHON.delete(p):XCHON.add(p);veTach();} else moAnhX(i);});}
 function moAnhX(i){ CUR=TACH[i].p; XCHON=new Set([CUR]); $('x_ten').textContent='– '+TACH[i].file; veTach(); moCanvas('cv',CUR);}
 async function xoaVat(){ if(!CUR)return alert('Chọn 1 ảnh'); if(!VE.cv.length)return alert('Kéo chuột vẽ ít nhất 1 khung quanh vật cần xóa');
@@ -679,7 +679,7 @@ $('a_tools').querySelectorAll('.tool').forEach(e=>e.onclick=()=>chonCC(e.dataset
 function chonCC(k){CC=k;document.querySelectorAll('#a_tools .tool').forEach(e=>e.classList.toggle('on',e.dataset.k==k));
   $('a_opt').innerHTML=TOOLS[k].o(); $('a_ghi').textContent=TOOLS[k].m; $('cv2').style.display=TOOLS[k].ve?'block':'none'; if(TOOLS[k].ve&&ACHON[0])moCanvas('cv2',ACHON[0]);}
 async function taiAnhCC(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.a)); if(r.loi)return; ACC=r.anh.filter(a=>!a.raw); ACHON=[]; veCC(); chonCC(CC);}
-function veCC(){ $('a_grid').innerHTML=ACC.map((a,i)=>{const k=ACHON.indexOf(a.p);return `<div class="th ${k>=0?'on':''}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240)}">${k>=0?`<span class="n">${k+1}</span>`:''}<span class="t">${esc(a.file)}</span></div>`}).join('')||'<span class="mu">Không có ảnh.</span>';
+function veCC(){ $('a_grid').innerHTML=ACC.map((a,i)=>{const k=ACHON.indexOf(a.p);return `<div class="th ${k>=0?'on':''}" data-i="${i}"><img loading="lazy" src="${nho(a.p,240,a.v)}">${k>=0?`<span class="n">${k+1}</span>`:''}<span class="t">${esc(a.file)}</span></div>`}).join('')||'<span class="mu">Không có ảnh.</span>';
   $('a_grid').querySelectorAll('.th').forEach(e=>e.onclick=()=>{const p=ACC[+e.dataset.i].p,k=ACHON.indexOf(p); k>=0?ACHON.splice(k,1):ACHON.push(p); veCC(); if(TOOLS[CC].ve&&ACHON[0])moCanvas('cv2',ACHON[0]);});
   $('a_dem').textContent=ACHON.length+' đã chọn';}
 async function chayCC(){ if(!ACHON.length)return alert('Chọn ít nhất 1 ảnh'); const tc=TOOLS[CC].g();

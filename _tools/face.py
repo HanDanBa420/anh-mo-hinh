@@ -85,7 +85,7 @@ def head_from_mask(img_bgr):
 
 
 def find(path):
-    key = f"v3|{path}|{os.path.getmtime(path)}"
+    key = f"v3|{path}|{os.path.getmtime(path)}|{os.path.getsize(path)}"
     cache = _load_cache()
     if key in cache:
         v = cache[key]
