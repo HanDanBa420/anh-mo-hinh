@@ -566,7 +566,9 @@ def main(plan_path):
     for p in pics:                            # van khong co -> lay giua ngang, 1/3 tren
         p.setdefault("cx", 0.5)
         p.setdefault("cy", 0.3)
-    cd = plan.get("chuyen_dong", "tat_ca" if plan.get("_pc") in ("chill", "dien_anh") else None)   # mac dinh bat cho chill + dien anh (2026-12-20); false = tat
+    # mac dinh (2026-12-20, nguoi dung): KHONG lia ngang o moi phong cach; chill + dien anh chi zoom vao/ra.
+    # Lia ngang chi khi plan ghi "chuyen_dong": "tat_ca" (hoac danh sach co "lia_ngang"); false = tat
+    cd = plan.get("chuyen_dong", ["zoom_vao", "zoom_ra"] if plan.get("_pc") in ("chill", "dien_anh") else None)
     cd = (CHUYEN_DONG if cd in (True, "tat_ca") else ([cd] if isinstance(cd, str) else list(cd))) if cd else None
     _cd_tc = any((o or {}).get("chuyen_dong") for o in canh_tc)
     mg = 1.22 if (cd or _cd_tc) else 1.08
