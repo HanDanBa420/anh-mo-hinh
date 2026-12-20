@@ -748,7 +748,8 @@ TEN_NHOM = {"nhom_truot": "1 Truot / lia", "nhom_zoom_xoay": "2 Zoom / xoay", "n
 # Kieu TAT (khong xoa, code van giu): nguoi dung tat 2026-12-11. Muon bat lai: xoa ten khoi TAT.
 TAT = ["truot_len", "truot_xuong", "xoay_360", "dap_nay", "chop_trang", "rung", "ba_dai", "vhs", "khung_vuong", "bong_kinh", "ong_ngam", "mo_mong", "loang_muc", "chop_den",
        "bung_sang", "bat_den", "lia_tat_den",
-       "vo_pixel", "vong_tron", "chay_phim", "cuon_phim"]   # 4 kieu nhe tat 2026-12-18 (demo nhom nhe 05 06 16 17)   # 6 kieu (bong_kinh..chop_den) tat 2026-12-14; 3 kieu V-Thor tat 2026-12-18 (giu lia_cheo)
+       "vo_pixel", "vong_tron", "chay_phim", "cuon_phim",
+       "quet_cheo"]   # quet cheo mem tat 2026-12-20 (nguoi dung)   # 4 kieu nhe tat 2026-12-18 (demo nhom nhe 05 06 16 17)   # 6 kieu (bong_kinh..chop_den) tat 2026-12-14; 3 kieu V-Thor tat 2026-12-18 (giu lia_cheo)
 for _k in TAT:
     LIB[_k] = (LIB[_k][0], LIB[_k][1], "an", LIB[_k][3])
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
@@ -846,7 +847,7 @@ PHONG_CACH = {
     "dien_anh":  {"chinh": ["lia_dien_anh", "che_vat", "keo_net", "hoa_tan_mo"],
                   "nhan": ["truot_trai", "truot_phai"], "diem": ["lot_sang"]},   # khong zoom (nguoi dung 2026-12-19)
     "chill":     {"chinh": ["hoa_tan", "truot_mem_trai", "truot_mem_phai", "troi_mem"],
-                  "nhan": ["hoa_tan_mo", "keo_net"], "diem": ["quet_cheo"]},   # khong zoom (nguoi dung 2026-12-19)
+                  "nhan": ["hoa_tan_mo", "keo_net"], "diem": []},   # khong zoom (2026-12-19); quet_cheo tat 2026-12-20
 }
 PHONG_CACH_TEN = {"phonk": "Phonk / dồn dập", "hanh_dong": "Hành động", "cong_nghe": "Công nghệ",
                   "dien_anh": "Điện ảnh", "chill": "Chill"}
