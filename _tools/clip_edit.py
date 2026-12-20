@@ -136,8 +136,15 @@ def tim_nhac(ten, seed=1, dai=None):
         except Exception as e:
             print("(Khong phan loai duoc nhac:", e, ")")
             ds = {}
+        try:
+            import do_nhip
+            nhip = do_nhip.doc()
+        except Exception:
+            nhip = {}
         hop = [f for f in fs if ds.get(f, {}).get("loai", "nhac") == "nhac"
                and float(ds.get(f, {}).get("dai_giay") or 999) >= float(dai or 0) + 2]
+        chac = [f for f in hop if (nhip.get(f) or {}).get("muc") not in ("kho", "cham")]     # tranh bai kho bat nhip
+        hop = chac or hop
         fs = hop or fs
         return os.path.join(NHAC_DIR, fs[np.random.default_rng(seed).integers(len(fs))])
     k = os.path.splitext(ten)[0] if ten.lower().endswith(NHAC_DUOI) else ten     # ten cu co duoi file van tim duoc

@@ -139,6 +139,10 @@ def ds_nhac():
     if os.path.isfile(csvp):
         for r in csv.DictReader(open(csvp, encoding="utf-8-sig")):
             info[r.get("file")] = r
+    try:
+        nhip = json.load(open(os.path.join(ROOT, "_work", "nhip_nhac.json"), encoding="utf-8"))
+    except Exception:
+        nhip = {}
     rows = []
     for f in sorted(co):
         if not f.lower().endswith((".mp3", ".m4a", ".wav", ".mp4")):
@@ -157,7 +161,8 @@ def ds_nhac():
         rows.append({"file": f, "tac_gia": tg, "ten": td, "bpm": bpm, "dai": dai,
                      "loai": r.get("loai", "") or ("loi_noi" if "LỜI NÓI" in f else ""), "id": m.group(1) if m else "",
                      "da_dung": da_dung.get(m.group(1), 0) if m else 0,
-                     "moi": os.path.getmtime(os.path.join(DIRS["nhac"], f))})
+                     "moi": os.path.getmtime(os.path.join(DIRS["nhac"], f)),
+                     "nhip": (nhip.get(f) or {}).get("muc", ""), "trung": (nhip.get(f) or {}).get("trung")})
     return rows
 
 
@@ -212,6 +217,38 @@ def thu_muc_con(tm):
     return out
 
 
+DU_AN = os.path.join(ROOT, "_work", "du_an")
+
+
+def luu_du_an(ten, du_lieu):
+    os.makedirs(DU_AN, exist_ok=True)
+    tu = ten.startswith("(tự lưu)")
+    slug = "_tu_luu" if tu else (re.sub(r"[^\w\- ]+", "", ten, flags=re.U).strip().replace(" ", "_")[:60] or "du_an")
+    fp = os.path.join(DU_AN, slug + ".json")
+    json.dump({"ten": ten, "luc": time.strftime("%Y-%m-%d %H:%M"), "du_lieu": du_lieu},
+              open(fp, "w", encoding="utf-8"), ensure_ascii=False)
+    return {"ok": True, "file": os.path.basename(fp)}
+
+
+def ds_du_an():
+    out = []
+    if not os.path.isdir(DU_AN):
+        return out
+    for f in os.listdir(DU_AN):
+        if not f.endswith(".json"):
+            continue
+        try:
+            j = json.load(open(os.path.join(DU_AN, f), encoding="utf-8"))
+            d = j["du_lieu"]
+            chon = [x for x in d.get("thu_tu", []) if x in set(d.get("chon", []))]
+            out.append({"file": f, "ten": j["ten"], "luc": j["luc"], "thu_muc": d.get("thu_muc", ""), "so_anh": len(chon),
+                        "co_tl": bool(d.get("tl")), "tu_luu": f == "_tu_luu.json",
+                        "anh_dau": (d.get("thu_muc", "") + "/" + chon[0]) if chon else ""})
+        except Exception:
+            continue
+    return sorted(out, key=lambda x: x["luc"], reverse=True)
+
+
 def doc_mat_tay():
     try:
         return json.load(open(MAT_TAY, encoding="utf-8"))
@@ -239,7 +276,9 @@ def tao_plan(d, xem_truoc=None):
         if m:
             q.update(cx=round(float(m["cx"]), 3), cy=round(float(m["cy"]), 3), khoa=True)
         anh.append(q)
-    plan = {"thu_muc": thu_muc, "ra": ra, "anh": anh,
+    if d.get("nhap"):
+        ra = ra[:-4] + "_NHAP.mp4"
+    plan = {"thu_muc": thu_muc, "ra": ra, "anh": anh, "nhap": bool(d.get("nhap")),
             "tieu_de": en, "phu_de": "", "kieu_tieu_de": "nhat_anh" if jp else "anh", "tieu_de_nhat": jp,
             "vien": "mong", "zoom_can": 1.7, "hieu_ung": [], "seed": int(d.get("seed") or time.time() % 1000),
             "tu_do_mat": True, "lop_phu": bool(d.get("lop_phu", True)), "do_dai": do_dai, "so_kieu": 0, "ti_le_chuyen": 1.0,
@@ -296,7 +335,7 @@ def xem_truoc(d):
 def do_mat(thu_muc, files):
     code = ("import sys,json,os; sys.path.insert(0,%r); import face; d=sys.argv[1]; r={}\n"
             "for f in sys.argv[2:]:\n"
-            "    try:\n        x=face.find(os.path.join(d,f)); r[f]=[round(x[0],3),round(x[1],3)] if x and x[1]<0.65 else None\n"
+            "    try:\n        import chu_the; x=chu_the.diem_zoom(os.path.join(d,f)); r[f]=[x[0],x[1]]+(['ct'] if x[2]=='ct' else []) if x else None\n"
             "    except Exception as e: r[f]=None\n"
             "print('KQ'+json.dumps(r))") % TOOLS
     r = subprocess.run([PY, "-c", code, thu_muc] + files, cwd=TOOLS, env=env_con(), capture_output=True,
@@ -378,6 +417,10 @@ def cong_cu(d):
             raise ValueError("Chọn 1 video")
         cmds = [[PY, T("kiem_tra.py"), v]]
         ra = [DIRS["video"]]
+    elif ten == "do_nhip":
+        cmds = [[PY, T("do_nhip.py")]]
+    elif ten == "tu_kiem_tra":
+        cmds = [[PY, T("tu_kiem_tra.py")]]
     elif ten == "phan_loai_nhac":
         cmds = [[PY, T("phan_loai_nhac.py")]]
         ra = [DIRS["nhac"]]
@@ -497,6 +540,11 @@ class H(BaseHTTPRequestHandler):
                             "so_anh": dem_anh(os.path.join(tm, f) for f in os.listdir(tm))[0]})
             elif u.path == "/api/nhac":
                 self._json(ds_nhac())
+            elif u.path == "/api/du_an":
+                self._json(ds_du_an())
+            elif u.path == "/api/du_an_mo":
+                fp = os.path.join(DU_AN, os.path.basename(unquote(q.get("file", ""))))
+                self._json(json.load(open(fp, encoding="utf-8"))["du_lieu"])
             elif u.path == "/api/video":
                 self._json(ds_video())
             elif u.path == "/api/lut":
@@ -553,6 +601,13 @@ class H(BaseHTTPRequestHandler):
                 if not m:
                     raise RuntimeError((r.stdout + r.stderr).decode("utf-8", "replace")[-2000:])
                 self._json(json.loads(m.group(1)))
+            elif u.path == "/api/du_an_luu":
+                self._json(luu_du_an(d.get("ten") or "du an", d.get("du_lieu") or {}))
+            elif u.path == "/api/du_an_xoa":
+                fp = os.path.join(DU_AN, os.path.basename(d.get("file", "")))
+                if os.path.isfile(fp) and fp.endswith(".json"):
+                    os.remove(fp)
+                self._json({"ok": True})
             elif u.path == "/api/mat_tay":
                 mt = doc_mat_tay()
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))

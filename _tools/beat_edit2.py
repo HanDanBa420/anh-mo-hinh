@@ -353,8 +353,12 @@ def audio_filter(plan, total):
 
 
 def main(plan_path):
+    global FPS
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
     src = plan["thu_muc"]
+    if plan.get("nhap"):                      # ban nhap: 15 khung/giay, xuat 540x960 nen nhanh, bo kiem tra/bia/caption
+        FPS = 15
+        plan.update(kiem_tra=False, anh_bia=False, caption=False, lam_net=None)
     pics = plan["anh"]
     net = plan.get("lam_net")          # "that" | "anime" | "tron" | true | null
     if net is True:
@@ -524,16 +528,16 @@ def main(plan_path):
         if o.get("anh") in _pm or o.get("kieu") in ("rong", "can", "vua"):
             shots[i] = (_pm.get(o.get("anh"), shots[i][0]), o.get("kieu") if o.get("kieu") in ("rong", "can", "vua") else shots[i][1])
     # tam mat: tu do (face.py) tru khi anh co "khoa": true (toa do chinh tay)
-    if plan.get("tu_do_mat", True):
-        import face as FD
+    if plan.get("tu_do_mat", True):           # mat (face.py) doi chieu khung mo hinh (chu_the.py): robot -> zoom vao dau mo hinh
+        import chu_the as CT
         for p in pics:
             if p.get("khoa"):
                 continue
-            r = FD.find(os.path.join(src, p["file"]))
-            if r and r[1] < 0.65:
-                p["cx"], p["cy"] = round(r[0], 3), round(r[1], 3)
-                p["_do_duoc"] = True
-    for p in pics:                            # khong do duoc mat (robot...) va plan khong ghi -> lay giua ngang, 1/3 tren
+            r = CT.diem_zoom(os.path.join(src, p["file"]))
+            if r:
+                p["cx"], p["cy"] = r[0], r[1]
+                p["_do_duoc" if r[2] == "mat" else "_chu_the"] = True
+    for p in pics:                            # van khong co -> lay giua ngang, 1/3 tren
         p.setdefault("cx", 0.5)
         p.setdefault("cy", 0.3)
     cd = plan.get("chuyen_dong", "tat_ca" if plan.get("_pc") in ("chill", "dien_anh") else None)   # mac dinh bat cho chill + dien anh (2026-12-20); false = tat
@@ -583,7 +587,8 @@ def main(plan_path):
     cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-ss", f"{a_start:.3f}", "-i", audio_src, "-map", "0:v", "-map", "1:a",
-           "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+           *(["-vf", "scale=540:960", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"] if plan.get("nhap")
+             else ["-c:v", "libx264", "-preset", "slow", "-crf", "18"]), "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-af", audio_filter(plan, total),
            "-t", f"{total:.3f}", "-movflags", "+faststart", out]
     proc = None if plan.get("xem_truoc") else subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -675,7 +680,7 @@ def main(plan_path):
                         "chuyen": cut_name.get(i, "") if i else "", "toc_do": round(2 * cut_half.get(i, 0) / TL.LIB[cut_name[i]][1], 2)
                         if i and cut_name.get(i, "cat_thang") != "cat_thang" else 1.0,
                         "chuyen_dong": cd_canh[i] if cd else "kb", "lop_phu": lp_o.get(i, "")} for i in range(n_shots)],
-              "mat": {q["file"]: {"cx": q["cx"], "cy": q["cy"], "do_duoc": bool(q.get("_do_duoc")), "khoa": bool(q.get("khoa"))} for q in pics},
+              "mat": {q["file"]: {"cx": q["cx"], "cy": q["cy"], "do_duoc": bool(q.get("_do_duoc")), "chu_the": bool(q.get("_chu_the")), "khoa": bool(q.get("khoa"))} for q in pics},
               "ds_chuyen": [{"ten": k, "dai": v[1], "nhom": v[2], "mo_ta": v[3] if len(v) > 3 else ""} for k, v in TL.LIB.items()],
               "ds_chuyen_dong": ["kb", "dung_yen"] + list(SO_CHUYEN_DONG), "so_chuyen_dong": SO_CHUYEN_DONG,
               "ds_lop_phu": LOP_PHU_TAT_CA, "tieu_de_den": round(bounds[2], 3) if n_shots > 2 else 0}

@@ -48,15 +48,21 @@ def cham(fp, face=None):
     d = np.asarray(g.resize((9, 8), Image.BILINEAR), np.float32)
     bits = (d[:, 1:] > d[:, :-1]).flatten()
     hsh = "%016x" % int("".join("1" if b else "0" for b in bits), 2)
-    mat = None
+    mat, chu = None, None
     if face is not None:
         try:
-            x = face.find(fp)
-            if x and x[1] < 0.65:
-                mat = [round(x[0], 3), round(x[1], 3), round(float(x[2]) if len(x) > 2 and x[2] else 0, 3)]
+            import chu_the as CT
+            z = CT.diem_zoom(fp)
+            if z and z[2] == "mat":
+                x = face.find(fp)
+                mat = [z[0], z[1], round(float(x[2]) if x and len(x) > 2 and x[2] else 0, 3)]
+            else:
+                chu = CT.find(fp)
+                if chu and z:
+                    chu = dict(chu, cx=z[0], cy=z[1])
         except Exception:
-            mat = None
-    return {"w": w, "h": h, "net": round(net, 2), "sang": round(float(a.mean()), 3),
+            mat, chu = None, None
+    return {"w": w, "h": h, "net": round(net, 2), "chu_the": chu, "sang": round(float(a.mean()), 3),
             "mau": [round(hue, 3), round(float(sat.mean()), 3)], "hash": hsh, "ngay": ngay, "mat": mat}
 
 
@@ -75,7 +81,7 @@ def main(thu_muc, files):
         fp = os.path.join(thu_muc, f)
         try:
             st = os.stat(fp)
-            key = "v2|%s|%d|%d|%d" % (os.path.abspath(fp), st.st_mtime, st.st_size, face is not None)
+            key = "v4|%s|%d|%d|%d" % (os.path.abspath(fp), st.st_mtime, st.st_size, face is not None)
             if key not in cache:
                 cache[key] = cham(fp, face)
                 doi = True
