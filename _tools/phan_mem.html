@@ -60,18 +60,23 @@ video{max-width:100%;border-radius:8px;background:#000}
 .modal.on{display:flex}
 .modal .card{max-width:min(1100px,94vw);max-height:92vh;overflow:auto}
 #tl_wrap{overflow-x:auto;background:var(--pn2);border-radius:8px;padding:8px 0 4px;position:relative}
-#tl{position:relative;height:150px}
+#tl{position:relative;height:164px}
 .sh{position:absolute;top:22px;height:96px;border-radius:5px;overflow:hidden;cursor:pointer;border:2px solid #000;background:#000 center/cover}
 .sh.sel{border-color:var(--ac);z-index:2}
 .sh .lb{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.9));font-size:10px;padding:8px 4px 2px;white-space:nowrap;overflow:hidden}
 .sh .ix{position:absolute;left:3px;top:2px;font-size:10px;background:rgba(0,0,0,.7);padding:0 4px;border-radius:3px}
 .sh .cdg{position:absolute;right:3px;top:2px;font-size:10px;background:rgba(0,0,0,.7);padding:0 4px;border-radius:3px;color:#9fd3ff}
 .trn{position:absolute;top:30px;height:80px;background:rgba(224,70,60,.35);border-left:1px dashed #ff8c80;border-right:1px dashed #ff8c80;pointer-events:none;z-index:3}
-.bt{position:absolute;top:120px;width:1px;height:8px;background:#666}
-.bt.m{height:12px;background:#aaa}
+.bln{position:absolute;top:124px;left:0;right:0;height:18px;background:rgba(255,255,255,.03);border-radius:4px}
+.bm{position:absolute;top:133px;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;z-index:4;border:2px solid #777;background:transparent}
+.bm:hover{border-color:#fff;background:rgba(255,255,255,.25)}
+.bm.manh{border-color:#ddd}
+.bm.cat{background:#ff7a45;border-color:#ffb08a;box-shadow:0 0 6px rgba(255,122,69,.7)}
+.bm.cat.cc{background:#e0463c;border-color:#ff9c94}
+.lech{position:absolute;top:124px;height:18px;width:2px;margin-left:-1px;background:#f0c040;z-index:3;pointer-events:none}
 .lpk{position:absolute;top:4px;height:14px;background:linear-gradient(90deg,rgba(255,180,80,.15),rgba(255,180,80,.75),rgba(255,180,80,.15));border-radius:3px;font-size:9px;color:#000;padding:0 3px;overflow:hidden;white-space:nowrap}
 .ttl{position:absolute;top:4px;height:14px;background:rgba(75,141,240,.5);border-radius:3px;font-size:9px;padding:0 3px;white-space:nowrap}
-.ruler{position:absolute;top:130px;font-size:10px;color:var(--mu)}
+.ruler{position:absolute;top:146px;font-size:10px;color:var(--mu)}
 #ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none}
 .cut{position:absolute;top:22px;height:96px;width:12px;margin-left:-6px;cursor:col-resize;z-index:4;border-radius:3px}
 .cut::after{content:'';position:absolute;left:5px;top:30px;width:2px;height:36px;background:rgba(255,255,255,.55);border-radius:1px}
@@ -216,7 +221,7 @@ video{max-width:100%;border-radius:8px;background:#000}
       <button class="b s" onclick="xemTruoc()">Tính lại tự động</button>
     </h2>
     <div id="tl_wrap"><div id="tl"></div></div>
-    <div class="leg"><span><i style="background:rgba(224,70,60,.6)"></i>chuyển cảnh</span><span><i style="background:rgba(255,180,80,.8)"></i>lớp phủ vệt sáng</span><span><i style="background:rgba(75,141,240,.6)"></i>tiêu đề</span><span><i style="background:#aaa"></i>beat (vạch dài = phách mạnh)</span><span>Góc phải mỗi cảnh: số hiệu ứng trong cảnh</span></div>
+    <div class="leg"><span><i style="background:rgba(224,70,60,.6)"></i>chuyển cảnh</span><span><i style="background:rgba(255,180,80,.8)"></i>lớp phủ vệt sáng</span><span><i style="background:rgba(75,141,240,.6)"></i>tiêu đề</span><span><i style="background:#ff7a45;border-radius:50%"></i>beat có điểm cắt (đỏ = có chuyển cảnh)</span><span><i style="border:2px solid #ddd;border-radius:50%;background:none"></i>beat chưa cắt (to = mạnh) – bấm để thêm/bỏ cắt</span><span><i style="border:1px solid #8fb8ff;background:none"></i>viền xanh = phách 1 của ô nhịp</span><span><i style="background:#f0c040"></i>điểm cắt lệch beat</span><span>Góc phải mỗi cảnh: số hiệu ứng trong cảnh</span></div>
     <div class="mu" style="margin-top:4px">Kéo <b>vạch trắng giữa 2 cảnh</b> để đổi giây cắt (tự bám beat, giữ <span class="kbd">Alt</span> để kéo tự do) · Bấm cảnh để chỉnh · Phím tắt:
       <span class="kbd">Ctrl+Z</span> hoàn tác · <span class="kbd">Ctrl+Y</span> làm lại · <span class="kbd">←</span><span class="kbd">→</span> chọn cảnh · <span class="kbd">S</span> tách đôi · <span class="kbd">G</span> gộp với cảnh sau · <span class="kbd">P</span> nghe cảnh này · <span class="kbd">Cách</span> nghe/dừng</div>
     <div class="row" style="margin-top:12px">
@@ -570,7 +575,14 @@ const TEN_CD=k=>k=='kb'?'Zoom vào/ra chậm (kiểu cũ)':k=='dung_yen'?'Đứn
 function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; const el=$('tl'); el.style.width=W+'px';
   let h='';
   for(let s=0;s<=TL.tong;s++)h+=`<div class="ruler" style="left:${s*px+16}px">${s}s</div>`;
-  TL.beat.forEach((b,i)=>{h+=`<div class="bt ${i%2==0?'m':''}" style="left:${b*px+20}px"></div>`});
+  h+='<div class="bln"></div>';
+  const mm=TL.beat_manh||[], catO=new Set(TL.canh.slice(1).map((c,i)=>TL.beat.findIndex(b=>Math.abs(b-c.t0)<0.06)).filter(k=>k>=0));
+  TL.beat.forEach((b,i)=>{ const s=mm[i]??0.5, d=Math.round(6+s*8), ci=TL.canh.findIndex((c,j)=>j&&Math.abs(c.t0-b)<0.06), cat=ci>0;
+    const cc=cat&&TL.canh[ci].chuyen&&TL.canh[ci].chuyen!='cat_thang';
+    const pm=(TL.phach_manh||[])[i];
+    h+=`<div class="bm ${cat?'cat':''} ${cc?'cc':''} ${s>=0.7?'manh':''}" data-b="${i}" style="left:${b*px+20}px;width:${d}px;height:${d}px${pm?';outline:1px solid #8fb8ff;outline-offset:2px':''}"
+      title="${b.toFixed(2)}s · beat ${s>=0.7?'MẠNH':s>=0.4?'vừa':'nhẹ'} (${Math.round(s*100)}%)${pm?' · phách 1 (đầu ô nhịp)':''}${cat?' · có điểm cắt'+(cc?' + chuyển cảnh '+TL.canh[ci].chuyen:' (cắt thẳng)')+' – bấm để BỎ điểm cắt này':' – bấm để THÊM điểm cắt ở đây'}"></div>`;});
+  TL.canh.forEach((c,i)=>{ if(i&&!TL.beat.some(b=>Math.abs(b-c.t0)<0.06))h+=`<div class="lech" style="left:${c.t0*px+20}px" title="Điểm cắt ${i} không nằm trên beat"></div>`;});
   if(TL.tieu_de_den)h+=`<div class="ttl" style="left:20px;width:${TL.tieu_de_den*px}px">tiêu đề</div>`;
   TL.canh.forEach((c,i)=>{ const a=ANH.find(x=>x.file==c.anh);
     h+=`<div class="sh ${i==SEL?'sel':''}" data-i="${i}" style="left:${c.t0*px+20}px;width:${Math.max(6,(c.t1-c.t0)*px-2)}px;background-image:url('${a?nho(a.p,160,a.v):''}')">
@@ -582,7 +594,15 @@ function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; c
   TL.canh.forEach((c,i)=>{ if(i)h+=`<div class="cut" data-i="${i}" title="Kéo để đổi giây cắt" style="left:${c.t0*px+20}px"></div>`;});
   h+='<div id="ph" style="left:20px;display:none"></div><div id="tip"></div>'; el.innerHTML=h;
   el.querySelectorAll('.cut').forEach(e=>e.onmousedown=ev=>{ev.preventDefault();ev.stopPropagation();luu();KEO={i:+e.dataset.i};});
-  el.querySelectorAll('.sh').forEach(e=>e.onclick=()=>{SEL=+e.dataset.i;veTL();veED();});}
+  el.querySelectorAll('.sh').forEach(e=>e.onclick=()=>{SEL=+e.dataset.i;veTL();veED();});
+  el.querySelectorAll('.bm').forEach(e=>e.onclick=ev=>{ev.stopPropagation(); bamDauBeat(+e.dataset.b);});}
+function bamDauBeat(k){ const b=TL.beat[k], ci=TL.canh.findIndex((c,j)=>j&&Math.abs(c.t0-b)<0.06);
+  if(ci>0){ luu(); const p=TL.canh[ci-1]; p.t1=TL.canh[ci].t1; TL.canh.splice(ci,1); SEL=ci-1; veTL(); veED(); return;}
+  const i=TL.canh.findIndex(c=>b>c.t0&&b<c.t1); if(i<0)return; const c=TL.canh[i];
+  if(b-c.t0<0.25||c.t1-b<0.25)return alert('Beat này sát điểm cắt quá (cảnh sẽ ngắn hơn 0.25 giây).');
+  luu(); const moi=Object.assign({},c,{t0:b,lop_phu:'',chuyen:c.chuyen&&i?c.chuyen:'hoa_tan',toc_do:1}); c.t1=b;
+  const ds=anhChon(), k2=(ds.indexOf(c.anh)+1)%ds.length; if(ds.length>1)moi.anh=ds[k2];
+  TL.canh.splice(i+1,0,moi); SEL=i+1; veTL(); veED();}
 function optChuyen(cur){ const g={manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang bật)',thu:'Đang thử',an:'Đã tắt'};
   let o=`<option value="cat_thang" ${cur=='cat_thang'||!cur?'selected':''}>Cắt thẳng (không hiệu ứng)</option>`;
   for(const k of ['manh','nhe','thu','an']){ const ds=TL.ds_chuyen.filter(x=>x.nhom==k); if(!ds.length)continue;

@@ -182,9 +182,15 @@ def timeline(plan):
         timeline.beats = [b - st for b in info["beats"]]
         timeline.bpm = float(info["bpm"])
         timeline.strength = TL.beat_strength(info, st)
+        try:                                   # luoi nhip deu ma make_cuts that su cat theo (cho dong thoi gian phan mem)
+            g = BT.grid(info, st, dai)
+            timeline.luoi = (list(map(float, g[0])), list(map(bool, g[1])), list(map(float, g[3]))) if g else None
+        except Exception:
+            timeline.luoi = None
         return cuts, float(dai), plan["nhac"], st
     cuts, total = sample_cuts(plan["video_mau"])
     _bi = BT.analyze(plan["video_mau"])
+    timeline.luoi = None
     timeline.beats = list(_bi["beats"])
     timeline.bpm = float(_bi["bpm"])
     timeline.strength = TL.beat_strength(_bi)

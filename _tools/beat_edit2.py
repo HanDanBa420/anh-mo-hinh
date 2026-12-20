@@ -352,6 +352,32 @@ def audio_filter(plan, total):
     return ",".join(f)
 
 
+def _do_manh_beat(bs):
+    """Do manh tung beat (0..1, so voi beat manh nhat trong doan) cho dong thoi gian cua phan mem."""
+    try:
+        import clip_edit as CE
+        f = CE.timeline.strength
+        v = [float(f(b)) for b in bs]
+        m = max(v) if v else 0
+        return [round(x / m, 2) if m else 0 for x in v]
+    except Exception:
+        return [0.5] * len(bs)
+
+
+def _luoi_xem_truoc(beats, total):
+    """Beat cho dong thoi gian: uu tien luoi nhip deu (dung la cho bo dung cat), kem do manh + phach manh."""
+    import clip_edit as CE
+    lu = getattr(CE.timeline, "luoi", None)
+    if lu:
+        g, down, st = lu
+        k = [i for i, b in enumerate(g) if 0 <= b <= total]
+        m = max([st[i] for i in k] or [1]) or 1
+        return {"beat": [round(g[i], 3) for i in k], "beat_manh": [round(st[i] / m, 2) for i in k],
+                "phach_manh": [bool(down[i]) for i in k]}
+    bs = [b for b in beats if 0 <= b <= total]
+    return {"beat": [round(float(b), 3) for b in bs], "beat_manh": _do_manh_beat(bs), "phach_manh": []}
+
+
 def main(plan_path):
     global FPS
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
@@ -675,7 +701,7 @@ def main(plan_path):
             lp_o[j] = nm
         bpm_ = float(getattr(CE.timeline, "bpm", 120) or 120)
         tl = {"tong": total, "bpm": bpm_, "phong_cach": plan.get("_pc"), "nhac": audio_src, "nhac_tu": a_start,
-              "diem_cat": cuts, "beat": [round(float(b), 3) for b in beats if 0 <= b <= total],
+              "diem_cat": cuts, **_luoi_xem_truoc(beats, total),
               "canh": [{"t0": round(bounds[i], 3), "t1": round(bounds[i + 1], 3), "anh": shots[i][0]["file"], "kieu": shots[i][1],
                         "chuyen": cut_name.get(i, "") if i else "", "toc_do": round(2 * cut_half.get(i, 0) / TL.LIB[cut_name[i]][1], 2)
                         if i and cut_name.get(i, "cat_thang") != "cat_thang" else 1.0,
