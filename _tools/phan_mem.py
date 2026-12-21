@@ -817,9 +817,17 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/xoa_vat":
                 fp = trong_root(os.path.join(ROOT, d.get("anh", "")))
                 vung = d.get("vung") or []
-                if not fp or not vung:
-                    return self._json({"loi": "Chọn 1 ảnh và vẽ ít nhất 1 khung"}, 400)
+                mk = d.get("mask") or ""
+                if not fp or not (vung or mk.startswith("data:image/png;base64,")):
+                    return self._json({"loi": "Chọn 1 ảnh và tô (hoặc vẽ khung) lên vật cần xóa"}, 400)
                 cmd = [PY, os.path.join(TOOLS, "xoa_vat.py"), fp]
+                if mk.startswith("data:image/png;base64,"):
+                    import base64
+                    mp = os.path.join(ROOT, "_work", "xoa_vat_mat_na.png")
+                    os.makedirs(os.path.dirname(mp), exist_ok=True)
+                    with open(mp, "wb") as fo:
+                        fo.write(base64.b64decode(mk.split(",", 1)[1]))
+                    cmd += ["--mask", mp]
                 for v in vung:
                     cmd += ["--vung", ",".join("%.4f" % min(max(float(x), 0), 1) for x in v)]
                 if d.get("khong_bao_ve"):
