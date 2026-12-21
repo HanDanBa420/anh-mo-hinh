@@ -180,7 +180,8 @@ video{max-width:100%;border-radius:8px;background:#000}
       </div>
       <div class="two">
         <label class="f"><span>Độ dài (giây)</span><input type="number" id="d_dai" value="20" min="6" max="60"></label>
-        <label class="f"><span>Độ dày cắt cảnh</span><select id="d_matdo"><option value="vua">Vừa</option><option value="day">Dày (dồn dập)</option><option value="thua">Thưa</option></select></label>
+        <label class="f"><span>Độ dày cắt cảnh</span><select id="d_matdo" onchange="moTaChon()"><option value="vua">Vừa – dồn dập ở đoạn nhạc to, thở ở đoạn lắng</option><option value="day">Dày – cắt mỗi phách gần như cả bài</option><option value="thua">Thưa – chỉ dồn dập ở đoạn cao trào</option></select>
+          <span class="mu small" id="d_matdo_mo"></span></label>
       </div>
       <label class="f"><span>Nhạc <span id="d_nhac_ten" class="mu"></span></span>
         <div style="display:flex;gap:6px;align-items:center"><input type="text" id="d_nhac" placeholder="tên bài hoặc id · để trống = nhịp mẫu 7655" oninput="d_nhac_ten.textContent=''"><button class="b" onclick="moTab('nhac')">Chọn…</button>
@@ -196,7 +197,8 @@ video{max-width:100%;border-radius:8px;background:#000}
             <option value="chill">Chill – nhẹ nhàng</option>
             <option value="cu">Kiểu cũ (rải đều kiểu mạnh)</option>
           </select></label>
-        <label class="f"><span>Hiệu ứng trong cảnh</span><select id="d_cd"><option value="">Mặc định (không lia ngang)</option><option value="tat_ca">Bật lia ngang (zoom vào/ra + lia ngang)</option><option value="zoom">Chỉ zoom vào/ra (không lia)</option><option value="tat">Tắt (chỉ zoom chậm cũ)</option></select></label>
+        <label class="f"><span>Hiệu ứng trong cảnh</span><select id="d_cd" onchange="moTaChon()"><option value="">Zoom vào / zoom ra xen kẽ</option><option value="tat_ca">Zoom vào / ra + lia ngang nhẹ</option><option value="tat">Đứng yên (không zoom)</option></select>
+          <span class="mu small" id="d_cd_mo"></span></label>
       </div>
       <div class="two">
         <label class="f"><span>Màu (LUT)</span><select id="d_lut"><option value="">Giữ màu gốc</option></select></label>
@@ -428,6 +430,7 @@ async function trangThai(){ const s=await api('/api/trang_thai'); if(s.loi)retur
    <code>${esc(s.lenh_cai)}</code></div>`:'';}
 async function caiGoi(){ const r=await api('/api/cong_cu',{cong_cu:'cai_goi',ten_viec:'Cài gói Python thiếu'}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Cài gói Python thiếu');}
 trangThai();
+setTimeout(moTaChon,0);   // mo ta chi tiet 2 o chon (goi sau khi ca trang da nap)
 // nho @ tai khoan cho lan sau (thuong khong doi)
 $('d_tk').value=localStorage.getItem('tai_khoan')||''; $('d_tk').addEventListener('change',()=>localStorage.setItem('tai_khoan',$('d_tk').value.trim()));
 
@@ -484,6 +487,13 @@ function veAnhDung(){ let n=0;
     e.ondrop=ev=>{ev.preventDefault(); const j=+e.dataset.i; if(KEOA==null||KEOA==j)return; const [x]=ANH.splice(KEOA,1); ANH.splice(j,0,x); KEOA=null; TL=null; $('tl_card').style.display='none'; veAnhDung();};});
   const nc=ANH.filter(a=>a.clip&&CHON.has(a.file)).length;
   $('d_dem').textContent=(CHON.size-nc)+' ảnh'+(nc?' + '+nc+' clip':'')+' / '+ANH.length+' – 20 giây cắt dồn dập cần ~15 cảnh';}
+const MO_TA_CD={'':'Mỗi cảnh zoom chậm, cảnh này zoom vào thì cảnh sau zoom ra. Không lắc, không lia. Cảnh cận vẫn zoom vào mặt.',
+  'tat_ca':'Như trên, thêm lia ngang nhẹ (lướt 3% khung, êm đầu/cuối) cho cảnh toàn thân dài từ 0,9 giây, 2 lần lia cách nhau ít nhất 2 cảnh, hướng trái/phải xen kẽ.',
+  'tat':'Ảnh đứng yên trong cảnh, chỉ có chuyển cảnh chuyển động. Hợp khi muốn nhìn rõ chi tiết mô hình.'};
+const MO_TA_MD={vua:'Ô nhịp to (≥72% bài) cắt mỗi phách, ô vừa cắt 2 lần, ô lắng (<50%) giữ cảnh nửa ô cho hình thở.',
+  day:'Ô nhịp ≥60% độ to đã cắt mỗi phách, chỉ ô rất lắng (<35%) mới thở. Nhiều cảnh nhất – cần nhiều ảnh.',
+  thua:'Chỉ ô cao trào (≥85%) mới cắt mỗi phách, ô dưới 62% giữ cảnh lâu. Ít cảnh nhất – hợp khi ít ảnh.'};
+function moTaChon(){ $('d_cd_mo').textContent=MO_TA_CD[$('d_cd').value]||''; $('d_matdo_mo').textContent=(MO_TA_MD[$('d_matdo').value]||'')+' Mỗi ảnh dùng tối đa 2 lần, nên ít ảnh thì bộ dựng tự cắt thưa hơn. Chỉ áp khi có chọn nhạc; phong cách chill tự cắt theo câu nhạc.'; }
 function chonHet(v){CHON=new Set(v?ANH.map(a=>a.file):[]);LYDO={};veAnhDung();}
 // ---- tu chon + sap xep anh
 let DIEM={},LYDO={},KEOA=null;
@@ -725,7 +735,8 @@ async function apDuAn(j){ TM.d=j.thu_muc; $('d_tm').textContent=j.thu_muc; await
   const by={}; ANH.forEach(a=>by[a.file]=a); const mat=j.thu_tu.filter(f=>!by[f]);
   ANH=j.thu_tu.filter(f=>by[f]).map(f=>by[f]).concat(ANH.filter(a=>!j.thu_tu.includes(a.file)));
   CHON=new Set(j.chon.filter(f=>by[f])); MAT=j.mat||{}; SEED=j.seed||SEED;
-  for(const [id,v] of Object.entries(j.form||{})){const e=$(id); if(!e)continue; if(e.type=='checkbox')e.checked=v; else e.value=v;}
+  for(const [id,v] of Object.entries(j.form||{})){const e=$(id); if(!e)continue; if(e.type=='checkbox')e.checked=v; else e.value=(id=='d_cd'&&v=='zoom')?'':v;}
+  moTaChon();
   if(typeof batNN=='function')batNN(); veAnhDung();
   if(j.tl&&!mat.length){ TL=j.tl; SEL=Math.min(SEL,TL.canh.length-1); HT=[];LL=[];nutHT(); $('tl_card').style.display='block'; veTL(); veED(); }
   else { TL=null; $('tl_card').style.display='none'; }

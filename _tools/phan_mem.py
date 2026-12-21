@@ -338,7 +338,7 @@ def tao_plan(d, xem_truoc=None):
         plan["lut"] = d["lut"]
         plan["lut_do_manh"] = float(d.get("lut_do_manh") or 1)
     if d.get("chuyen_dong") in ("tat", "tat_ca", "zoom"):
-        plan["chuyen_dong"] = {"tat": False, "tat_ca": "tat_ca", "zoom": ["zoom_vao", "zoom_ra"]}[d["chuyen_dong"]]
+        plan["chuyen_dong"] = {"tat": "dung_yen", "tat_ca": "tat_ca", "zoom": ["zoom_vao", "zoom_ra"]}[d["chuyen_dong"]]
     if do_dai <= 12:
         plan["so_lop_phu"] = 2
     if d.get("caption_tiktok"):
