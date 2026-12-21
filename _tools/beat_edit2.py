@@ -35,12 +35,29 @@ def load_leak(name, start, dur, fps=30, huong=0, muot=0.0):
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30
     n_src = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     # chon doan co anh sang (vd vet_sang_am_6 sang/tat theo nhip ~3 giay): quet do sang tho, lay doan sang nhat quanh 'start'
-    sang = []
-    while True:
-        ok, fr = cap.read()
-        if not ok:
-            break
-        sang.append(float(cv2.resize(fr, (32, 18), interpolation=cv2.INTER_AREA).mean()))
+    # do sang tung khung: quet 1 lan roi luu (_work/lop_phu_sang.json, theo ten + gio sua + dung luong) - truoc day moi lan dung deu quet lai ca file
+    fp = os.path.join(LOP_PHU_DIR, name + ".mp4")
+    st_ = os.stat(fp)
+    k_ = "%s|%d|%d" % (name, int(st_.st_mtime), st_.st_size)
+    cp_ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "lop_phu_sang.json")
+    try:
+        bang = json.load(open(cp_, encoding="utf-8"))
+    except Exception:
+        bang = {}
+    if k_ in bang:
+        sang = bang[k_]
+    else:
+        sang = []
+        while True:
+            ok, fr = cap.read()
+            if not ok:
+                break
+            sang.append(round(float(cv2.resize(fr, (32, 18), interpolation=cv2.INTER_AREA).mean()), 2))
+        bang[k_] = sang
+        try:
+            json.dump(bang, open(cp_, "w", encoding="utf-8"))
+        except Exception:
+            pass
     sang = np.array(sang or [0.0])
     cs1 = np.concatenate([[0.0], np.cumsum(sang)])
     m = max(1, int(round(dur * src_fps)))
@@ -408,13 +425,18 @@ def chuan_bi_clip(path, plan, log=print):
 
 
 def main(plan_path):
-    global FPS
+    global FPS, W, H
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
     src = plan["thu_muc"]
     if plan.get("nhap"):                      # ban nhap: 15 khung/giay, xuat 540x960 nen nhanh, bo kiem tra/bia/caption
         FPS = 15
+        if not plan.get("mo_dau"):            # ghep thang o kho 540x960 (nhanh hon nhieu so voi ghep 1080 roi thu nho)
+            W, H = 540, 960
         plan.update(kiem_tra=False, anh_bia=False, caption=False, lam_net=None)
     pics = plan["anh"]
+    XK = plan.get("xem_khung")                # phan mem: chi ve 1 khung o giay XK["t"] -> anh XK["ra"] (xem nhanh, khong xuat video)
+    if XK:
+        plan.update(kiem_tra=False, anh_bia=False, caption=False)
     net = plan.get("lam_net")          # "that" | "anime" | "tron" | true | null
     if net is True:
         net = "that"
@@ -656,17 +678,23 @@ def main(plan_path):
             t_rgb = t_rgb * t_a + c_rgb * c_a * (1 - t_a)
             t_a = t_a + c_a * (1 - t_a)
             t_rgb = t_rgb / np.maximum(t_a, 1e-6)
+        if (W, H) != (TC.W, TC.H):                # ban nhap kho nho: thu lop chu cho vua khung
+            t_rgb = cv2.resize(np.ascontiguousarray(t_rgb, dtype=np.float32), (W, H), interpolation=cv2.INTER_AREA)
+            t_a = cv2.resize(np.ascontiguousarray(t_a, dtype=np.float32), (W, H), interpolation=cv2.INTER_AREA)
+            if t_a.ndim == 2:
+                t_a = t_a[..., None]
     out = plan["ra"]
     os.makedirs(os.path.dirname(out), exist_ok=True)
     cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-ss", f"{a_start:.3f}", "-i", audio_src, "-map", "0:v", "-map", "1:a",
-           *(["-vf", "scale=540:960", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"] if plan.get("nhap")
+           *((([] if W == 540 else ["-vf", "scale=540:960"]) + ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"]) if plan.get("nhap")
              else ["-c:v", "libx264", "-preset", "slow", "-crf", "18"]), "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-af", audio_filter(plan, total),
            "-t", f"{total:.3f}", "-movflags", "+faststart", out]
-    proc = None if plan.get("xem_truoc") else subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    proc = None if (plan.get("xem_truoc") or XK) else subprocess.Popen(cmd, stdin=subprocess.PIPE)
     nframes = int(round(total * FPS))
+    f_xk = min(nframes - 1, max(0, int(round(float(XK["t"]) * FPS)))) if XK else None
     # --- chuyen canh tu thu vien: ten + do dai cho tung diem cat (diem cat c = bounds[c], c=1..n-1) ---
     import transitions as TL
     import clip_fx as CF
@@ -727,7 +755,7 @@ def main(plan_path):
             cuts.remove(c)
             t0 = c - 0.35                      # vet sang quet qua diem cat
             nm = names[k % len(names)]
-            leaks.append((t0, t0 + dur, [] if plan.get("xem_truoc") else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS,
+            leaks.append((t0, t0 + dur, [] if (plan.get("xem_truoc") or (XK and not t0 <= XK["t"] < t0 + dur)) else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS,
                                                    (1 if k % 2 == 0 else -1) if plan.get("lop_phu_kieu") == "dai_quet" else 0,
                                                    float(plan.get("lop_phu_muot", 0.0))), nm))
         print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
@@ -739,7 +767,7 @@ def main(plan_path):
             nm = (canh_tc[i] or {}).get("lop_phu")
             if nm and nm in LOP_PHU_TAT_CA:
                 t0 = max(0.0, bounds[i] - 0.35)
-                leaks.append((t0, min(total, t0 + dur), [] if plan.get("xem_truoc") else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS, 0,
+                leaks.append((t0, min(total, t0 + dur), [] if (plan.get("xem_truoc") or (XK and not t0 <= XK["t"] < t0 + dur)) else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS, 0,
                               float(plan.get("lop_phu_muot", 0.0))), nm))
         print("Lop phu (chon tay):", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks) or "khong")
     if plan.get("xem_truoc"):                    # phan mem: chi tinh dong thoi gian, khong xuat video
@@ -778,14 +806,16 @@ def main(plan_path):
             need = a1 - a0 + 0.1
             s0 = CE.pick_window(c, need, rng_clip)
             c["used"].append((s0, s0 + need))
-            fr = CF.read_frames(c["path"], s0, need, fps=FPS)
+            fr = CF.read_frames(c["path"], s0, need, w=W, h=H, fps=FPS)
             if not fr:
-                fr = CF.read_frames(c["path"], 0, need, fps=FPS)
+                fr = CF.read_frames(c["path"], 0, need, w=W, h=H, fps=FPS)
             k = min(1.0, (len(fr) / FPS) / need) if fr else 1.0   # clip ngan hon canh -> chay cham lai cho du
             clip_fr[j] = (a0, k, fr)
         return clip_fr[j]
 
     for f in range(nframes):
+        if f_xk is not None and f != f_xk:
+            continue
         t = f / FPS
         i = max(j for j in range(n_shots) if bounds[j] <= t + 1e-9)
         i = min(i, n_shots - 1)
@@ -875,6 +905,10 @@ def main(plan_path):
             ten = cd_canh[i]
             cv2.rectangle(frame, (30, 1700), (700, 1800), (0, 0, 0), -1)
             cv2.putText(frame, "%s %s" % (SO_CHUYEN_DONG.get(ten, "?"), ten), (50, 1770), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 220, 255), 4, cv2.LINE_AA)
+        if XK:
+            Image.fromarray(np.ascontiguousarray(frame)).save(XK["ra"], quality=90)
+            print("Xem khung: %.2fs -> %s" % (t, XK["ra"]))
+            return
         proc.stdin.write(np.ascontiguousarray(frame).tobytes())
     proc.stdin.close()
     proc.wait()

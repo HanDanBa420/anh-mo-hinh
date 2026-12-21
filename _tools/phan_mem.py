@@ -128,6 +128,73 @@ def thong_tin_clip(fp):
     return _CLIP_TT[k]
 
 
+# ---- don bo nho tam (2026-12-21): chi nhung thu tao lai duoc, dua vao Thung rac (khoi phuc duoc)
+NHOM_DON = [
+    ("anh_nho", "Ảnh nhỏ xem trước", "Tự tạo lại khi mở thư mục.", ["_work/anh_nho"], None, True),
+    ("clip_prep", "Clip đã sơ chế (chống rung, cắt dọc)", "Lần dựng sau sơ chế lại, mỗi clip mất thêm vài giây.", ["_work/clip_prep", "_work/prep"], None, True),
+    ("nen_cache", "Ảnh đã đổi nền", "Chỉ cần khi dựng có đổi nền; tạo lại khi cần.", ["_work/nen_cache"], None, True),
+    ("net", "Ảnh đã làm nét AI", "Chỉ cần khi dựng có làm nét AI; tạo lại khi cần (khá lâu).", ["_work/net"], None, True),
+    ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen"], None, False),
+    ("sao_luu", "Bản sao lưu công cụ cũ", "Bản chép tay trước mỗi lần sửa; lịch sử vẫn còn đủ trong git.", [],
+     ("_work", r".*(backup|_truoc_|phan_mem_html_ban_).*\.(py|html)$"), True),
+    ("nhap", "Video nháp (_NHAP)", "Bản dựng nháp 540x960.", [], ("ket qua/video", r".*_NHAP.*"), False),
+    ("video_thu", "Video demo / thử (DEMO_, TEST_, _thu)", "Các video demo đánh số để chọn kiểu – xóa thì mất để xem lại.", [],
+     ("ket qua/video", r"^(DEMO_|TEST_).*|.*_thu[_.].*"), False),
+]
+
+
+def _tep_nhom(n):
+    out = []
+    for d in n[3]:
+        fp = os.path.join(ROOT, d)
+        if os.path.isdir(fp):
+            out += [os.path.join(fp, x) for x in os.listdir(fp)]
+    if n[4]:
+        fp = os.path.join(ROOT, n[4][0])
+        if os.path.isdir(fp):
+            out += [os.path.join(fp, x) for x in os.listdir(fp) if re.match(n[4][1], x, re.I) and os.path.isfile(os.path.join(fp, x))]
+    return [x for x in out if trong_root(x)]
+
+
+def _dung_luong(p):
+    if os.path.isfile(p):
+        return os.path.getsize(p)
+    t = 0
+    for a, _b, fs in os.walk(p):
+        for f in fs:
+            try:
+                t += os.path.getsize(os.path.join(a, f))
+            except OSError:
+                pass
+    return t
+
+
+def bo_nho():
+    r = []
+    for n in NHOM_DON:
+        fs = _tep_nhom(n)
+        r.append({"key": n[0], "ten": n[1], "mo_ta": n[2], "so": len(fs), "byte": sum(_dung_luong(x) for x in fs), "mac_dinh": n[5],
+                  "vi_du": [os.path.basename(x) for x in fs[:6]]})
+    return r
+
+
+def vao_thung_rac(paths):
+    """Dua file/thu muc vao Thung rac cua Windows (khoi phuc duoc), khong xoa han."""
+    import ctypes
+    from ctypes import wintypes
+
+    class SH(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", ctypes.c_void_p), ("pTo", ctypes.c_void_p),
+                    ("fFlags", ctypes.c_uint16), ("fAnyOperationsAborted", wintypes.BOOL), ("hNameMappings", ctypes.c_void_p),
+                    ("lpszProgressTitle", wintypes.LPCWSTR)]
+    loi = 0
+    for i in range(0, len(paths), 200):
+        buf = ctypes.create_unicode_buffer("\0".join(os.path.abspath(x) for x in paths[i:i + 200]) + "\0\0")
+        op = SH(None, 3, ctypes.cast(buf, ctypes.c_void_p), None, 0x40 | 0x10 | 0x04 | 0x400, False, None, None)
+        loi += ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) != 0
+    return loi
+
+
 def ds_anh(thu_muc):
     from PIL import Image, ImageOps
     out = []
@@ -322,7 +389,7 @@ def tao_plan(d, xem_truoc=None):
         ra = ra[:-4] + "_NHAP.mp4"
     plan = {"thu_muc": thu_muc, "ra": ra, "anh": anh, "nhap": bool(d.get("nhap")),
             "tieu_de": en, "phu_de": "", "kieu_tieu_de": "nhat_anh" if jp else "anh", "tieu_de_nhat": jp,
-            "tai_khoan": (d.get("tai_khoan") or "").strip(),
+            "tai_khoan": (d.get("tai_khoan") or "").strip(), "chong_rung": d.get("chong_rung") or "vua",
             "vien": "mong", "zoom_can": 1.7, "hieu_ung": [], "seed": int(d.get("seed") or time.time() % 1000),
             "tu_do_mat": True, "lop_phu": bool(d.get("lop_phu", True)), "do_dai": do_dai, "so_kieu": 0, "ti_le_chuyen": 1.0,
             "chuyen_canh": "manh", "phong_cach": False if pc == "cu" else pc}
@@ -352,6 +419,10 @@ def tao_plan(d, xem_truoc=None):
     if xem_truoc:
         plan["xem_truoc"] = xem_truoc
         plan["kiem_tra"] = False
+    if d.get("xem_khung") is not None:         # ve 1 khung de xem nhanh (khong xuat video)
+        plan["xem_khung"] = {"t": float(d["xem_khung"]), "ra": os.path.join(ROOT, "_work", "xem_khung.jpg")}
+        plan["ra"] = os.path.join(ROOT, "_work", "xem_khung_khong_dung.mp4")
+        xem_truoc = "xem_khung"
     tag = "xem_truoc" if xem_truoc else time.strftime("%Y%m%d_%H%M%S")
     p = os.path.join(ROOT, "_work", "plan_phan_mem_%s.json" % tag)
     json.dump(plan, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -373,6 +444,19 @@ def xem_truoc(d):
         tl["nhac_p"] = tuong_doi(tl["nhac"])
     tl["log"] = log[-3000:]
     return tl
+
+
+def xem_khung(d):
+    out = os.path.join(ROOT, "_work", "xem_khung.jpg")
+    if os.path.exists(out):
+        os.remove(out)
+    plan, _ = tao_plan(d)
+    r = subprocess.run([PY, os.path.join(TOOLS, "beat_edit2.py"), plan], cwd=TOOLS, env=env_con(),
+                       capture_output=True, timeout=900, creationflags=NO_WIN)
+    log = (r.stdout + r.stderr).decode("utf-8", "replace")
+    if r.returncode or not os.path.isfile(out):
+        raise RuntimeError(log[-3000:] or "khong ro loi")
+    return {"p": tuong_doi(out), "v": int(time.time() * 1000)}
 
 
 def do_mat(thu_muc, files):
@@ -591,6 +675,8 @@ class H(BaseHTTPRequestHandler):
                 self._json(json.load(open(fp, encoding="utf-8"))["du_lieu"])
             elif u.path == "/api/video":
                 self._json(ds_video())
+            elif u.path == "/api/bo_nho":
+                self._json(bo_nho())
             elif u.path == "/api/lut":
                 self._json(ds_lut())
             elif u.path == "/api/viec":
@@ -640,9 +726,18 @@ class H(BaseHTTPRequestHandler):
                 self._json({"id": jid, "plan": tuong_doi(plan)})
             elif u.path == "/api/xem_truoc":
                 self._json(xem_truoc(d))
+            elif u.path == "/api/xem_khung":
+                self._json(xem_khung(d))
             elif u.path == "/api/do_mat":
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
                 self._json(do_mat(tm, list(d.get("anh") or [])))
+            elif u.path == "/api/don":
+                ks = set(d.get("nhom") or [])
+                fs = [x for n in NHOM_DON if n[0] in ks for x in _tep_nhom(n)]
+                truoc = sum(_dung_luong(x) for x in fs)
+                loi = vao_thung_rac(fs) if fs else 0
+                con = [x for x in fs if os.path.exists(x)]
+                self._json({"so": len(fs) - len(con), "con": len(con), "byte": truoc - sum(_dung_luong(x) for x in con), "loi": "" if not loi else "Một số tệp không dọn được (đang mở?)."})
             elif u.path == "/api/cham_anh":
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
                 fs = [f for f in (d.get("anh") or []) if os.path.isfile(os.path.join(tm, f)) and not f.lower().endswith(EXT_CLIP)]

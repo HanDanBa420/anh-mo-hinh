@@ -205,6 +205,7 @@ video{max-width:100%;border-radius:8px;background:#000}
         <label class="f"><span>Độ mạnh LUT: <b id="d_lutv">1</b></span><input type="range" id="d_lutd" min="0.2" max="1" step="0.1" value="1" oninput="d_lutv.textContent=this.value"></label>
       </div>
       <label class="f small"><input type="checkbox" id="d_lp" checked> Lớp phủ vệt sáng tự động</label>
+      <label class="f"><span>Chống rung clip <span class="mu">(chỉ cho cảnh là clip)</span></span><select id="d_cr"><option value="tat">Tắt – giữ nguyên rung</option><option value="nhe">Nhẹ – chỉ bớt rung tay nhỏ</option><option value="vua" selected>Vừa – cầm tay quay chậm</option><option value="manh">Mạnh – đi lại khi quay (hình hơi phóng to)</option><option value="khoa">Khóa khung – như đặt chân máy</option></select></label>
       <label class="f"><span>Caption TikTok (mỗi dòng 1 câu, có thể bỏ trống)</span><textarea id="d_cap"></textarea></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="b p" onclick="xemTruoc()" id="d_xt">Xem trước dòng thời gian</button>
@@ -358,18 +359,17 @@ video{max-width:100%;border-radius:8px;background:#000}
       <h2>Video</h2>
       <div class="tool"><b>Kiểm tra chuẩn TikTok</b><span class="mu">Chuẩn hóa độ to -14 LUFS, xuất bản không nhạc / bản nhẹ.</span>
         <select id="k_vid" style="margin-top:6px"></select><button class="b s" style="margin-top:6px" onclick="kiemTra()">Kiểm tra</button></div>
+      <div class="tool"><b>🧹 Dọn bộ nhớ tạm</b><span class="mu">Xem dung lượng file tạm (tạo lại được) và đưa vào Thùng rác – khôi phục được từ Thùng rác.</span>
+        <div id="bn_ds" style="margin-top:6px"></div>
+        <div style="display:flex;gap:6px;margin-top:6px"><button class="b s" onclick="xemBoNho()">Xem dung lượng</button><button class="b s" onclick="donBoNho()">Dọn mục đã tích</button></div></div>
       <div class="tool"><b>Demo chuyển cảnh</b><span class="mu">Video đánh số chuyển cảnh trên 2 ảnh đang chọn ở thẻ Chỉnh ảnh.</span>
         <select id="k_chuyen" style="margin-top:6px"><option value="">Tất cả kiểu</option></select><button class="b s" style="margin-top:6px" onclick="demoChuyen()">Làm demo</button></div>
     </div>
     <div class="card" style="flex:1;min-width:320px">
       <h2>Dựng từ clip quay</h2>
-      <div class="pathbar"><span class="mu">Thư mục:</span><code id="c_tm">clip lam edit</code><button class="b s" onclick="chonThuMuc('c')">Đổi</button></div>
-      <label class="f"><span>Tiêu đề</span><input type="text" id="c_td"></label>
-      <div class="two"><label class="f"><span>Độ dài (giây)</span><input type="number" id="c_dai" value="15"></label>
-      <label class="f"><span>Chống rung</span><select id="c_cr"><option value="tat">Tắt</option><option value="nhe">Nhẹ</option><option value="vua" selected>Vừa</option><option value="manh">Mạnh</option><option value="khoa">Khóa khung</option></select></label></div>
-      <label class="f"><span>Nhạc (tên/id; trống = nhịp mẫu)</span><input type="text" id="c_nhac"></label>
-      <button class="b p" onclick="dungClip()">Dựng từ clip</button>
-      <div class="mu" style="margin-top:6px">Công cụ dựng clip chưa chạy trên clip thật lần nào – kết quả có thể cần chỉnh.</div>
+      <div class="mu">Clip giờ dựng chung ở thẻ <b>Dựng video</b> (trộn được với ảnh, có tiêu đề Nhật/Anh, @, phong cách, dòng thời gian, nháp…). Nút dưới mở thẳng thư mục clip ở đó.</div>
+      <div class="pathbar" style="margin-top:8px"><span class="mu">Thư mục:</span><code id="c_tm">clip lam edit</code><button class="b s" onclick="chonThuMuc('c')">Đổi</button></div>
+      <button class="b p" onclick="moClipODung()">Mở clip ở thẻ Dựng video</button>
     </div>
   </div>
   <div class="card" id="khac_kq" style="margin-top:16px;display:none"><h2>Kết quả</h2><div class="grid"></div></div>
@@ -581,7 +581,7 @@ function matDoTD(){ api('/api/do_mat',{thu_muc:TM.d,anh:[MF]}).then(r=>{ if(r.lo
   api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();});}
 function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();}
 
-function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),do_dai:$('d_dai').value,
+function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),chong_rung:$('d_cr').value,do_dai:$('d_dai').value,
   nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
   chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
 async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
@@ -639,7 +639,9 @@ function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.can
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
         <button class="b s" id="e_nghe" title="P">▶ Nghe cảnh này</button>
         <button class="b s" id="e_tach" title="S">Tách đôi (ở beat giữa)</button>
-        <button class="b s" id="e_gop" title="G" ${cuoi?'disabled':''}>Gộp với cảnh sau</button></div>
+        <button class="b s" id="e_gop" title="G" ${cuoi?'disabled':''}>Gộp với cảnh sau</button>
+        <span style="display:flex;gap:4px"><select id="e_xkv" class="s" title="Chỗ cần xem"><option value="giua">giữa cảnh</option>${dau?'':'<option value="vao">lúc chuyển cảnh vào</option>'}<option value="cuoi">cuối cảnh</option></select><button class="b s" id="e_xk" title="Vẽ đúng 1 khung như video sẽ ra (vài giây)">🖼 Xem khung</button></span></div>
+      <div id="e_xk_o"></div>
       <div class="ed2">
       <label class="f"><span>Bắt đầu ở giây ${dau?'(cảnh đầu: 0)':''}</span><div style="display:flex;gap:4px">
         <input type="number" step="0.01" id="e_t0" value="${c.t0.toFixed(2)}" ${dau?'disabled':''}>
@@ -655,7 +657,7 @@ function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.can
   const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn;};
   on('e_lui','onclick',()=>{SEL--;veTL();veED()}); on('e_toi','onclick',()=>{SEL++;veTL();veED()});
   on('e_t0','onchange',e=>doiGiay(+e.target.value)); on('e_bl','onclick',()=>bamBeat(-1)); on('e_br','onclick',()=>bamBeat(1));
-  on('e_tach','onclick',tachCanh); on('e_gop','onclick',gopCanh); on('e_nghe','onclick',ngheCanh);
+  on('e_tach','onclick',tachCanh); on('e_gop','onclick',gopCanh); on('e_nghe','onclick',ngheCanh); on('e_xk','onclick',xemKhung);
   on('e_kieu','onchange',e=>sua('kieu',e.target.value)); on('e_ch','onchange',e=>sua('chuyen',e.target.value));
   on('e_td','oninput',e=>$('e_tdv').textContent=(+e.target.value).toFixed(1)); on('e_td','onchange',e=>sua('toc_do',+e.target.value));
   on('e_cd','onchange',e=>sua('chuyen_dong',e.target.value)); on('e_lp','onchange',e=>sua('lop_phu',e.target.value));
@@ -713,11 +715,18 @@ function loop(){ cancelAnimationFrame(AUraf); const px=+$('tl_zoom').value, ph=$
   if(ph){ph.style.display='block';ph.style.left=(t*px+20)+'px';}
   const k=TL.canh.findIndex(c=>t>=c.t0&&t<c.t1); document.querySelectorAll('.sh').forEach((e,j)=>e.style.outline=j==k?'2px solid #fff':'');
   AUraf=requestAnimationFrame(loop);}
+function ganTL(f){ if(!TL)return f; if(TL.nhac&&f.nhac){f.nhac=TL.nhac; f.nhac_tu=TL.nhac_tu;} f.diem_cat=TL.canh.slice(1).map(c=>+c.t0.toFixed(3)); f.phong_cach=TL.phong_cach||'cu';
+  f.canh=TL.canh.map(c=>({anh:c.anh,kieu:c.kieu,chuyen:c.chuyen||'',toc_do:+c.toc_do||1,chuyen_dong:c.chuyen_dong,lop_phu:c.lop_phu||''})); return f;}
+async function xemKhung(){ if(!TL)return; const c=TL.canh[SEL], v=$('e_xkv').value, o=$('e_xk_o'), b=$('e_xk');
+  const t=v=='vao'?c.t0+0.001:v=='cuoi'?Math.max(c.t0,c.t1-0.06):(c.t0+c.t1)/2;
+  const f=ganTL(formDung()); f.xem_khung=+t.toFixed(3); b.disabled=true; b.textContent='Đang vẽ…'; o.innerHTML='<span class="mu small">Đang vẽ khung ở giây '+t.toFixed(2)+'… (cảnh là clip lần đầu sẽ lâu hơn)</span>';
+  const r=await api('/api/xem_khung',f); b.disabled=false; b.textContent='🖼 Xem khung';
+  if(r.loi){o.innerHTML='<span class="small" style="color:#f77">'+esc(String(r.loi).slice(-300))+'</span>';return;}
+  o.innerHTML=`<div class="small mu" style="margin:6px 0 4px">Khung ở giây ${t.toFixed(2)} (đúng như video sẽ ra; bấm ảnh để xem to)</div><a href="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" target="_blank"><img src="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" style="width:200px;border-radius:6px;border:1px solid #333"></a>`;}
 async function dungVideo(theoTL,nhap){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   if(!nhap&&!f.tieu_de.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return; if(nhap)f.nhap=true;
   luuDuAn('(tự lưu) lần dựng gần nhất',true);
-  if(theoTL){ if(!TL)return; if(TL.nhac&&f.nhac){f.nhac=TL.nhac; f.nhac_tu=TL.nhac_tu;} f.diem_cat=TL.canh.slice(1).map(c=>+c.t0.toFixed(3)); f.phong_cach=TL.phong_cach||'cu';
-    f.canh=TL.canh.map(c=>({anh:c.anh,kieu:c.kieu,chuyen:c.chuyen||'',toc_do:+c.toc_do||1,chuyen_dong:c.chuyen_dong,lop_phu:c.lop_phu||''})); }
+  if(theoTL){ if(!TL)return; ganTL(f); }
   const r=await api('/api/dung',f); if(r.loi)return alert(r.loi); theoDoi(r.id,(nhap?'Dựng NHÁP: ':'Dựng video: ')+(f.tieu_de||'MY GUNPLA'));}
 // ---- luu / mo du an
 function goiDuAn(){ const o={}; document.querySelectorAll('input[id^="d_"],select[id^="d_"],textarea[id^="d_"]').forEach(e=>o[e.id]=e.type=='checkbox'?e.checked:e.value);
@@ -839,6 +848,16 @@ async function taiKhac(){ const vs=await api('/api/video'); if(Array.isArray(vs)
 async function ccDon(k,t){ const r=await api('/api/cong_cu',{cong_cu:k,ten_viec:t}); if(r.loi)return alert(r.loi); theoDoi(r.id,t,'khac_kq');}
 async function kiemTra(){ const r=await api('/api/cong_cu',{cong_cu:'kiem_tra',video:$('k_vid').value}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Kiểm tra TikTok: '+ten($('k_vid').value),'khac_kq');}
 async function demoChuyen(){ if(ACHON.length<2)return alert('Chọn 2 ảnh ở thẻ Chỉnh ảnh trước.'); const r=await api('/api/cong_cu',{cong_cu:'demo_chuyen',anh:ACHON.slice(0,2),tuy_chon:{chi:$('k_chuyen').value}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Demo chuyển cảnh','khac_kq');}
+const MB=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB';
+async function xemBoNho(){ $('bn_ds').innerHTML='<span class="mu">Đang đo…</span>'; const r=await api('/api/bo_nho'); if(r.loi)return $('bn_ds').textContent=r.loi;
+  $('bn_ds').innerHTML=r.map(n=>`<label class="small" style="display:flex;gap:6px;align-items:flex-start;margin:3px 0" title="${esc(n.vi_du.join(', '))}">
+    <input type="checkbox" data-bn="${n.key}" ${n.mac_dinh&&n.so?'checked':''} ${n.so?'':'disabled'}><span><b>${esc(n.ten)}</b> – ${n.so} tệp, ${MB(n.byte)}<br><span class="mu">${esc(n.mo_ta)}</span></span></label>`).join('')
+    +`<div class="small" style="margin-top:4px">Tổng: <b>${MB(r.reduce((a,n)=>a+n.byte,0))}</b></div>`;}
+async function donBoNho(){ const ks=[...document.querySelectorAll('[data-bn]:checked')].map(e=>e.dataset.bn); if(!ks.length)return alert('Chưa tích mục nào. Bấm "Xem dung lượng" trước.');
+  const ten=ks.map(k=>document.querySelector(`[data-bn="${k}"]`).parentElement.querySelector('b').textContent);
+  if(!confirm('Đưa vào Thùng rác:\n- '+ten.join('\n- ')+'\n\nKhôi phục được từ Thùng rác. Tiếp tục?'))return;
+  const r=await api('/api/don',{nhom:ks}); alert('Đã đưa '+r.so+' tệp ('+MB(r.byte||0)+') vào Thùng rác.'+(r.con?' Còn '+r.con+' tệp không dọn được (đang mở?).':'')); xemBoNho();}
+async function moClipODung(){ moTab('dung'); TM.d=TM.c||'clip lam edit'; $('d_tm').textContent=TM.d; await taiAnhDung(); }
 async function dungClip(){ const r=await api('/api/cong_cu',{cong_cu:'dung_clip',thu_muc:TM.c,tuy_chon:{tieu_de:$('c_td').value,do_dai:$('c_dai').value,chong_rung:$('c_cr').value,nhac:$('c_nhac').value.trim()}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng từ clip');}
 
 // ================= KET QUA
