@@ -143,6 +143,10 @@ video{max-width:100%;border-radius:8px;background:#000}
     <button data-t="khac">Công cụ khác</button>
     <button data-t="kq">Kết quả</button>
   </nav>
+  <span style="flex:1"></span>
+  <div class="small" style="display:flex;gap:6px;align-items:center;white-space:nowrap" title="Âm lượng nghe nhạc / xem video trong phần mềm (không đổi âm lượng video xuất ra)">
+    <button class="b s" id="al_tat" onclick="tatTieng()" style="min-width:34px">🔊</button>
+    <input type="range" id="al" min="0" max="100" step="1" value="80" style="width:110px" oninput="datAmLuong(+this.value)"><span id="al_so" class="mu" style="width:34px">80%</span></div>
 </header>
 <main>
 <div id="thieu"></div>
@@ -256,7 +260,7 @@ video{max-width:100%;border-radius:8px;background:#000}
   <div class="card">
     <div class="pathbar" style="margin-bottom:8px">
       <input type="text" id="n_tim" placeholder="Tìm tên bài, tác giả, id…" style="max-width:320px" oninput="veNhac()">
-      <select id="n_sx" style="width:auto" onchange="veNhac()"><option value="moi">Mới thêm trước</option><option value="bpm">BPM tăng dần</option><option value="-bpm">BPM giảm dần</option><option value="dai">Ngắn trước</option><option value="ten">Theo tên</option></select>
+      <select id="n_sx" style="width:auto" onchange="veNhac()"><option value="moi">Mới thêm trước</option><option value="bpm">BPM tăng dần</option><option value="-bpm">BPM giảm dần</option><option value="dai">Ngắn trước</option><option value="-dai">Dài trước</option><option value="ten">Theo tên</option></select>
       <span class="mu" id="n_dem"></span>
     </div>
     <div class="chips" id="n_chip">
@@ -713,6 +717,14 @@ function ngheCanh(){ if(!TL||!TL.nhac_p)return; const c=TL.canh[SEL]; NAU.pause(
   const go=()=>{AU.currentTime=TL.nhac_tu+Math.max(0,c.t0-0.6); NGHE_DEN=TL.nhac_tu+c.t1+0.3; AU.play(); $('tl_play').textContent='■ Dừng'; loop();};
   AU.readyState>0?go():AU.addEventListener('loadedmetadata',go,{once:true});}
 const AU=new Audio(); let AUraf=0;
+// ---- am luong chung cho moi trinh phat (nhac, dong thoi gian, video) - nho cho lan sau
+let AL=+(localStorage.getItem('am_luong')??80), AL_CU=AL||80;
+function apAmLuong(){ document.querySelectorAll('audio,video').forEach(m=>m.volume=AL/100); [AU,typeof NAU!='undefined'?NAU:null].forEach(m=>{if(m)m.volume=AL/100;});
+  $('al').value=AL; $('al_so').textContent=AL+'%'; $('al_tat').textContent=AL==0?'🔇':AL<40?'🔈':'🔊';}
+function datAmLuong(v){ AL=Math.max(0,Math.min(100,v)); if(AL)AL_CU=AL; try{localStorage.setItem('am_luong',AL)}catch(e){} apAmLuong();}
+function tatTieng(){ datAmLuong(AL?0:AL_CU); }
+document.addEventListener('play',e=>{ if(e.target&&'volume' in e.target)e.target.volume=AL/100; },true);
+setTimeout(apAmLuong,0);
 function choiNhac(){ if(!TL||!TL.nhac_p)return alert('Không phát được nhạc của bản xem trước.');
   if(!AU.paused){AU.pause();return;} NAU.pause();
   if(AU.dataset.src!=TL.nhac_p){AU.src=tep(TL.nhac_p);AU.dataset.src=TL.nhac_p;}
@@ -771,7 +783,7 @@ const goiY=b=>!b?'':b<115?'chill / điện ảnh':b<135?'hành động / công n
 function veNhac(){ const t=$('n_tim').value.toLowerCase(), dai=+$('d_dai').value||20, on=id=>$(id).classList.contains('on');
   let ds=NHAC.filter(r=>r.file.toLowerCase().includes(t)&&(NK=='tat'||(NK=='cham'&&r.bpm&&r.bpm<115)||(NK=='vua'&&r.bpm>=115&&r.bpm<135)||(NK=='nhanh'&&r.bpm>=135))
     &&(!on('n_chua')||!r.da_dung)&&(!on('n_boloi')||r.loai!='loi_noi')&&(!on('n_du')||r.dai>=dai+1)&&(!on('n_chac')||(r.nhip!='kho'&&r.nhip!='cham')));
-  const sx=$('n_sx').value; ds.sort((a,b)=>sx=='moi'?b.moi-a.moi:sx=='bpm'?a.bpm-b.bpm:sx=='-bpm'?b.bpm-a.bpm:sx=='dai'?a.dai-b.dai:(a.ten+a.tac_gia).localeCompare(b.ten+b.tac_gia));
+  const sx=$('n_sx').value; ds.sort((a,b)=>sx=='moi'?b.moi-a.moi:sx=='bpm'?a.bpm-b.bpm:sx=='-bpm'?b.bpm-a.bpm:sx=='dai'?a.dai-b.dai:sx=='-dai'?b.dai-a.dai:(a.ten+a.tac_gia).localeCompare(b.ten+b.tac_gia));
   $('n_dem').textContent=ds.length+' / '+NHAC.length+' bài';
   const dang=f=>NCUR==f&&!NAU.paused;
   $('n_list').innerHTML=ds.slice(0,400).map((r,i)=>`<div class="mc ${dang(r.file)?'play':''}" data-i="${NHAC.indexOf(r)}">
