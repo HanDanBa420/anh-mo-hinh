@@ -118,15 +118,20 @@ def xoay(a, flip):
 
 def rua(f, out_dir):
     r = rawpy.imread(f)
+    pat = np.array(r.raw_pattern).copy()   # doc truoc: ban nho (half_size) lam mat mau CFA
     flip = r.sizes.flip                     # doc truoc: postprocess(user_flip=0) ghi de gia tri nay
     cam = r.postprocess(output_color=rawpy.ColorSpace.raw, use_camera_wb=True, no_auto_bright=True, gamma=(1, 1),
                         output_bps=16, user_flip=0, demosaic_algorithm=rawpy.DemosaicAlgorithm.AHD,
                         highlight_mode=rawpy.HighlightMode.Blend,
-                        fbdd_noise_reduction=rawpy.FBDDNoiseReductionMode.Light).astype(np.float32) / 65535
+                        fbdd_noise_reduction=rawpy.FBDDNoiseReductionMode.Light,
+                        half_size=E('NHO') == '1').astype(np.float32) / 65535    # NHO=1: ban nho xem thu (phan mem)
     H, W, _ = cam.shape
     # 1) bu toi goc theo bang cua chinh may chup
     maps = doc_gainmap(f)
-    gm = gain_rgb(maps, r.raw_pattern, H, W) if maps else None
+    k_ = 2 if E('NHO') == '1' else 1
+    gm = gain_rgb(maps, pat, H * k_, W * k_) if maps else None
+    if gm is not None and k_ > 1:
+        gm = cv2.resize(gm, (W, H), interpolation=cv2.INTER_AREA)
     if gm is not None:
         cam *= gm
         bu = 'GainMap %.2f-%.2f' % (gm.min(), gm.max())

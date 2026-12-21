@@ -292,7 +292,7 @@ def ds_lut():
     for f in sorted(glob.glob(os.path.join(ROOT, "preset", "LUT_*.cube"))):
         m = re.match(r"LUT_([A-Z]|T\d\d)_(.*)\.cube", os.path.basename(f))
         if m:
-            out.append({"ma": m.group(1), "ten": m.group(2).replace("_", " ")})
+            out.append({"ma": m.group(1), "ten": m.group(2).replace("_", " "), "file": os.path.basename(f)})
     return out
 
 
@@ -574,6 +574,9 @@ def cong_cu(d):
         cmds = [[PY, T("do_nhip.py")]]
     elif ten == "tu_kiem_tra":
         cmds = [[PY, T("tu_kiem_tra.py")]]
+    elif ten == "nhac_moi":                                # nhan nhac moi = cap nhat danh sach + do nhip
+        cmds = [[PY, T("phan_loai_nhac.py")], [PY, T("do_nhip.py")]]
+        ra = [DIRS["nhac"]]
     elif ten == "phan_loai_nhac":
         cmds = [[PY, T("phan_loai_nhac.py")]]
         ra = [DIRS["nhac"]]
@@ -731,6 +734,18 @@ class H(BaseHTTPRequestHandler):
                                    stdin=subprocess.DEVNULL, timeout=60)
                     if not os.path.isfile(cp):
                         return self._json({"loi": "không đọc được clip"}, 500)
+                if not os.path.isfile(cp) and fp.lower().endswith(".dng"):        # anh nho cua RAW: JPG cung ten, hoac anh nhung trong DNG
+                    st = os.path.splitext(fp)[0]
+                    cung = next((st + e for e in (".jpg", ".JPG", ".jpeg") if os.path.isfile(st + e)), None)
+                    if cung:
+                        im = ImageOps.exif_transpose(Image.open(cung)).convert("RGB")
+                    else:
+                        import rawpy
+                        with rawpy.imread(fp) as r_:
+                            th = r_.extract_thumb()
+                        im = ImageOps.exif_transpose(Image.open(io.BytesIO(th.data))).convert("RGB") if th.format == rawpy.ThumbFormat.JPEG else Image.fromarray(th.data)
+                    im.thumbnail((w, w * 2))
+                    im.save(cp, quality=85)
                 if not os.path.isfile(cp):
                     im = ImageOps.exif_transpose(Image.open(fp)).convert("RGB")
                     im.thumbnail((w, w * 2))
@@ -803,9 +818,13 @@ class H(BaseHTTPRequestHandler):
                 su = {"0": 0, "1": 0.3, "2": 0.6, "3": 0.9}[str(d.get("suong", 2))]
                 duoi = "_v2_keo%s_net%s_nhieu%s_suong%s" % (d.get("keo", 2), d.get("net", 0), d.get("nhieu", 1), d.get("suong", 2))
                 env = {"KEO_SANG_TOI": str(keo), "LAM_NET": str(net), "KHU_NHIEU": str(nh), "KHU_SUONG": str(su), "DUOI": duoi}
-                os.makedirs(DIRS["raw"], exist_ok=True)
-                jid = chay("raw", [PY, os.path.join(TOOLS, "rua_raw.py"), DIRS["raw"]] + fs, env, ra_dir=DIRS["raw"],
-                           ten="Rửa RAW: %d file" % len(fs))
+                od = DIRS["raw"]
+                if d.get("thu"):                       # thu nhanh 1 anh: ban nho (half_size), luu o _work
+                    fs, od = fs[:1], os.path.join(ROOT, "_work", "raw_thu")
+                    env.update({"NHO": "1", "DUOI": "_thu"})
+                os.makedirs(od, exist_ok=True)
+                jid = chay("raw", [PY, os.path.join(TOOLS, "rua_raw.py"), od] + fs, env, ra_dir=od,
+                           ten=("Thử rửa RAW" if d.get("thu") else "Rửa RAW: %d file" % len(fs)))
                 self._json({"id": jid})
             elif u.path == "/api/tach_nen":
                 fs = [trong_root(os.path.join(ROOT, f)) for f in d.get("anh", [])]
