@@ -910,6 +910,8 @@ def main(plan_path):
             print("Xem khung: %.2fs -> %s" % (t, XK["ra"]))
             return
         proc.stdin.write(np.ascontiguousarray(frame).tobytes())
+        if f % max(1, nframes // 40) == 0 or f == nframes - 1:      # tien do cho phan mem (thanh % + thoi gian con lai)
+            print("TIEN_DO %d/%d" % (f + 1, nframes), flush=True)
     proc.stdin.close()
     proc.wait()
     nfx = sum(1 for c in range(1, n_shots) if cut_name[c] != "cat_thang")

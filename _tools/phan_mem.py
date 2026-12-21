@@ -282,6 +282,8 @@ def ds_video():
     return [{"file": f, "p": tuong_doi(os.path.join(d, f)),
              "mb": round(os.path.getsize(os.path.join(d, f)) / 1e6, 1),
              "bia": os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")),
+             "caption": os.path.isfile(os.path.join(d, f[:-4] + "_caption.txt")),
+             "khong_nhac": os.path.isfile(os.path.join(d, f[:-4] + "_khong_nhac.mp4")),
              "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:300]]
 
 
