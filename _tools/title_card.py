@@ -64,6 +64,49 @@ def _finish(ov):
     return rgb, out_a[..., None]
 
 
+def chan(tai_khoan="", goc=""):
+    """Dong chu nho o mep duoi (trong vien mong): @tai khoan ben trai, goc/nguon ben phai.
+    Tra ve (rgb, alpha) giong render(); None neu ca 2 trong. Chu Han dung Microsoft YaHei, con lai Segoe UI (co dau tieng Viet)."""
+    tai_khoan, goc = (tai_khoan or "").strip(), (goc or "").strip()
+    if not tai_khoan and not goc:
+        return None
+    if tai_khoan and not tai_khoan.startswith("@"):
+        tai_khoan = "@" + tai_khoan
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+
+    def doan(text):                       # tach thanh cac doan: chu Han/Nhat/Han Quoc -> YaHei, con lai -> Segoe UI (co dau tieng Viet)
+        out = []
+        for c in text:
+            han = "\u3000" <= c <= "\u9fff" or "\uac00" <= c <= "\ud7af" or "\uff00" <= c <= "\uffef"
+            if out and out[-1][0] == han:
+                out[-1][1] += c
+            else:
+                out.append([han, c])
+        return out
+
+    def rong(text, size):
+        return sum(d.textlength(t, font=ImageFont.truetype(FD + ("\\msyhbd.ttc" if h else "\\segoeuib.ttf"), size)) for h, t in doan(text))
+
+    le, y, max_w = 78, H - 118, (W - 2 * 78) * (0.48 if (tai_khoan and goc) else 1.0)
+    for text, ben in ((tai_khoan, "trai"), (goc, "phai")):
+        if not text:
+            continue
+        sz = 40
+        while sz > 22 and rong(text, sz) > max_w:
+            sz -= 2
+        tw = rong(text, sz)
+        if not (tai_khoan and goc):
+            x = (W - tw) / 2                  # chi 1 dong -> canh giua
+        else:
+            x = le if ben == "trai" else W - le - tw
+        for h, t in doan(text):
+            f = ImageFont.truetype(FD + ("\\msyhbd.ttc" if h else "\\segoeuib.ttf"), sz)
+            d.text((x, y + (-2 if h else 0)), t, font=f, fill=(255, 255, 255, 235))
+            x += d.textlength(t, font=f)
+    return _finish(ov)
+
+
 WHITE = (255, 255, 255, 255)
 DARK = (20, 22, 30, 220)
 

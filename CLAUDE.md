@@ -35,6 +35,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Luôn có title card hiện đầy đủ ngay khung hình đầu (làm ảnh bìa). Nếu chưa có tên thì hỏi hoặc đề xuất tên.
 - Kiểu chữ: chữ Nhật to ở giữa + chữ Anh nhỏ bên dưới (vd 戦術メイド / TACTICAL MAID, kiểu `nhat_anh`), tối giản: không viền đen quanh chữ, chỉ bóng mờ nhẹ.
 - Viền mảnh (`vien` "mong") chỉ hiện cùng tiêu đề ở đầu video, tắt cùng lúc với chữ.
+- Dòng @ + gốc (2026-12-21): plan `"tai_khoan"` (tự thêm @) và `"goc"` (ghi y như muốn hiện) → chữ nhỏ ở mép dưới trong viền mảnh, @ góc trái, gốc góc phải (chỉ 1 thì canh giữa), hiện và tắt cùng tiêu đề, có cả trên ảnh bìa (`title_card.chan`, chữ Hán dùng YaHei, còn lại Segoe UI). Phần mềm: 2 ô dưới tiêu đề, ô @ tự nhớ cho lần sau; để trống = không hiện.
 - Mở đầu: ảnh nhân vật đầu tiên hiện dần (fade in 0.8 giây từ độ sáng 20%, `fade_vao`/`fade_tu`) trong khi chữ tiêu đề hiện đủ ngay khung đầu; giữ cảnh nhân vật đầu ít nhất 1.6 giây rồi mới cắt nhanh (`giu_dau`). Cảnh thứ 2 giữ ít nhất 1 giây (`giu_canh_2`). Kết: cảnh cuối giữ ~1.8 giây (`giu_cuoi`) rồi tối dần 1 giây (`fade_ra`).
 
 **Lớp phủ**

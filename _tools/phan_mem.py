@@ -280,6 +280,7 @@ def tao_plan(d, xem_truoc=None):
         ra = ra[:-4] + "_NHAP.mp4"
     plan = {"thu_muc": thu_muc, "ra": ra, "anh": anh, "nhap": bool(d.get("nhap")),
             "tieu_de": en, "phu_de": "", "kieu_tieu_de": "nhat_anh" if jp else "anh", "tieu_de_nhat": jp,
+            "tai_khoan": (d.get("tai_khoan") or "").strip(), "goc": (d.get("goc") or "").strip(),
             "vien": "mong", "zoom_can": 1.7, "hieu_ung": [], "seed": int(d.get("seed") or time.time() % 1000),
             "tu_do_mat": True, "lop_phu": bool(d.get("lop_phu", True)), "do_dai": do_dai, "so_kieu": 0, "ti_le_chuyen": 1.0,
             "chuyen_canh": "manh", "phong_cach": False if pc == "cu" else pc}

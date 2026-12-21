@@ -175,6 +175,8 @@ video{max-width:100%;border-radius:8px;background:#000}
       <div class="two">
         <label class="f"><span>Tiêu đề tiếng Anh (chữ nhỏ)</span><input type="text" id="d_en" placeholder="vd TACTICAL MAID"></label>
         <label class="f"><span>Tiêu đề tiếng Nhật (chữ to)</span><input type="text" id="d_jp" placeholder="vd 戦術メイド"></label>
+        <label class="f"><span>@ tài khoản (góc dưới trái, hiện cùng tiêu đề)</span><input type="text" id="d_tk" placeholder="vd @ten_kenh – để trống = không hiện"></label>
+        <label class="f"><span>Gốc / nguồn (góc dưới phải, ghi y như muốn hiện)</span><input type="text" id="d_goc" placeholder="vd Gốc: Bandai MG Exia · ảnh: @abc"></label>
       </div>
       <div class="two">
         <label class="f"><span>Độ dài (giây)</span><input type="number" id="d_dai" value="20" min="6" max="60"></label>
@@ -426,6 +428,8 @@ async function trangThai(){ const s=await api('/api/trang_thai'); if(s.loi)retur
    <code>${esc(s.lenh_cai)}</code></div>`:'';}
 async function caiGoi(){ const r=await api('/api/cong_cu',{cong_cu:'cai_goi',ten_viec:'Cài gói Python thiếu'}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Cài gói Python thiếu');}
 trangThai();
+// nho @ tai khoan cho lan sau (thuong khong doi)
+$('d_tk').value=localStorage.getItem('tai_khoan')||''; $('d_tk').addEventListener('change',()=>localStorage.setItem('tai_khoan',$('d_tk').value.trim()));
 
 const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit',a:'anh lam edit',c:'clip lam edit'}; let TMK=null,TMP='',TMDS=null;
 const TM_TEN={d:'ảnh để dựng video',r:'file RAW',x:'ảnh để tách nền / xóa vật',a:'ảnh để chỉnh',c:'clip quay'};
@@ -559,7 +563,7 @@ function matDoTD(){ api('/api/do_mat',{thu_muc:TM.d,anh:[MF]}).then(r=>{ if(r.lo
   api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();});}
 function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();}
 
-function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,do_dai:$('d_dai').value,
+function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),goc:$('d_goc').value.trim(),do_dai:$('d_dai').value,
   nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
   chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
 async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');

@@ -39,7 +39,7 @@ def anh_bia(base, ve_chu, path, vien=None):
     H, W = base.shape[:2]
     if ve_chu is not None:
         a = _alpha(ve_chu, base.shape)
-        rows = np.where(a[:, int(W * 0.15):int(W * 0.85)].max(axis=1) > 0.15)[0]
+        rows = np.where(a[:int(H * 0.85), int(W * 0.15):int(W * 0.85)].max(axis=1) > 0.15)[0]   # bo dong @/goc o mep duoi
         if len(rows):
             y0, y1 = rows.min() / H, rows.max() / H
             c, s = (y0 + y1) / 2, max(0.05, (y1 - y0) / 2 * 1.3)

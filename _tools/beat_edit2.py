@@ -610,6 +610,12 @@ def main(plan_path):
         import title_card as TC
         t_rgb, t_a = TC.render(plan.get("kieu_tieu_de", "nhat_anh"), plan["tieu_de"], plan.get("tieu_de_nhat", ""),
                                plan.get("phu_de", ""))
+        ch = TC.chan(plan.get("tai_khoan", ""), plan.get("goc", ""))     # @tai khoan + goc o mep duoi, di cung tieu de
+        if ch is not None:
+            c_rgb, c_a = ch
+            t_rgb = t_rgb * t_a + c_rgb * c_a * (1 - t_a)
+            t_a = t_a + c_a * (1 - t_a)
+            t_rgb = t_rgb / np.maximum(t_a, 1e-6)
     out = plan["ra"]
     os.makedirs(os.path.dirname(out), exist_ok=True)
     cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
