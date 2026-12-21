@@ -283,6 +283,8 @@ def ds_video():
              "mb": round(os.path.getsize(os.path.join(d, f)) / 1e6, 1),
              "bia": os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")),
              "caption": os.path.isfile(os.path.join(d, f[:-4] + "_caption.txt")),
+             "du_an": os.path.isfile(os.path.join(DU_AN_VIDEO, f[:-4] + ".json")),
+             "loai": "nhap" if "_NHAP" in f else ("demo" if re.search(r"^(DEMO|TEST)_|_thu(_|\.|$)|_thu_", f) else "that"),
              "khong_nhac": os.path.isfile(os.path.join(d, f[:-4] + "_khong_nhac.mp4")),
              "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:300]]
 
@@ -329,6 +331,7 @@ def thu_muc_con(tm):
 
 
 DU_AN = os.path.join(ROOT, "_work", "du_an")
+DU_AN_VIDEO = os.path.join(ROOT, "_work", "du_an_video")      # du an da dung ra tung video (nut "Sua tiep" o the Ket qua)
 
 
 def luu_du_an(ten, du_lieu):
@@ -701,6 +704,12 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/du_an_mo":
                 fp = os.path.join(DU_AN, os.path.basename(unquote(q.get("file", ""))))
                 self._json(json.load(open(fp, encoding="utf-8"))["du_lieu"])
+            elif u.path == "/api/du_an_video":
+                st = os.path.splitext(os.path.basename(unquote(q.get("p", ""))))[0]
+                fp = os.path.join(DU_AN_VIDEO, st + ".json")
+                if not os.path.isfile(fp):
+                    return self._json({"loi": "Video này dựng trước khi có tính năng Sửa tiếp, nên không còn dự án đi kèm."}, 404)
+                self._json(json.load(open(fp, encoding="utf-8")))
             elif u.path == "/api/video":
                 self._json(ds_video())
             elif u.path == "/api/song_nhac":
@@ -763,6 +772,9 @@ class H(BaseHTTPRequestHandler):
         try:
             if u.path == "/api/dung":
                 plan, ra = tao_plan(d)
+                if isinstance(d.get("du_an"), dict):
+                    os.makedirs(DU_AN_VIDEO, exist_ok=True)
+                    json.dump(d["du_an"], open(os.path.join(DU_AN_VIDEO, os.path.splitext(os.path.basename(ra))[0] + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
                 jid = chay("dung", [PY, os.path.join(TOOLS, "beat_edit2.py"), plan], ra_file=ra,
                            ten="Dựng video: " + (d.get("tieu_de") or "MY GUNPLA"))
                 self._json({"id": jid, "plan": tuong_doi(plan)})
@@ -791,6 +803,15 @@ class H(BaseHTTPRequestHandler):
                 self._json(json.loads(m.group(1)))
             elif u.path == "/api/du_an_luu":
                 self._json(luu_du_an(d.get("ten") or "du an", d.get("du_lieu") or {}))
+            elif u.path == "/api/xoa_video":
+                fp = trong_root(os.path.join(ROOT, d.get("p", "")))
+                if not fp or not fp.lower().endswith(".mp4") or os.path.normcase(os.path.dirname(os.path.abspath(fp))) != os.path.normcase(os.path.abspath(DIRS["video"])):
+                    return self._json({"loi": "Chỉ xóa được video trong ket qua/video"}, 400)
+                st = fp[:-4]
+                ds = [x for x in (fp, st + "_khong_nhac.mp4", st + "_nhe.mp4", st + "_bia.jpg", st + "_caption.txt",
+                                  os.path.join(DU_AN_VIDEO, os.path.basename(st) + ".json")) if os.path.isfile(x)]
+                vao_thung_rac(ds)
+                self._json({"ok": True, "so": len(ds)})
             elif u.path == "/api/du_an_xoa":
                 fp = os.path.join(DU_AN, os.path.basename(d.get("file", "")))
                 if os.path.isfile(fp) and fp.endswith(".json"):

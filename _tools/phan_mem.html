@@ -97,6 +97,9 @@ video{max-width:100%;border-radius:8px;background:#000}
 .mc .pl{width:40px;height:40px;border-radius:50%;border:0;background:var(--pn3);color:var(--tx);font-size:15px;cursor:pointer;flex:none}
 .mc.play .pl{background:var(--ac)}
 .mc .bd{flex:1;min-width:0}
+.mc .yt{background:none;border:0;color:#777;font-size:20px;cursor:pointer;padding:0 2px;flex:none}
+.mc .yt.on{color:#ffc94a}
+#n_moi{align-items:center;gap:10px}
 .mc .tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .tg{font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .meta{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
@@ -358,7 +361,9 @@ body.co_dock #viec{bottom:72px}
       <span class="chip on" id="n_boloi">Bỏ bài có lời nói</span>
       <span class="chip" id="n_du">Đủ dài cho video (≥ độ dài đã đặt)</span>
       <span class="chip" id="n_chac" title="Bỏ bài nhịp khó bắt và bài đo ra quá chậm (cắt sẽ thưa)">Nhịp chắc (dễ cắt)</span>
+      <span class="chip" id="n_yt" title="Chỉ hiện bài đã gắn sao">⭐ Yêu thích</span>
     </div>
+    <div id="n_moi" class="warn" style="display:none;margin-top:10px"></div>
     <div class="mlist" id="n_list"></div>
   </div>
 </section>
@@ -514,7 +519,9 @@ body.co_dock #viec{bottom:72px}
 
 <!-- ================= KET QUA ================= -->
 <section class="tab" id="t_kq">
-  <div class="pathbar"><button class="b" onclick="taiVideo()">Tải lại</button><button class="b" onclick="moThuMuc('ket qua/video')">Mở thư mục</button></div>
+  <div class="pathbar"><button class="b" onclick="taiVideo()">Tải lại</button><button class="b" onclick="moThuMuc('ket qua/video')">Mở thư mục</button>
+    <div class="chips" id="k_loc" style="margin-left:8px"><span class="chip on" data-k="">Tất cả</span><span class="chip" data-k="that">🎬 Bản thật</span><span class="chip" data-k="nhap">⚡ Nháp</span><span class="chip" data-k="demo">🧪 Demo / thử</span></div>
+    <span class="mu small" id="k_dem"></span></div>
   <div class="vlist" id="k_list"></div>
 </section>
 </main>
@@ -879,7 +886,7 @@ async function xemKhung(){ if(!TL)return; const c=TL.canh[SEL], v=$('e_xkv').val
   o.innerHTML=`<div class="small mu" style="margin:6px 0 4px">Khung ở giây ${t.toFixed(2)} (đúng như video sẽ ra; bấm ảnh để xem to)</div><a href="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" target="_blank"><img src="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" style="width:200px;border-radius:6px;border:1px solid #333"></a>`;}
 async function dungVideo(theoTL,nhap){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   if(!nhap&&!f.tieu_de.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return; if(nhap)f.nhap=true;
-  luuDuAn('(tự lưu) lần dựng gần nhất',true);
+  luuDuAn('(tự lưu) lần dựng gần nhất',true); f.du_an=goiDuAn();
   if(theoTL){ if(!TL)return; ganTL(f); }
   const r=await api('/api/dung',f); if(r.loi)return alert(r.loi); theoDoi(r.id,(nhap?'Dựng NHÁP: ':'Dựng video: ')+(f.tieu_de||'MY GUNPLA'));}
 // ---- luu / mo du an
@@ -908,19 +915,26 @@ async function apDuAn(j){ TM.d=j.thu_muc; $('d_tm').textContent=j.thu_muc; await
 
 // ================= NHAC
 let NHAC=[],NK='tat',NAU=new Audio(),NCUR=null;
+const YT=new Set((()=>{try{return JSON.parse(localStorage.getItem('nhac_yt')||'[]')}catch(e){return []}})());
+async function doNhacMoi(){ const b=$('n_do'); if(b){b.disabled=true;b.textContent='Đang đo…';}
+  const r=await api('/api/cong_cu',{cong_cu:'nhac_moi',ten_viec:'Nhận nhạc mới'}); if(r.loi)return alert(r.loi);
+  theoDoi(r.id,'Nhận nhạc mới',null,()=>taiNhac());}
 async function taiNhac(){const r=await api('/api/nhac'); NHAC=Array.isArray(r)?r:[]; veNhac();}
 document.querySelectorAll('#n_chip .chip').forEach(c=>c.onclick=()=>{NK=c.dataset.k;document.querySelectorAll('#n_chip .chip').forEach(x=>x.classList.toggle('on',x==c));veNhac();});
-['n_chua','n_boloi','n_du','n_chac'].forEach(id=>$(id).onclick=()=>{$(id).classList.toggle('on');veNhac();});
+['n_chua','n_boloi','n_du','n_chac','n_yt'].forEach(id=>$(id).onclick=()=>{$(id).classList.toggle('on');veNhac();});
 const mauBpm=b=>!b?'#777':b<115?'#7fc8ff':b<135?'#ffd166':'#ff7b6b';
 const goiY=b=>!b?'':b<115?'chill / điện ảnh':b<135?'hành động / công nghệ':'phonk / công nghệ';
 function veNhac(){ const t=$('n_tim').value.toLowerCase(), dai=+$('d_dai').value||20, on=id=>$(id).classList.contains('on');
   let ds=NHAC.filter(r=>r.file.toLowerCase().includes(t)&&(NK=='tat'||(NK=='cham'&&r.bpm&&r.bpm<115)||(NK=='vua'&&r.bpm>=115&&r.bpm<135)||(NK=='nhanh'&&r.bpm>=135))
-    &&(!on('n_chua')||!r.da_dung)&&(!on('n_boloi')||r.loai!='loi_noi')&&(!on('n_du')||r.dai>=dai+1)&&(!on('n_chac')||(r.nhip!='kho'&&r.nhip!='cham')));
+    &&(!on('n_chua')||!r.da_dung)&&(!on('n_boloi')||r.loai!='loi_noi')&&(!on('n_du')||r.dai>=dai+1)&&(!on('n_chac')||(r.nhip!='kho'&&r.nhip!='cham'))&&(!on('n_yt')||YT.has(r.file)));
   const sx=$('n_sx').value; ds.sort((a,b)=>sx=='moi'?b.moi-a.moi:sx=='bpm'?a.bpm-b.bpm:sx=='-bpm'?b.bpm-a.bpm:sx=='dai'?a.dai-b.dai:sx=='-dai'?b.dai-a.dai:(a.ten+a.tac_gia).localeCompare(b.ten+b.tac_gia));
-  $('n_dem').textContent=ds.length+' / '+NHAC.length+' bài';
+  $('n_dem').textContent=ds.length+' / '+NHAC.length+' bài'+(YT.size?' · ⭐ '+YT.size:'');
+  const chua=NHAC.filter(r=>!r.bpm||!r.dai||!r.nhip);
+  $('n_moi').style.display=chua.length?'flex':'none';
+  if(chua.length)$('n_moi').innerHTML=`<span>🆕 Có <b>${chua.length}</b> bài mới chưa đo BPM / độ dài / nhịp (vd: ${esc((chua[0].ten||chua[0].file).slice(0,40))}). Chưa đo thì bộ dựng vẫn chạy nhưng không lọc / cảnh báo được.</span><span style="flex:1"></span><button class="b s p" id="n_do" onclick="doNhacMoi()">Đo ngay</button>`;
   const dang=f=>NCUR==f&&!NAU.paused;
   $('n_list').innerHTML=ds.slice(0,400).map((r,i)=>`<div class="mc ${dang(r.file)?'play':''}" data-i="${NHAC.indexOf(r)}">
-    <button class="pl">${dang(r.file)?'❚❚':'▶'}</button>
+    <button class="pl">${dang(r.file)?'❚❚':'▶'}</button><button class="yt ${YT.has(r.file)?'on':''}" title="Gắn / bỏ sao yêu thích">${YT.has(r.file)?'★':'☆'}</button>
     <div class="bd"><div class="tn" title="${esc(r.file)}">${esc(r.ten||r.file)}</div><div class="tg">${esc(r.tac_gia)}</div>
       <div class="meta"><span class="bpm" style="background:${mauBpm(r.bpm)}">${r.bpm?Math.round(r.bpm)+' BPM':'? BPM'}</span><span class="tag">${r.dai?Math.round(r.dai)+'s':'?'}</span>
         ${r.bpm?`<span class="tag">${goiY(r.bpm)}</span>`:''}${r.loai=='loi_noi'?'<span class="tag dd">có lời nói</span>':''}${r.nhip=='kho'?`<span class="tag dd" title="Chỉ ${Math.round((r.trung||0)*100)}% điểm nhịp có tiếng trống rõ – cắt dễ lệch">⚠ nhịp khó bắt</span>`:r.nhip=='cham'?'<span class="tag dd" title="Máy đo ra nhịp chậm (thường là đo nửa nhịp) – video sẽ cắt thưa">⚠ đo ra chậm, cắt thưa</span>':r.nhip=='chac'?'<span class="tag">nhịp chắc</span>':''}${r.da_dung?`<span class="tag dd">đã dùng ${r.da_dung} lần</span>`:''}</div>
@@ -928,6 +942,7 @@ function veNhac(){ const t=$('n_tim').value.toLowerCase(), dai=+$('d_dai').value
     <button class="b s dg">Dùng</button></div>`).join('');
   $('n_list').querySelectorAll('.mc').forEach(e=>{ const r=NHAC[+e.dataset.i];
     e.querySelector('.pl').onclick=()=>ngheBai(r.file); e.querySelector('.dg').onclick=()=>dungBai(r);
+    e.querySelector('.yt').onclick=()=>{ YT.has(r.file)?YT.delete(r.file):YT.add(r.file); localStorage.setItem('nhac_yt',JSON.stringify([...YT])); veNhac(); };
     e.querySelector('.prog').onclick=ev=>tuaBai(ev,r.file);});}
 function ngheBai(f){ if(NCUR==f&&!NAU.paused){NAU.pause();veNhac();return;} if(NCUR!=f){NAU.src=tep('nhac/'+f);NCUR=f;} AU.pause(); NAU.play().then(veNhac);}
 function tuaBai(e,f){ const r=e.currentTarget.getBoundingClientRect(), x=(e.clientX-r.left)/r.width; if(NCUR!=f){NAU.src=tep('nhac/'+f);NCUR=f;} AU.pause();
@@ -1181,17 +1196,22 @@ async function moClipODung(){ moTab('dung'); TM.d=TM.c||'clip lam edit'; $('d_tm
 async function dungClip(){ const r=await api('/api/cong_cu',{cong_cu:'dung_clip',thu_muc:TM.c,tuy_chon:{tieu_de:$('c_td').value,do_dai:$('c_dai').value,chong_rung:$('c_cr').value,nhac:$('c_nhac').value.trim()}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng từ clip');}
 
 // ================= KET QUA
-async function taiVideo(){ const vs=await api('/api/video'); if(!Array.isArray(vs))return;
+let KLOC='';
+async function taiVideo(){ let vs=await api('/api/video'); if(!Array.isArray(vs))return; const tong=vs.length;
+  vs=vs.filter(v=>!KLOC||v.loai==KLOC); $('k_dem').textContent=vs.length+' / '+tong+' video';
   const g=p=>p.replace(/\.mp4$/,'');
   $('k_list').innerHTML=vs.map((v,i)=>`<div class="card" data-i="${i}"><video preload="none" controls src="${tep(v.p)}" ${v.bia?`poster="${nho(g(v.p)+'_bia.jpg',360)}"`:''}></video>
     <div class="small" style="margin-top:6px;word-break:break-all" title="${esc(v.file)}"><b>${esc(v.file.replace(/\.mp4$/,'').replace(/_/g,' '))}</b></div><div class="mu small">${v.luc} · ${v.mb} MB</div>
-    <div class="act"><button class="b s" data-a="mo" title="Mở thư mục chứa video">📂 Mở</button>
+    <div class="act">${v.du_an?'<button class="b s p" data-a="sua" title="Mở lại đúng ảnh, nhạc, cài đặt và dòng thời gian đã dựng ra video này ở thẻ Dựng video">✏ Sửa tiếp</button>':''}<button class="b s" data-a="mo" title="Mở thư mục chứa video">📂 Mở</button>
       ${v.caption?'<button class="b s" data-a="tiktok" title="Chép 1 câu caption TikTok + hashtag để dán">📋 Caption TikTok</button><button class="b s" data-a="douyin" title="Chép câu Douyin + hashtag">📋 Douyin</button>':''}
       ${v.bia?`<a class="b s" href="${tep(g(v.p)+'_bia.jpg')}" target="_blank" title="Ảnh bìa">🖼 Bìa</a>`:''}
-      ${v.khong_nhac?`<a class="b s" href="${tep(g(v.p)+'_khong_nhac.mp4')}" target="_blank" title="Bản không nhạc – để gắn nhạc trong app TikTok">🔇 Không nhạc</a>`:''}</div>
+      ${v.khong_nhac?`<a class="b s" href="${tep(g(v.p)+'_khong_nhac.mp4')}" target="_blank" title="Bản không nhạc – để gắn nhạc trong app TikTok">🔇 Không nhạc</a>`:''}<button class="b s" data-a="xoa" title="Đưa video + bìa, caption, bản không nhạc vào Thùng rác">🗑</button></div>
     <div class="mu small kqm"></div></div>`).join('')||'<span class="mu">Chưa có video.</span>';
   $('k_list').querySelectorAll('.card').forEach(c=>{ const v=vs[+c.dataset.i];
     c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.a; if(a=='mo')return moThuMuc(v.p);
+      if(a=='xoa'){ if(!confirm('Đưa vào Thùng rác:\n'+v.file+'\n(kèm ảnh bìa, caption, bản không nhạc / bản nhẹ nếu có)\n\nKhôi phục được từ Thùng rác. Tiếp tục?'))return;
+        const r=await api('/api/xoa_video',{p:v.p}); if(r.loi)return alert(r.loi); return taiVideo(); }
+      if(a=='sua'){ const j=await api('/api/du_an_video?p='+encodeURIComponent(v.p)); if(j.loi)return alert(j.loi); moTab('dung'); await apDuAn(j); moBuoc(TL?4:1,true); return; }
       const tx=await fetch(tep(g(v.p)+'_caption.txt')).then(r=>r.text()).catch(()=>''); const ch=chonCaption(tx,a);
       const ok=await chepChu(ch); c.querySelector('.kqm').textContent=ok?'Đã chép: '+ch.split('\n')[0].slice(0,60)+'…':'Không chép được – mở file _caption.txt để chép tay.'; });});}
 function chonCaption(tx,loai){ const k=loai=='tiktok'?'TikTok':'Douyin';
@@ -1199,6 +1219,7 @@ function chonCaption(tx,loai){ const k=loai=='tiktok'?'TikTok':'Douyin';
   const ht=(tx.match(new RegExp('^'+k+':\\s*(.+)$','m'))||[])[1]||''; return (cau+'\n\n'+ht).trim();}
 async function chepChu(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ok=document.execCommand('copy')}catch(_){} a.remove(); return ok; } }
 
+document.querySelectorAll('#k_loc .chip').forEach(c=>c.onclick=()=>{ KLOC=c.dataset.k; document.querySelectorAll('#k_loc .chip').forEach(x=>x.classList.toggle('on',x==c)); taiVideo(); });
 // ================= viec chay nen
 function theoDoi(id,tenv,kqbox,cb){ const el=document.createElement('div'); el.className='job';
   el.innerHTML=`<div class="hd"><b class="small">${esc(tenv)}</b><span><span class="st dang_chay">đang chạy…</span> <button class="b s">Dừng</button> <button class="b s">×</button></span></div><div class="pg" style="display:none"><b></b></div><div class="pgt"></div><div class="ler" style="display:none"></div><span class="ct">Ẩn chi tiết</span><pre></pre>`;
