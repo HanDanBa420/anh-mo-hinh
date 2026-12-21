@@ -96,6 +96,38 @@ def chay(loai, cmds, env_them=None, ra_dir=None, ra_file=None, ten=""):
 
 
 # ---------------------------------------------------------------- du lieu
+EXT_CLIP = (".mp4", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".webm")
+_CLIP_TT = {}
+
+
+def ff_exe():
+    try:
+        return __import__("imageio_ffmpeg").get_ffmpeg_exe()
+    except Exception:
+        if DU_PHONG not in sys.path:
+            sys.path.append(DU_PHONG)
+        return __import__("imageio_ffmpeg").get_ffmpeg_exe()
+
+
+def thong_tin_clip(fp):
+    """(rong, cao, giay) cua clip - doc tu 'ffmpeg -i' (tinh ca xoay doc cua dien thoai). Cache theo gio sua + dung luong."""
+    st = os.stat(fp)
+    k = (fp, int(st.st_mtime), st.st_size)
+    if k not in _CLIP_TT:
+        r = subprocess.run([ff_exe(), "-hide_banner", "-i", fp], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", creationflags=NO_WIN, stdin=subprocess.DEVNULL)
+        e = r.stderr
+        m = re.search(r"Video:.*?(\d{2,5})x(\d{2,5})", e)
+        w, h = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+        rot = re.search(r"rotat\w*\s*(?:of|:)?\s*(-?\d+(?:\.\d+)?)", e)
+        if rot and abs(abs(float(rot.group(1))) - 90) < 1:
+            w, h = h, w
+        d = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", e)
+        dur = int(d.group(1)) * 3600 + int(d.group(2)) * 60 + float(d.group(3)) if d else 0.0
+        _CLIP_TT[k] = (w, h, round(dur, 1))
+    return _CLIP_TT[k]
+
+
 def ds_anh(thu_muc):
     from PIL import Image, ImageOps
     out = []
@@ -112,6 +144,16 @@ def ds_anh(thu_muc):
                         "v": "%d_%d" % (st.st_mtime, st.st_size)})
         elif low.endswith(".dng"):
             out.append({"file": f, "raw": True, "p": tuong_doi(fp)})
+        elif low.endswith(EXT_CLIP):          # tron clip voi anh: clip = 1 canh (bo dung tu chong rung, cat doc)
+            try:
+                w, h, dur = thong_tin_clip(fp)
+            except Exception:
+                continue
+            if dur < 0.5:
+                continue
+            st = os.stat(fp)
+            out.append({"file": f, "w": w, "h": h, "doc": True, "ngang": w > h, "clip": True, "dai": dur, "p": tuong_doi(fp),
+                        "v": "%d_%d" % (st.st_mtime, st.st_size)})
     return out
 
 
@@ -334,6 +376,7 @@ def xem_truoc(d):
 
 
 def do_mat(thu_muc, files):
+    files = [f for f in files if not f.lower().endswith(EXT_CLIP)]
     code = ("import sys,json,os; sys.path.insert(0,%r); import face; d=sys.argv[1]; r={}\n"
             "for f in sys.argv[2:]:\n"
             "    try:\n        import chu_the; x=chu_the.diem_zoom(os.path.join(d,f)); r[f]=[x[0],x[1]]+(['ct'] if x[2]=='ct' else []) if x else None\n"
@@ -568,6 +611,13 @@ class H(BaseHTTPRequestHandler):
                 os.makedirs(cache, exist_ok=True)
                 key = re.sub(r"[^A-Za-z0-9]+", "_", tuong_doi(fp))[-120:] + "_%d_%d_%d.jpg" % (w, int(os.path.getmtime(fp)), os.path.getsize(fp))
                 cp = os.path.join(cache, key)
+                if not os.path.isfile(cp) and fp.lower().endswith(EXT_CLIP):   # anh nho cua clip: khung o ~1/3 clip
+                    _w, _h, _d = thong_tin_clip(fp)
+                    subprocess.run([ff_exe(), "-hide_banner", "-loglevel", "error", "-y", "-ss", "%.2f" % max(0.0, _d / 3),
+                                    "-i", fp, "-frames:v", "1", "-vf", "scale=%d:-2" % w, cp], creationflags=NO_WIN,
+                                   stdin=subprocess.DEVNULL, timeout=60)
+                    if not os.path.isfile(cp):
+                        return self._json({"loi": "không đọc được clip"}, 500)
                 if not os.path.isfile(cp):
                     im = ImageOps.exif_transpose(Image.open(fp)).convert("RGB")
                     im.thumbnail((w, w * 2))
@@ -595,7 +645,7 @@ class H(BaseHTTPRequestHandler):
                 self._json(do_mat(tm, list(d.get("anh") or [])))
             elif u.path == "/api/cham_anh":
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
-                fs = [f for f in (d.get("anh") or []) if os.path.isfile(os.path.join(tm, f))]
+                fs = [f for f in (d.get("anh") or []) if os.path.isfile(os.path.join(tm, f)) and not f.lower().endswith(EXT_CLIP)]
                 r = subprocess.run([PY, os.path.join(TOOLS, "cham_anh.py"), tm] + fs, cwd=TOOLS, env=env_con(),
                                    capture_output=True, timeout=900, creationflags=NO_WIN)
                 m = re.search(r"^KQ(.*)$", r.stdout.decode("utf-8", "replace"), re.M)

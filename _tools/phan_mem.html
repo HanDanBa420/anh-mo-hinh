@@ -43,6 +43,7 @@ textarea{min-height:56px;resize:vertical}
 .th .mt.tay{border-color:var(--ok);color:var(--ok)}
 .th .mt.ct{border-color:#5aa9ff;color:#5aa9ff}
 .th .mt.kd{border-color:var(--wa);color:var(--wa)}
+.th .cl{position:absolute;left:4px;bottom:22px;background:#0009;color:#7fd4ff;font-size:11px;font-weight:600;padding:1px 6px;border-radius:9px}
 .th.raw{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;background:var(--pn2);padding:6px;text-align:center}
 .pathbar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .pathbar code{background:var(--pn2);padding:4px 8px;border-radius:5px;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -468,12 +469,12 @@ async function taiAnhDung(){ const r=await api('/api/anh?thu_muc='+encodeURIComp
   if($('thieu').textContent.includes('Không kết nối'))trangThai();
   ANH=r.anh.filter(a=>!a.raw); CHON=new Set(ANH.filter(a=>a.doc).map(a=>a.file)); MAT={};DOMAT={};DIEM={};LYDO={}; $('d_ly').textContent='';
   ANH.forEach(a=>{if(a.mat)MAT[a.file]=a.mat}); TL=null; $('tl_card').style.display='none'; veAnhDung();
-  if(!ANH.length)$('d_grid').innerHTML='<span class="mu">Thư mục này chưa có ảnh (.jpg/.png).</span>';}
+  if(!ANH.length)$('d_grid').innerHTML='<span class="mu">Thư mục này chưa có ảnh (.jpg/.png) hay clip (.mp4/.mov).</span>';}
 function veAnhDung(){ let n=0;
   $('d_grid').innerHTML=ANH.map((a,i)=>{const on=CHON.has(a.file); if(on)n++;
     const cls=MAT[a.file]?'tay':DOMAT[a.file]===null?'kd':(DOMAT[a.file]&&DOMAT[a.file][2]=='ct')?'ct':'';
     return `<div class="th ${on?'on':'off'}" data-i="${i}" draggable="true" title="${esc(LYDO[a.file]||'')}"><img loading="lazy" draggable="false" src="${nho(a.p,240,a.v)}">${on?`<span class="n">${n}</span>`:''}${!on&&LYDO[a.file]?`<span class="ly">${esc(LYDO[a.file].split(' ')[0])}</span>`:''}
-      <span class="mt ${cls}" title="Chấm vị trí mặt" data-mat="${i}">☺</span><span class="t">${esc(a.file)}${a.doc?'':' (ngang)'}</span></div>`}).join('');
+      ${a.clip?`<span class="cl">▶ ${a.dai}s</span>`:`<span class="mt ${cls}" title="Chấm vị trí mặt" data-mat="${i}">☺</span>`}<span class="t">${esc(a.file)}${a.clip?(a.ngang?' (clip ngang)':' (clip)'):a.doc?'':' (ngang)'}</span></div>`}).join('');
   $('d_grid').querySelectorAll('.th').forEach(e=>e.onclick=ev=>{ const a=ANH[+e.dataset.i];
     if(ev.target.dataset.mat!==undefined)return moMat(a.file); CHON.has(a.file)?CHON.delete(a.file):CHON.add(a.file); veAnhDung();});
   $('d_grid').querySelectorAll('.th').forEach(e=>{
@@ -481,11 +482,12 @@ function veAnhDung(){ let n=0;
     e.ondragend=()=>e.classList.remove('keo');
     e.ondragover=ev=>{ev.preventDefault();};
     e.ondrop=ev=>{ev.preventDefault(); const j=+e.dataset.i; if(KEOA==null||KEOA==j)return; const [x]=ANH.splice(KEOA,1); ANH.splice(j,0,x); KEOA=null; TL=null; $('tl_card').style.display='none'; veAnhDung();};});
-  $('d_dem').textContent=CHON.size+' / '+ANH.length+' ảnh – 20 giây cắt dồn dập cần ~15 ảnh';}
+  const nc=ANH.filter(a=>a.clip&&CHON.has(a.file)).length;
+  $('d_dem').textContent=(CHON.size-nc)+' ảnh'+(nc?' + '+nc+' clip':'')+' / '+ANH.length+' – 20 giây cắt dồn dập cần ~15 cảnh';}
 function chonHet(v){CHON=new Set(v?ANH.map(a=>a.file):[]);LYDO={};veAnhDung();}
 // ---- tu chon + sap xep anh
 let DIEM={},LYDO={},KEOA=null;
-async function layDiem(){ const can=ANH.map(a=>a.file).filter(f=>!DIEM[f]); if(!can.length)return true;
+async function layDiem(){ const can=ANH.filter(a=>!a.clip).map(a=>a.file).filter(f=>!DIEM[f]); if(!can.length)return true;
   $('d_ly').textContent='Đang chấm điểm '+can.length+' ảnh (độ nét, sáng, màu, mặt)… lần đầu hơi lâu'; 
   const r=await api('/api/cham_anh',{thu_muc:TM.d,anh:can}); if(r.loi){$('d_ly').textContent='';alert(r.loi);return false;}
   Object.assign(DIEM,r); for(const [f,v] of Object.entries(r)){ if(v&&v.mat&&DOMAT[f]===undefined)DOMAT[f]=[v.mat[0],v.mat[1]]; else if(v&&v.chu_the&&DOMAT[f]===undefined)DOMAT[f]=[v.chu_the.cx,v.chu_the.cy,'ct'];} return true;}
@@ -499,8 +501,8 @@ function laCan(f){ // so voi cac anh dang chon: mat to hon trung vi ~15% = canh 
 const dHue=(a,b)=>{const d=Math.abs(a-b)%1;return Math.min(d,1-d);};
 const khoangMau=(f,g)=>{const a=D(f),b=D(g);if(!a.mau||!b.mau)return 0;return dHue(a.mau[0],b.mau[0])*2*Math.min(a.mau[1],b.mau[1])*4+Math.abs(a.mau[1]-b.mau[1])+Math.abs(a.sang-b.sang);};
 async function tuChon(){ if(!await layDiem())return; LYDO={};
-  const doc=ANH.filter(a=>a.doc), dung=doc.length>=6?doc:ANH, bo={ngang:0,mo:0,trung:0,tong:0};
-  if(dung===doc)ANH.filter(a=>!a.doc).forEach(a=>{LYDO[a.file]='ngang (ảnh nằm ngang)';bo.ngang++;});
+  const PH=ANH.filter(a=>!a.clip), doc=PH.filter(a=>a.doc), dung=doc.length>=6?doc:PH, bo={ngang:0,mo:0,trung:0,tong:0};
+  if(dung===doc)PH.filter(a=>!a.doc).forEach(a=>{LYDO[a.file]='ngang (ảnh nằm ngang)';bo.ngang++;});
   let ds=dung.map(a=>a.file).filter(f=>D(f).net!=null);
   const mn=med(ds.map(f=>D(f).net)), ms=med(ds.map(f=>D(f).sang));
   ds=ds.filter(f=>{ if(D(f).net<mn*0.65){LYDO[f]='mờ (kém nét hơn hẳn các ảnh khác)';bo.mo++;return false;}
@@ -508,20 +510,23 @@ async function tuChon(){ if(!await layDiem())return; LYDO={};
   const giu=[]; [...ds].sort((a,b)=>D(b).net-D(a).net).forEach(f=>{const g=giu.find(x=>hamming(D(x).hash,D(f).hash)<=8);
     if(g){LYDO[f]='trùng (gần giống '+g+')';bo.trung++;} else giu.push(f);});
   CHON=new Set(giu);
+  const mo1=[...CHON];                    // mo dau luon la anh (clip giu nguyen, rai deu vao giua khi sap xep)
+  ANH.filter(a=>a.clip).forEach(a=>CHON.add(a.file));
   // anh mo dau: toan than (mat nho), net, sang gan trung binh; file danh so 01 thi giu
   const so1=ANH.find(a=>CHON.has(a.file)&&/^0*1[^0-9]/.test(a.file));
   const diemMo=f=>(D(f).net/mn)-(D(f).mat?matRong(f)*6:0.4)-Math.abs(D(f).sang-ms)*2;
-  const mo=so1?so1.file:[...CHON].sort((a,b)=>diemMo(b)-diemMo(a))[0];
+  const mo=so1?so1.file:mo1.sort((a,b)=>diemMo(b)-diemMo(a))[0];
   if(mo){const i=ANH.findIndex(a=>a.file==mo); ANH.unshift(ANH.splice(i,1)[0]);}
   $('d_giu1').checked=true; sapXep(false,true);
   const dai=+$('d_dai').value||20, can=Math.round(dai*0.75);
-  $('d_ly').innerHTML=`✨ Đã chọn <b>${CHON.size}/${ANH.length}</b> ảnh – bỏ ${bo.ngang} ngang, ${bo.mo} mờ, ${bo.trung} gần giống, ${bo.tong} lệch tông (rê chuột lên ảnh tắt để xem lý do). Mở đầu: <b>${esc(mo||'')}</b>.`+
+  $('d_ly').innerHTML=`✨ Đã chọn <b>${CHON.size}/${ANH.length}</b>`+(ANH.some(a=>a.clip)?` (giữ cả ${ANH.filter(a=>a.clip).length} clip)`:'')+` – bỏ ${bo.ngang} ngang, ${bo.mo} mờ, ${bo.trung} gần giống, ${bo.tong} lệch tông (rê chuột lên ảnh tắt để xem lý do). Mở đầu: <b>${esc(mo||'')}</b>.`+
     (CHON.size<can?` <span style="color:#f0a040">Video ${dai} giây cắt dồn dập cần khoảng ${can} ảnh – ít ảnh thì bộ dựng sẽ cắt thưa hơn.</span>`:'');}
 function xao(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
 async function sapXep(xaoLai,khongBao){ let k=$('d_sx').value; if(xaoLai){k='ngau_nhien';$('d_sx').value=k;}
   if(['ngay','toan_can','mau_xen','mau_dan','sang_toi','toi_sang','ngau_nhien'].includes(k)&&!await layDiem())return;
   const sel=ANH.filter(a=>CHON.has(a.file)).map(a=>a.file), rest=ANH.filter(a=>!CHON.has(a.file));
   const giu1=$('d_giu1').checked&&sel.length>1, mo=giu1?sel[0]:null; let s=giu1?sel.slice(1):sel.slice();
+  const laClip=f=>(ANH.find(a=>a.file==f)||{}).clip, clipDs=s.filter(laClip); s=s.filter(f=>!laClip(f));
   const ten=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
   if(k=='ten')s.sort(ten);
   else if(k=='ngay')s.sort((a,b)=>(D(a).ngay||0)-(D(b).ngay||0)||ten(a,b));
@@ -534,6 +539,10 @@ async function sapXep(xaoLai,khongBao){ let k=$('d_sx').value; if(xaoLai){k='nga
     while(con.length){let bi=0,bd=-1;con.forEach((f,i)=>{const d=khoangMau(truoc,f)+(o.length>1?0.3*khoangMau(o[o.length-2],f):0);if(d>bd){bd=d;bi=i;}}); truoc=con.splice(bi,1)[0]; o.push(truoc);} s=o;}
   else if(k=='ngau_nhien'){let best=null,bv=1e9;for(let t=0;t<40;t++){const o=xao(s.slice());const seq=mo?[mo,...o]:o;
     let v=0;for(let i=1;i<seq.length;i++)if(hamming(D(seq[i-1]).hash,D(seq[i]).hash)<=14)v++;if(v<bv){bv=v;best=o;}if(!v)break;} s=best||s;}
+  if(clipDs.length){ if(k=='ngau_nhien')xao(clipDs);      // rai clip deu vao giua cac anh (khong dung dau, khong dung cuoi)
+    const o=[], n=s.length, m=clipDs.length; let ci=0;
+    for(let i=0;i<n;i++){ o.push(s[i]); while(ci<m&&(i+1)>=Math.round((ci+1)*n/(m+1)))o.push(clipDs[ci++]); }
+    while(ci<m)o.push(clipDs[ci++]); s=o; }
   const by=f=>ANH.find(a=>a.file==f); ANH=[...(mo?[mo]:[]),...s].map(by).concat(rest);
   TL=null; $('tl_card').style.display='none'; veAnhDung();
   if(!khongBao)$('d_ly').textContent='Đã sắp xếp: '+$('d_sx').selectedOptions[0].textContent+(mo?' (giữ '+mo+' mở đầu)':'')+'.';}

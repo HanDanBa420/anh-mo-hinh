@@ -378,6 +378,35 @@ def _luoi_xem_truoc(beats, total):
     return {"beat": [round(float(b), 3) for b in bs], "beat_manh": _do_manh_beat(bs), "phach_manh": []}
 
 
+VID_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".webm")
+
+
+def la_clip(fn):
+    return str(fn).lower().endswith(VID_EXT)
+
+
+def chuan_bi_clip(path, plan, log=print):
+    """Tron clip voi anh (2026-12-21): so che 1 clip -> 1080x1920 (bo vien den, chong rung, bam mo hinh), KHONG lam net/khu nhieu
+    (giu goc). Cache trong _work/clip_prep theo ten + gio sua + dung luong + tuy chon. Tra ve dict(path, dur, t, sc, used)."""
+    import hashlib
+    import clip_fx as CF
+    o = {"chong_rung": plan.get("chong_rung", "vua"), "khung": plan.get("khung_clip", "tu_dong"),
+         "lut": plan.get("lut"), "lut_do_manh": float(plan.get("lut_do_manh", 1.0) or 1.0)}
+    st = os.stat(path)
+    key = hashlib.md5(json.dumps([os.path.basename(path), int(st.st_mtime), st.st_size, o], sort_keys=True).encode("utf-8")).hexdigest()[:10]
+    work = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "clip_prep")
+    os.makedirs(work, exist_ok=True)
+    dst = os.path.join(work, os.path.splitext(os.path.basename(path))[0][:40] + "_" + key + ".mp4")
+    if not os.path.exists(dst):
+        log(f"So che clip {os.path.basename(path)} (lan dau hoi lau: chong rung + cat doc)...")
+        CF.prep(path, dst, net=0, khu_nhieu=0, log=log, **o)
+    t, _sh, _mo, sc = CF.score(dst)
+    sc = sc.copy()
+    if len(t):
+        sc[t < 0.25] -= 5; sc[t > t[-1] - 0.2] -= 5        # tranh dau/cuoi clip (luc bam nut quay)
+    return {"path": dst, "dur": CF.probe(dst)["dur"], "t": t, "sc": sc, "used": []}
+
+
 def main(plan_path):
     global FPS
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
@@ -411,7 +440,15 @@ def main(plan_path):
         print(f"Doi nen: {plan['doi_nen']} (lan dau hoi lau)", flush=True)
     if net:
         print(f"Lam net AI ({net}) {len(pics)} anh (lan dau hoi lau, sau do dung lai)...", flush=True)
-    imgs = {p["file"]: ImageOps.exif_transpose(Image.open(src_path(p["file"]))).convert("RGB") for p in pics}
+    clips = {}                                 # tron clip voi anh: file video trong plan["anh"] = 1 canh la clip
+    for p in pics:
+        if la_clip(p["file"]):
+            p["khoa"] = True; p.setdefault("cx", 0.5); p.setdefault("cy", 0.35)
+            if not plan.get("xem_truoc"):
+                clips[p["file"]] = chuan_bi_clip(os.path.join(src, p["file"]), plan)
+    if any(la_clip(p["file"]) for p in pics):
+        print(f"Tron clip: {sum(la_clip(p['file']) for p in pics)} clip + {sum(not la_clip(p['file']) for p in pics)} anh", flush=True)
+    imgs = {p["file"]: ImageOps.exif_transpose(Image.open(src_path(p["file"]))).convert("RGB") for p in pics if not la_clip(p["file"])}
     # LUT mau (chi khi nguoi dung keu): "lut": "so 8" | "MOI 3" | "MAU 6" | "H" | "T06" | duong dan .cube; "lut_do_manh": 0..1
     lut_ma = plan.get("lut")
     lut_dm = float(plan.get("lut_do_manh", 1.0) or 1.0)
@@ -424,7 +461,7 @@ def main(plan_path):
     if lut_ma:
         import lut as LUT
         print(f"Ap LUT {lut_ma} -> {os.path.basename(LUT.find(lut_ma))}, do manh {lut_dm:g}", flush=True)
-        imgs = {k: ap_lut(v) for k, v in imgs.items()}
+        imgs = {k: ap_lut(v) for k, v in imgs.items()}      # clip: LUT da ap luc so che
     # nhip: tu bai nhac ("nhac", cat theo beat) hoac tu video mau; "do_dai" cat ngan lai
     import clip_edit as CE
     cuts, total, audio_src, a_start = CE.timeline(plan)
@@ -591,6 +628,9 @@ def main(plan_path):
                 cd_canh[i] = canh_tc[i]["chuyen_dong"]
     bigs, anchors = [], []
     for i, (p, kind) in enumerate(shots):
+        if la_clip(p["file"]):
+            bigs.append(None); anchors.append((0.5, 0.5))
+            continue
         im = imgs[p["file"]]
         if kind == "rong":
             big, u, v = crop_face(im, p["cx"], 0.5, 1.0, pos=0.5, margin=mg)
@@ -727,14 +767,39 @@ def main(plan_path):
     t_bia = BC.thoi_diem(plan, bounds, cut_half, float(plan.get("fade_vao", 0.8)) + 0.1)
     f_bia = int(round(t_bia * FPS)) if (plan.get("anh_bia", True) and not md) else -1
     bia_base = None
+    clip_fr = {}                               # canh j la clip -> (giay bat dau, he so toc do, list khung)
+    rng_clip = np.random.default_rng(plan.get("seed", 1) + 5)
+
+    def clip_frames(j):
+        if j not in clip_fr:
+            c = clips[shots[j][0]["file"]]
+            a0 = bounds[j] - (cut_half.get(j, 0) if j > 0 else 0)
+            a1 = bounds[j + 1] + (cut_half.get(j + 1, 0) if j + 1 < n_shots else 0)
+            need = a1 - a0 + 0.1
+            s0 = CE.pick_window(c, need, rng_clip)
+            c["used"].append((s0, s0 + need))
+            fr = CF.read_frames(c["path"], s0, need, fps=FPS)
+            if not fr:
+                fr = CF.read_frames(c["path"], 0, need, fps=FPS)
+            k = min(1.0, (len(fr) / FPS) / need) if fr else 1.0   # clip ngan hon canh -> chay cham lai cho du
+            clip_fr[j] = (a0, k, fr)
+        return clip_fr[j]
+
     for f in range(nframes):
         t = f / FPS
         i = max(j for j in range(n_shots) if bounds[j] <= t + 1e-9)
         i = min(i, n_shots - 1)
+        for _j in [k for k in clip_fr if k < i - 1]:
+            del clip_fr[_j]                    # giai phong bo nho canh clip da qua
 
         def shot_frame(j, tt):
             if intro is not None and j < K:
                 return intro[min(int(round(tt * FPS)), len(intro) - 1)]
+            if bigs[j] is None:                # canh clip: chay dung khung clip (da chong rung, cat doc)
+                a0, k, fr = clip_frames(j)
+                if not fr:
+                    return np.zeros((H, W, 3), np.uint8)
+                return fr[min(max(int((tt - a0) * FPS * k), 0), len(fr) - 1)]
             q = np.clip((tt - bounds[j]) / lens[j], 0, 1)
             # zoom quanh mat. Chill/dien anh (2026-12-19): moi canh deu zoom vao cham, khong dao chieu vao/ra giua 2 canh
             # (dao chieu lam hinh 'troi' nguoc lai ngay sau chuyen canh, nhin nguong). "zoom_dao_chieu": true de bat lai.
