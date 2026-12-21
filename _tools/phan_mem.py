@@ -446,6 +446,29 @@ def xem_truoc(d):
     return tl
 
 
+_SONG = {}
+
+
+def song_nhac(f, dai):
+    """Song am (300 diem), beat, phach 1 va doan soi dong nhat cua 1 bai trong 'nhac' - de chon doan nhac tren phan mem."""
+    fp = trong_root(os.path.join(ROOT, "nhac", f))
+    if not fp or not os.path.isfile(fp):
+        raise RuntimeError("không có bài này trong thư mục nhạc")
+    k = (fp, os.path.getmtime(fp), round(float(dai), 1))
+    if k not in _SONG:
+        code = ("import sys,json; sys.path.insert(0,%r); import numpy as np, beat as B\n"
+                "i=B.analyze(sys.argv[1]); d=float(sys.argv[2]); r=np.asarray(i['rms'],float); n=300\n"
+                "e=[float(r[int(a*len(r)/n):max(int(a*len(r)/n)+1,int((a+1)*len(r)/n))].max()) for a in range(n)]; m=max(e) or 1\n"
+                "print('KQ'+json.dumps({'dur':float(i['dur']),'bpm':float(i['bpm']),'env':[round(x/m,3) for x in e],"
+                "'beat':[round(float(x),3) for x in i['beats']],'phach1':[bool(x) for x in i['downbeat']],'tot':float(B.best_window(i,d))}))") % TOOLS
+        r = subprocess.run([PY, "-c", code, fp, str(dai)], cwd=TOOLS, env=env_con(), capture_output=True, timeout=300, creationflags=NO_WIN)
+        m = re.search(r"^KQ(.*)$", r.stdout.decode("utf-8", "replace"), re.M)
+        if not m:
+            raise RuntimeError((r.stdout + r.stderr).decode("utf-8", "replace")[-1500:])
+        _SONG[k] = json.loads(m.group(1))
+    return _SONG[k]
+
+
 def xem_khung(d):
     out = os.path.join(ROOT, "_work", "xem_khung.jpg")
     if os.path.exists(out):
@@ -675,6 +698,8 @@ class H(BaseHTTPRequestHandler):
                 self._json(json.load(open(fp, encoding="utf-8"))["du_lieu"])
             elif u.path == "/api/video":
                 self._json(ds_video())
+            elif u.path == "/api/song_nhac":
+                self._json(song_nhac(unquote(q.get("f", "")), float(q.get("dai", 20) or 20)))
             elif u.path == "/api/bo_nho":
                 self._json(bo_nho())
             elif u.path == "/api/lut":
