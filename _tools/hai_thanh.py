@@ -193,12 +193,9 @@ def _demo_troi(ra, anh, zoom=False):
              ("03 Lớp phủ - khép thì zoom vào, mở thì zoom ra", "phu", den(), {"huong": K}),
              ("04 Lớp phủ màu - zoom vào, chữ trôi", "phu", do_("CLEAN UP", "TIME"), {"huong": V, "chu": 1}),
              ("06 Chuyển cảnh - trượt trong khe + zoom vào", "ch", den(), {"d": 1.0, "huong": V, "truot": True, "giu": 0.4})]
-        if zoom == "chu":                        # chuyen canh mau + chu, ghep cach zoom cua 06 / 01 / 02 / 03
-            c7 = lambda huong, **k: dict({"d": 1.7, "huong": huong, "giu": 0.55, "chu": 1}, **k)
-            T = [("07a (zoom 06) trượt trong khe + zoom vào", "ch", do_("MISSION", "START"), c7(V, truot=True)),
-                 ("07b (zoom 01) zoom vào", "ch", do_("MISSION", "START"), c7(V)),
-                 ("07c (zoom 02) zoom ra", "ch", do_("MISSION", "START"), c7(R)),
-                 ("07d (zoom 03) khép zoom vào, mở zoom ra", "ch", do_("MISSION", "START"), c7(K))]
+        if zoom == "chu":                        # giu nguyen zoom 01, 02, 03, 06, chi them chu tren / duoi troi nguoc chieu
+            chu = {"01": ("CLEAN UP", "TIME"), "02": ("NO WAY", "BACK"), "03": ("TARGET", "LOCKED"), "06": ("MISSION", "START")}
+            T = [(n + " + chữ trôi", l, HaiThanh(W, H, "#000000", *chu[n[:2]]), dict(o, chu=1)) for n, l, h, o in T if n[:2] in chu]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                           "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
