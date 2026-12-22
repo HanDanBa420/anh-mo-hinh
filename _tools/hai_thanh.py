@@ -5,7 +5,7 @@
     .lop_phu(khung, t, dai, mat_y)      truot vao - giu - truot ra trong `dai` giay
     .chuyen(A, B, p, mat_a, mat_b, truot)   khep - doi anh trong khe - mo ra (p 0..1)
     .troi_chu = -1..1: chu tren / duoi troi nguoc chieu nhau (dat truoc moi khung)
-Demo: hai_thanh.py demo|troi <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
+Demo: hai_thanh.py demo|troi|zoom <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
 import subprocess
 import sys
 
@@ -148,7 +148,7 @@ def _demo(ra, anh):
     print("Xong:", ra)
 
 
-def _demo_troi(ra, anh):
+def _demo_troi(ra, anh, zoom=False):
     """Hai thanh + hinh troi cham 1 chieu (troi tiep deu khi thanh mo, khong khung, khong dao chieu)."""
     import imageio_ffmpeg
     from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -163,7 +163,7 @@ def _demo_troi(ra, anh):
         im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
         ds.append((np.asarray(im), z[0] * im.width, z[1] * im.height))
 
-    def khung(i, u, huong):
+    def khung(i, u, huong, kep=0.0):
         """u = -0.5..0.5 vi tri trong canh; tra ve (khung, mat_y)."""
         a, cx, cy = ds[i % len(ds)]
         h, w = a.shape[:2]
@@ -172,7 +172,11 @@ def _demo_troi(ra, anh):
         y = min(max(cy - H * 0.36, ho_y / 2), h - H - ho_y / 2)
         x += huong[0] * u * ho_x
         yv = y + huong[1] * u * ho_y
-        fr = cv2.warpAffine(a, np.float32([[1, 0, -x], [0, 1, -yv]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        z = 1.0
+        if len(huong) > 2:                       # zoom quanh mat: huong[2] = 1 vao, -1 ra, 0 = theo thanh (kep 0..1)
+            z = 1.0 + (0.22 * kep if huong[2] == 0 else 0.16 * (0.5 + huong[2] * u))
+        fx, fy = cx - x, cy - yv                 # mat dung yen tai cho trong khung, moi thu quanh no to / nho dan
+        fr = cv2.warpAffine(a, np.float32([[z, 0, fx - cx * z], [0, z, fy - cy * z]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         return fr, (cy - y) / H                  # mat_y khong theo do troi, de troi doc van thay trong khe
 
     den, do_ = (lambda: HaiThanh(W, H)), (lambda a, b: HaiThanh(W, H, "#8a1418", a, b))
@@ -180,14 +184,23 @@ def _demo_troi(ra, anh):
     T = [("01 Lớp phủ - hình trôi ngang", "phu", den(), {"huong": N}),
          ("02 Lớp phủ - hình trôi dọc", "phu", den(), {"huong": D}),
          ("03 Lớp phủ màu - hình trôi, chữ trôi ngược", "phu", do_("CLEAN UP", "TIME"), {"huong": N, "chu": 1}),
-         ("04 Chuyển cảnh - trôi liền qua 2 ảnh", "ch", den(), {"d": 0.8, "huong": N}),
          ("05 Chuyển cảnh - trượt trong khe + trôi", "ch", den(), {"d": 1.0, "huong": N, "truot": True, "giu": 0.4}),
          ("06 Chuyển cảnh màu + chữ, hình và chữ trôi", "ch", do_("MISSION", "START"), {"d": 1.7, "huong": N, "giu": 0.62, "chu": 1})]
+    if zoom:
+        V, R, K = (0, 0, 1), (0, 0, -1), (0, 0, 0)
+        T = [("01 Lớp phủ - zoom vào", "phu", den(), {"huong": V}),
+             ("02 Lớp phủ - zoom ra", "phu", den(), {"huong": R}),
+             ("03 Lớp phủ - khép thì zoom vào, mở thì zoom ra", "phu", den(), {"huong": K}),
+             ("04 Lớp phủ màu - zoom vào, chữ trôi", "phu", do_("CLEAN UP", "TIME"), {"huong": V, "chu": 1}),
+             ("05 Chuyển cảnh - ảnh cũ zoom vào, ảnh mới zoom ra", "ch", den(), {"d": 0.9, "huong": V, "xen": R}),
+             ("06 Chuyển cảnh - trượt trong khe + zoom vào", "ch", den(), {"d": 1.0, "huong": V, "truot": True, "giu": 0.4}),
+             ("07 Chuyển cảnh màu + chữ, zoom vào / ra", "ch", do_("MISSION", "START"), {"d": 1.7, "huong": V, "xen": R, "giu": 0.62, "chu": 1})]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                           "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
     i = 0
     for nhan, loai, h, o in T:
+        hg = lambda m: o.get("xen", o["huong"]) if m % 2 else o["huong"]
         # chuyen canh: 3 anh lien nhau (2 lan chuyen), moi anh troi deu tu luc vao den luc ra
         canh = 3.4 if loai == "phu" else 2.2
         so = 1 if loai == "phu" else 3
@@ -198,17 +211,18 @@ def _demo_troi(ra, anh):
             d = o.get("d", 0.0)
             u = lambda q: (t - q * canh + d / 2) / (canh + d) - 0.5
             if loai == "phu":
-                fr, y = khung(i, u(0), o["huong"])
                 a = 0.6
+                kep = em2((t - a) / 0.6) * (1 - em2((t - a - 1.6) / 0.6)) if a <= t < a + 2.2 else 0.0
+                fr, y = khung(i, u(0), o["huong"], kep)
                 h.troi_chu = o.get("chu", 0) * ((t - a) / 2.2 * 2 - 1)
                 if a <= t < a + 2.2:
                     fr = h.lop_phu(fr, t - a, 2.2, y)
             else:
-                fr, y = khung(i + c, u(c), o["huong"])
+                fr, y = khung(i + c, u(c), hg(c))
                 for m in range(1, so):               # moc cat m*canh
                     q = (t - m * canh) / d + 0.5
                     if 0 < q < 1:
-                        (A, ya), (B, yb) = khung(i + m - 1, u(m - 1), o["huong"]), khung(i + m, u(m), o["huong"])
+                        (A, ya), (B, yb) = khung(i + m - 1, u(m - 1), hg(m - 1)), khung(i + m, u(m), hg(m))
                         h.troi_chu = o.get("chu", 0) * (q * 2 - 1)
                         fr = h.chuyen(A, B, q, ya, yb, o.get("truot", False), o.get("giu", 0.3))
             im = Image.fromarray(fr)
@@ -227,5 +241,7 @@ if __name__ == "__main__":
         _demo(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "troi":
         _demo_troi(sys.argv[2], sys.argv[3:])
+    elif len(sys.argv) > 4 and sys.argv[1] == "zoom":
+        _demo_troi(sys.argv[2], sys.argv[3:], zoom=True)
     else:
         print(__doc__)
