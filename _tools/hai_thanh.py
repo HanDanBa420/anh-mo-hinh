@@ -4,7 +4,8 @@
     .ve(khung, k, mat_y)      k = 0 (mo het) .. 1 (khep con khe giua); hinh truot dan cho mat nam giua khe
     .lop_phu(khung, t, dai, mat_y)      truot vao - giu - truot ra trong `dai` giay
     .chuyen(A, B, p, mat_a, mat_b, truot)   khep - doi anh trong khe - mo ra (p 0..1)
-Demo: hai_thanh.py demo <ra.mp4> <anh1> <anh2> ..."""
+    .troi_chu = -1..1: chu tren / duoi troi nguoc chieu nhau (dat truoc moi khung)
+Demo: hai_thanh.py demo|troi <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
 import subprocess
 import sys
 
@@ -30,6 +31,7 @@ class HaiThanh:
         self.W, self.H, self.mau = W, H, rgb(mau)
         self.mau_chu = rgb(mau_chu) if mau_chu else np.array((24, 22, 22) if self.mau.mean() > 140 else (246, 238, 224), np.float32)
         self.b = int(round(H * CAO))
+        self.troi_chu, self.co_chu = 0.0, [bool((x or "").strip()) for x in (tren, duoi)]
         self.thanh = [self._thanh(tren, co, xuoc, 0), self._thanh(duoi, co, xuoc, 1)]
 
     def _thanh(self, chu, co, xuoc, i):
@@ -56,6 +58,12 @@ class HaiThanh:
         m = (al[:self.b] if i == 0 else al[H - self.b:])[..., None]
         return (o * (1 - m) + self.mau_chu * m).astype(np.uint8)
 
+    def _chu_troi(self, i):
+        if not self.troi_chu or not self.co_chu[i]:
+            return self.thanh[i]
+        dx = self.troi_chu * self.W * 0.045 * (1 if i == 0 else -1)
+        return cv2.warpAffine(self.thanh[i], np.float32([[1, 0, dx], [0, 1, 0]]), (self.W, self.b), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
     def ve(self, fr, k, mat_y=0.4):
         h = int(round(self.b * k))
         if h <= 0:
@@ -64,8 +72,8 @@ class HaiThanh:
         o = np.empty_like(fr)
         nguon = np.clip(np.arange(self.H) - d, 0, self.H - 1)
         o[h:self.H - h] = fr[nguon[h:self.H - h]]
-        o[:h] = self.thanh[0][self.b - h:]
-        o[self.H - h:] = self.thanh[1][:h]
+        o[:h] = self._chu_troi(0)[self.b - h:]
+        o[self.H - h:] = self._chu_troi(1)[:h]
         return o
 
     def lop_phu(self, fr, t, dai, mat_y=0.4, vao=0.3):
@@ -140,8 +148,84 @@ def _demo(ra, anh):
     print("Xong:", ra)
 
 
+def _demo_troi(ra, anh):
+    """Hai thanh + hinh troi cham 1 chieu (troi tiep deu khi thanh mo, khong khung, khong dao chieu)."""
+    import imageio_ffmpeg
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    import chu_the
+    W, H, F = 720, 1280, 30
+    ds = []
+    for f in anh:
+        f, _, tay = f.partition("@")
+        im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+        z = tuple(float(v) for v in tay.split(",")) if tay else chu_the.diem_zoom(f) or (0.5, 0.33)
+        s = max(W / im.width, H / im.height) * 1.2
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+        ds.append((np.asarray(im), z[0] * im.width, z[1] * im.height))
+
+    def khung(i, u, huong):
+        """u = -0.5..0.5 vi tri trong canh; tra ve (khung, mat_y)."""
+        a, cx, cy = ds[i % len(ds)]
+        h, w = a.shape[:2]
+        ho_x, ho_y = 0.13 * W, 0.11 * H
+        x = min(max(cx - W / 2, ho_x / 2), w - W - ho_x / 2)
+        y = min(max(cy - H * 0.36, ho_y / 2), h - H - ho_y / 2)
+        x += huong[0] * u * ho_x
+        yv = y + huong[1] * u * ho_y
+        fr = cv2.warpAffine(a, np.float32([[1, 0, -x], [0, 1, -yv]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        return fr, (cy - y) / H                  # mat_y khong theo do troi, de troi doc van thay trong khe
+
+    den, do_ = (lambda: HaiThanh(W, H)), (lambda a, b: HaiThanh(W, H, "#8a1418", a, b))
+    N, D = (1, 0), (0, 1)
+    T = [("01 Lớp phủ - hình trôi ngang", "phu", den(), {"huong": N}),
+         ("02 Lớp phủ - hình trôi dọc", "phu", den(), {"huong": D}),
+         ("03 Lớp phủ màu - hình trôi, chữ trôi ngược", "phu", do_("CLEAN UP", "TIME"), {"huong": N, "chu": 1}),
+         ("04 Chuyển cảnh - trôi liền qua 2 ảnh", "ch", den(), {"d": 0.8, "huong": N}),
+         ("05 Chuyển cảnh - trượt trong khe + trôi", "ch", den(), {"d": 1.0, "huong": N, "truot": True, "giu": 0.4}),
+         ("06 Chuyển cảnh màu + chữ, hình và chữ trôi", "ch", do_("MISSION", "START"), {"d": 1.7, "huong": N, "giu": 0.62, "chu": 1})]
+    fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
+    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
+                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+    i = 0
+    for nhan, loai, h, o in T:
+        # chuyen canh: 3 anh lien nhau (2 lan chuyen), moi anh troi deu tu luc vao den luc ra
+        canh = 3.4 if loai == "phu" else 2.2
+        so = 1 if loai == "phu" else 3
+        n = int(canh * F)
+        for j in range(n * so):
+            t = j / F
+            c = min(int(t / canh), so - 1)
+            d = o.get("d", 0.0)
+            u = lambda q: (t - q * canh + d / 2) / (canh + d) - 0.5
+            if loai == "phu":
+                fr, y = khung(i, u(0), o["huong"])
+                a = 0.6
+                h.troi_chu = o.get("chu", 0) * ((t - a) / 2.2 * 2 - 1)
+                if a <= t < a + 2.2:
+                    fr = h.lop_phu(fr, t - a, 2.2, y)
+            else:
+                fr, y = khung(i + c, u(c), o["huong"])
+                for m in range(1, so):               # moc cat m*canh
+                    q = (t - m * canh) / d + 0.5
+                    if 0 < q < 1:
+                        (A, ya), (B, yb) = khung(i + m - 1, u(m - 1), o["huong"]), khung(i + m, u(m), o["huong"])
+                        h.troi_chu = o.get("chu", 0) * (q * 2 - 1)
+                        fr = h.chuyen(A, B, q, ya, yb, o.get("truot", False), o.get("giu", 0.3))
+            im = Image.fromarray(fr)
+            g = ImageDraw.Draw(im)
+            g.rounded_rectangle((14, H - 58, 34 + g.textlength(nhan, font=fnt), H - 16), 8, fill=(0, 0, 0), outline=(90, 90, 90))
+            g.text((24, H - 54), nhan, font=fnt, fill=(255, 220, 0))
+            p.stdin.write(np.asarray(im).tobytes())
+        i += so
+    p.stdin.close()
+    p.wait()
+    print("Xong:", ra)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 4 and sys.argv[1] == "demo":
         _demo(sys.argv[2], sys.argv[3:])
+    elif len(sys.argv) > 4 and sys.argv[1] == "troi":
+        _demo_troi(sys.argv[2], sys.argv[3:])
     else:
         print(__doc__)
