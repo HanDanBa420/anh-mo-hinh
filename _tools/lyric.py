@@ -199,7 +199,8 @@ def _em(p):
 
 
 class Lyric:
-    def __init__(self, cau, kieu="bung", W=1080, H=1920, mau_dai=(138, 20, 24), xuoc=True):
+    def __init__(self, cau, kieu="bung", W=1080, H=1920, mau_dai=(138, 20, 24), xuoc=True, co=1.0):
+        self.co = min(max(float(co or 1), 0.4), 1.6)       # co chu chung (1 = mac dinh)
         self.W, self.H, self.kieu, self.mau_dai = W, H, kieu, mau_dai
         self.k = W / 1080.0
         self.xuoc = _xuoc(W, H) if xuoc else None
@@ -262,27 +263,28 @@ class Lyric:
                 x += cach
 
     def _xep(self, c, i):
-        W, H, k, tu = self.W, self.H, self.k, c["tu"]
+        W, H, k, tu, m = self.W, self.H, self.k, c["tu"], self.co
         o = {"t0": tu[0]["t0"], "het": c["het"], "chu": [], "i": i}
         if self.kieu in ("bung", "sau"):
             cao = H * 0.20
-            hang, s = self._hang(tu, W * 0.86, cao, (210 if self.kieu == "bung" else 330) * k)
+            rg = W * max(0.86, min(0.94, 0.86 * m))       # khung chu; chu to hon khung thi tu xuong hang
+            hang, s = self._hang(tu, min(rg, W * 0.86 * m), cao * m, (210 if self.kieu == "bung" else 330) * k * m)
             th = len(hang) * s * 1.12
             y = H * 0.70 - th / 2 if self.kieu == "bung" else H * 0.155 - th / 2      # sau: ngang dinh dau; bung: duoi mat, tren vung nut TikTok
-            self._dat_hang(hang, s, W * 0.07, y, W * 0.86, 0.0 if self.kieu == "bung" and i % 2 == 0 else (1.0 if self.kieu == "bung" else 0.5), i, o["chu"])
+            self._dat_hang(hang, s, (W - rg) / 2, y, rg, 0.0 if self.kieu == "bung" and i % 2 == 0 else (1.0 if self.kieu == "bung" else 0.5), i, o["chu"])
         elif self.kieu == "dai":
             n = len(tu)
             a, b = (tu[:(n + 1) // 2], tu[(n + 1) // 2:]) if n > 1 else (tu, [])
             for phan, y0 in ((a, H * 0.13), (b, H * 0.69)):
                 if phan:
-                    hang, s = self._hang(phan, W * 0.90, H * 0.165, 330 * k)
+                    hang, s = self._hang(phan, W * min(0.96, 0.90 * m), H * 0.165 * min(m, 1.3), 330 * k * m)
                     self._dat_hang(hang, s, W * 0.05, y0 + (H * 0.165 - len(hang) * s * 1.12) / 2, W * 0.90, 0.5, i, o["chu"])
         else:                                        # doc: chu Nhat xep doc; chu Latin moi tu 1 dong xoay doc
             cjk = la_cjk(tu[0]["chu"][0])
             if cjk:
                 ds = [(ch, w["t0"] + (w["t1"] - w["t0"]) * j / len(w["chu"])) for w in tu for j, ch in enumerate(w["chu"])]
                 cot = [ds] if len(ds) <= 6 else [ds[:(len(ds) + 1) // 2], ds[(len(ds) + 1) // 2:]]
-                s = min(150 * k, H * 0.60 / max(len(x) for x in cot) / 1.08)
+                s = min(150 * k * m, H * 0.60 * min(m, 1.15) / max(len(x) for x in cot) / 1.08)
                 for q, col in enumerate(cot):        # doc tu phai sang trai
                     cx = W * (0.87 if q == 0 else 0.13)
                     y = H * (0.16 if q == 0 else 0.22)
@@ -298,7 +300,7 @@ class Lyric:
                     if not phan:
                         continue
                     txt = " ".join(w["chu"] for w in phan)
-                    s = min(170 * k, 100 * H * 0.60 / self.d.textlength(txt, font=_font(100, False)))
+                    s = min(170 * k * m, 100 * H * 0.60 * min(m, 1.15) / self.d.textlength(txt, font=_font(100, False)))
                     f = _font(s, False)
                     y, cx = H * (0.15 if q == 0 else 0.20), W * (0.87 if q == 0 else 0.13)
                     for w in phan:

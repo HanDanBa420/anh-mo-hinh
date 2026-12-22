@@ -280,6 +280,8 @@ body.co_dock #viec{bottom:72px}
         <div id="d_ly_box" style="display:none">
           <div class="two"><label class="f"><span>Kiểu chữ</span><select id="d_ly_k" onchange="veLY()"><option value="">Không hiện lyric</option><option value="bung" selected>01 Chữ to bung từng từ</option><option value="doc">03 Chữ dọc hai bên</option><option value="dai">04 Dải màu trên dưới</option></select></label>
           <label class="f"><span>Tiếng hát</span><select id="d_ly_t"><option value="">Tự nhận (có thể trộn)</option><option value="en">Anh</option><option value="ja">Nhật</option><option value="vi">Việt</option><option value="zh">Trung</option><option value="ko">Hàn</option></select></label></div>
+          <label class="f"><span>Cỡ chữ lyric: <b id="ly_cov">100%</b> <button class="b s" onclick="event.preventDefault();d_ly_co.value=100;doiCo()" title="Về cỡ mặc định">↺</button></span><input type="range" id="d_ly_co" min="50" max="150" step="5" value="100" oninput="doiCo()"></label>
+          <div id="ly_xt_h" style="display:none;margin:-4px 0 10px"><button class="b s" id="ly_xt" onclick="xemChu('ly')">👁 Xem thử chữ</button> <span class="mu small">vẽ câu dài nhất, đúng như video sẽ ra; mở rồi thì kéo cỡ chữ là tự vẽ lại</span><div id="ly_xt_o"></div></div>
           <label class="f"><span>Lời bài hát</span><textarea id="d_ly_loi" rows="5" placeholder="Dán lời vào đây, mỗi câu một dòng (dán cả bài cũng được, máy tự tìm phần nằm trong đoạn nhạc).&#10;Để trống = máy tự nghe rồi ghi lời, hay sai chữ nên cần sửa lại."></textarea></label>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="b p" id="d_ly_nut" onclick="ngheLY()">✨ Tự canh giờ</button><button class="b s" onclick="d_ly_f.click()" title="File .lrc / .srt có sẵn giờ (giờ tính theo file nhạc trong thư mục nhac)">📄 Mở .lrc / .srt</button><input type="file" id="d_ly_f" accept=".lrc,.srt,.txt" style="display:none" onchange="moFileLY(this)">
             <button class="b s" onclick="themLY()">＋ Thêm câu</button><button class="b s" onclick="if(!LY.length||confirm('Xóa hết các câu lyric?')){LY=[];veLY();}">Xóa hết</button></div>
@@ -297,7 +299,9 @@ body.co_dock #viec{bottom:72px}
         <label class="f"><span>Tiêu đề tiếng Anh (chữ nhỏ)</span><input type="text" id="d_en" placeholder="vd TACTICAL MAID"></label>
         <label class="f"><span>Tiêu đề tiếng Nhật (chữ to)</span><input type="text" id="d_jp" placeholder="vd 戦術メイド"></label>
         <label class="f"><span>@ tài khoản (mép dưới, hiện cùng tiêu đề)</span><input type="text" id="d_tk" placeholder="vd @ten_kenh – để trống = không hiện"></label>
+        <label class="f"><span>Cỡ chữ tiêu đề: <b id="td_cov">100%</b> <button class="b s" onclick="event.preventDefault();d_td_co.value=100;doiCo()" title="Về cỡ mặc định">↺</button> <button class="b s" id="td_xt" onclick="event.preventDefault();xemChu('td')">👁 Xem thử</button></span><input type="range" id="d_td_co" min="50" max="110" step="5" value="100" oninput="doiCo()"></label>
       </div>
+      <div id="td_xt_o" style="margin:-4px 0 10px"></div>
       <label class="f"><span>Phong cách chuyển cảnh</span>
           <select id="d_pc">
             <option value="tu_dong">Tự động theo nhạc</option>
@@ -753,7 +757,7 @@ function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:
 
 function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),chong_rung:$('d_cr').value,do_dai:$('d_dai').value,
   nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),nhac_tu:(ND&&!ND.tu&&!$('d_nn').checked)?+ND.st.toFixed(3):'tu_dong',phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
-  lyric:guiLY(),chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
+  lyric:guiLY(),co_tieu_de:+$('d_td_co').value/100,chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
 async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   const b=$('d_xt'); b.disabled=true; b.textContent='Đang tính…';
   const r=await api('/api/xem_truoc',f); b.disabled=false; b.textContent='Xem trước dòng thời gian';
@@ -923,7 +927,7 @@ async function apDuAn(j){ TM.d=j.thu_muc; $('d_tm').textContent=j.thu_muc; await
   ANH=j.thu_tu.filter(f=>by[f]).map(f=>by[f]).concat(ANH.filter(a=>!j.thu_tu.includes(a.file)));
   CHON=new Set(j.chon.filter(f=>by[f])); MAT=j.mat||{}; SEED=j.seed||SEED;
   for(const [id,v] of Object.entries(j.form||{})){const e=$(id); if(!e)continue; if(e.type=='checkbox')e.checked=v; else e.value=(id=='d_cd'&&v=='zoom')?'':v;}
-  moTaChon();
+  moTaChon(); $('ly_xt_o').innerHTML=$('td_xt_o').innerHTML=''; doiCo();
   if(typeof batNN=='function')batNN(); veAnhDung();
   LY=j.ly||[]; LYF=j.ly_f||null; if(!('d_ly_k' in (j.form||{})))$('d_ly_loi').value='';
   ND=null; await taiDoan(); if(j.doan&&ND){ND.st=j.doan.st;ND.tu=j.doan.tu;veDoan();} clearTimeout(nutNhac.t);
@@ -971,15 +975,25 @@ function batNN(){ setTimeout(nutNhac,0); const on=$('d_nn').checked; $('d_nhac')
 // ---- lyric: LY = [{chu,t0,het,gio?,kieu?}], gio theo bai nhac; LYF = file nhac ma gio nay thuoc ve
 let LY=[],LYF=null;
 const trongDoan=c=>!ND||(c.het>ND.st&&c.t0<ND.st+ND.dai);
-function guiLY(){ const k=$('d_ly_k').value; if(!k||!ND||LYF!=ND.file)return null; const cau=LY.filter(c=>c.chu.trim()&&c.het>c.t0&&trongDoan(c)); return cau.length?{kieu:k,cau}:null; }
+function guiLY(){ const k=$('d_ly_k').value; if(!k||!ND||LYF!=ND.file)return null; const cau=LY.filter(c=>c.chu.trim()&&c.het>c.t0&&trongDoan(c)); return cau.length?{kieu:k,cau,co:+$('d_ly_co').value/100}:null; }
 function veLY(){ const co=!!ND; $('d_ly_can').style.display=co?'none':''; $('d_ly_box').style.display=co?'':'none';
   if(co&&LY.length&&LYF&&LYF!=ND.file){ LY=[]; LYF=null; }       // doi bai -> gio cu khong con dung
-  const n=(guiLY()||{cau:[]}).cau.length; $('d_ly_dem').textContent=n?`· ${n} câu`:''; $('d_ly_gc').style.display=LY.length?'':'none';
+  const n=(guiLY()||{cau:[]}).cau.length; $('d_ly_dem').textContent=n?`· ${n} câu`:''; $('d_ly_gc').style.display=LY.length?'':'none'; $('ly_xt_h').style.display=n?'':'none'; if(!n)$('ly_xt_o').innerHTML='';
   $('d_ly_ds').innerHTML=LY.map((c,i)=>`<div class="lyr ${trongDoan(c)?'':'ngoai'}" data-i="${i}" title="${trongDoan(c)?'':'Nằm ngoài đoạn nhạc đang chọn – không hiện'}"><button class="b s" data-a="nghe" title="Nghe từ câu này">▶</button><input type="number" step="0.1" data-k="t0" title="Giây bắt đầu (trong bài)" value="${(+c.t0).toFixed(2)}"><input type="number" step="0.1" data-k="het" title="Giây tắt" value="${(+c.het).toFixed(2)}"><input type="text" data-k="chu" value="${esc(c.chu).replace(/"/g,'&quot;')}"><select data-k="kieu" title="Kiểu riêng cho câu này"><option value="">chung</option><option value="bung">01</option><option value="doc">03</option><option value="dai">04</option></select><button class="b s" data-a="xoa" title="Bỏ câu này">✕</button></div>`).join('');
   $('d_ly_ds').querySelectorAll('.lyr').forEach(e=>{ const i=+e.dataset.i,c=LY[i]; e.querySelector('select').value=c.kieu||'';
     e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ const k=x.dataset.k; if(k=='t0'){const l=+x.value-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+x.value; if(c.het<=c.t0)c.het=c.t0+1;} else c[k]=k=='het'?+x.value:x.value; LY.sort((a,b)=>a.t0-b.t0); veLY(); });
     e.querySelector('[data-a=nghe]').onclick=()=>{ if(NCUR!=ND.file){NAU.src=tep('nhac/'+ND.file);NCUR=ND.file;} AU.pause(); const go=()=>{NAU.currentTime=Math.max(0,c.t0-0.3);NAU.play();}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true}); };
     e.querySelector('[data-a=xoa]').onclick=()=>{LY.splice(i,1);veLY();}; }); }
+// co chu: keo thanh -> doi so % va ve lai khung xem thu neu dang mo
+function doiCo(){ $('ly_cov').textContent=$('d_ly_co').value+'%'; $('td_cov').textContent=$('d_td_co').value+'%';
+  clearTimeout(doiCo.t); doiCo.t=setTimeout(()=>{ for(const k of ['ly','td'])if($(k+'_xt_o').innerHTML&&doiCo[k]!=$('d_'+k+'_co').value)xemChu(k); },450); }
+async function xemChu(k){ const o=$(k+'_xt_o'),b=$(k+'_xt'); if(b.disabled){xemChu.cho=k;return;} const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh ở bước 1 trước đã.');
+  if(TL)ganTL(f); if(k=='td'){ if(!f.tieu_de.trim()&&!f.tieu_de_nhat.trim())return alert('Gõ tiêu đề trước đã.'); f.lyric=null; f.xem_khung=1; }
+  else { if(!f.lyric)return; const st=ND.st, cs=f.lyric.cau.filter(c=>c.t0-st>1.3&&c.het-st<ND.dai-1.1), c=(cs.length?cs:f.lyric.cau).reduce((a,x)=>x.chu.length>a.chu.length?x:a); f.nhac_tu=+st.toFixed(3); f.xem_khung=+Math.max(0,c.het-st-0.15).toFixed(3); }
+  doiCo[k]=$('d_'+k+'_co').value; b.disabled=true; const cu=b.textContent; b.textContent='Đang vẽ…'; if(!o.innerHTML)o.innerHTML='<span class="mu small">Đang vẽ… (khoảng 2–4 giây)</span>';
+  const r=await api('/api/xem_khung',f); b.disabled=false; b.textContent=cu;
+  o.innerHTML=r.loi?'<span class="small" style="color:#f77">'+esc(loiDeHieu(r.loi)[0])+'</span>':`<img src="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" style="width:230px;margin-top:8px;border-radius:6px;border:1px solid #333">`;
+  if(xemChu.cho||doiCo[k]!=$('d_'+k+'_co').value){ const n=xemChu.cho||k; xemChu.cho=null; xemChu(n); } }
 function themLY(){ if(!ND)return; const c=LY[LY.length-1], t=c?c.het+0.1:ND.st+3; LY.push({chu:'',t0:+t.toFixed(2),het:+(t+2).toFixed(2)}); LYF=ND.file; veLY(); const x=$('d_ly_ds').querySelectorAll('input[type=text]'); x[x.length-1].focus(); }
 async function moFileLY(e){ const f=e.files[0]; if(!f)return; $('d_ly_loi').value=await f.text(); e.value=''; ngheLY(); }
 async function ngheLY(){ if(!ND)return; if(LY.length&&!confirm('Canh giờ lại sẽ thay các câu đang có. Tiếp tục?'))return;

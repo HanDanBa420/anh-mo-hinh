@@ -672,6 +672,12 @@ def main(plan_path):
         import title_card as TC
         t_rgb, t_a = TC.render(plan.get("kieu_tieu_de", "nhat_anh"), plan["tieu_de"], plan.get("tieu_de_nhat", ""),
                                plan.get("phu_de", ""))
+        co_td = min(max(float(plan.get("co_tieu_de") or 1), 0.4), 1.3)       # co chu tieu de (khong doi dong @)
+        if abs(co_td - 1) > 0.01:
+            M_ = np.float32([[co_td, 0, TC.W / 2 * (1 - co_td)], [0, co_td, TC.H / 2 * (1 - co_td)]])
+            pm = cv2.warpAffine(np.ascontiguousarray(t_rgb * t_a, dtype=np.float32), M_, (TC.W, TC.H), flags=cv2.INTER_AREA if co_td < 1 else cv2.INTER_LINEAR)
+            t_a = cv2.warpAffine(np.ascontiguousarray(t_a[..., 0], dtype=np.float32), M_, (TC.W, TC.H), flags=cv2.INTER_AREA if co_td < 1 else cv2.INTER_LINEAR)[..., None]
+            t_rgb = pm / np.maximum(t_a, 1e-6)
         ch = TC.chan(plan.get("tai_khoan", ""), plan.get("goc", ""))     # @tai khoan + goc o mep duoi, di cung tieu de
         if ch is not None:
             c_rgb, c_a = ch
@@ -751,7 +757,7 @@ def main(plan_path):
         # bo cau bat dau khi tieu de con hien (khong de chu nhay ra giua cau) va cau qua ngan
         cs = [c for c in cs if c["tu"][0]["t0"] >= t_lyric - 0.15 and c["het"] - c["tu"][0]["t0"] >= 0.5]
         if cs:
-            lyric = LYR.Lyric(cs, plan["lyric"].get("kieu") or "bung", W, H)
+            lyric = LYR.Lyric(cs, plan["lyric"].get("kieu") or "bung", W, H, co=plan["lyric"].get("co", 1.0))
         print("Lyric: %d cau (bo %d cau nam duoi tieu de / ngoai video)" % (len(cs), len(plan["lyric"]["cau"]) - len(cs)))
     leaks = []      # (t0, t1, frames)
     lp = plan.get("lop_phu", True)   # mac dinh: bat vet sang (nguoi dung chon 2026-12-10)
