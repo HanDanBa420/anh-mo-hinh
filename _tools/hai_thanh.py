@@ -5,7 +5,7 @@
     .lop_phu(khung, t, dai, mat_y)      truot vao - giu - truot ra trong `dai` giay
     .chuyen(A, B, p, mat_a, mat_b, truot)   khep - doi anh trong khe - mo ra (p 0..1)
     .troi_chu = -1..1: chu tren / duoi troi nguoc chieu nhau (dat truoc moi khung)
-Demo: hai_thanh.py demo|troi|zoom|zoom_chu|zoom_goc <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
+Demo: hai_thanh.py demo|chuyen|troi|zoom|zoom_chu|zoom_goc <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
 import subprocess
 import sys
 
@@ -290,11 +290,65 @@ def _demo_troi(ra, anh, zoom=False):
     print("Xong:", ra)
 
 
+def _demo_chuyen(ra, anh):
+    """Demo 3 chuyen canh trong transitions.LIB (dung chinh ham chuyen_canh cua bo dung), moi kieu: goc / a den + chu / b do + chu.
+    Canh nao cung zoom cham vao / ra xen ke nhu mac dinh 'Hieu ung trong canh'."""
+    import imageio_ffmpeg
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    import chu_the
+    W, H, F, CANH, D = 720, 1280, 30, 2.1, 1.0
+    ds = []
+    for f in anh:
+        f, _, tay = f.partition("@")
+        im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+        z = tuple(float(v) for v in tay.split(",")) if tay else chu_the.diem_zoom(f) or (0.5, 0.33)
+        s = max(W / im.width, H / im.height) * 1.02
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+        cx, cy = z[0] * im.width, z[1] * im.height
+        x, y = min(max(cx - W / 2, 0), im.width - W), min(max(cy - H * 0.36, 0), im.height - H)
+        ds.append((np.asarray(im), x, y, (cx - x) / W, (cy - y) / H))
+
+    def canh(j, t):
+        a, x, y, u, v = ds[j % len(ds)]
+        q = min(max((t - j * CANH) / CANH, 0), 1)
+        z = 1 + 0.09 * (q if j % 2 == 0 else 1 - q)
+        return cv2.warpAffine(a, np.float32([[z, 0, u * W - (x + u * W) * z], [0, z, v * H - (y + v * H) * z]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+    chu = [("", ""), ("CLEAN UP", "TIME"), ("MISSION", "START")]
+    T = []
+    for so, ten, mo in (("01", "hai_thanh", "đổi ảnh trong khe"), ("03", "hai_thanh_zoom", "khép zoom vào, mở zoom ra"), ("06", "hai_thanh_truot", "ảnh mới trượt vào khe")):
+        for duoi, mau, c, g in (("", "#000000", chu[0], "gốc"), ("a", "#000000", chu[1], "đen + chữ"), ("b", "#8a1418", chu[2], "đỏ + chữ")):
+            T.append((so + duoi + " " + mo + " – " + g, ten, HaiThanh(W, H, mau, *c)))
+    fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
+    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
+                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+    for f in range(int(CANH * (len(T) + 1) * F)):
+        t = f / F
+        i = min(int(t / CANH), len(T))
+        c = min(max(int(round(t / CANH)), 1), len(T))       # diem cat gan nhat
+        nhan, ten, h = T[c - 1]
+        q = (t - c * CANH) / D + 0.5
+        if 0 < q < 1:
+            fr = h.chuyen_canh(ten, canh(c - 1, min(t, c * CANH)), canh(c, max(t, c * CANH)), q, ds[(c - 1) % len(ds)][3:], ds[c % len(ds)][3:])
+        else:
+            fr = canh(i, t)
+        im = Image.fromarray(fr)
+        g = ImageDraw.Draw(im)
+        g.rounded_rectangle((14, H - 58, 34 + g.textlength(nhan, font=fnt), H - 16), 8, fill=(0, 0, 0), outline=(90, 90, 90))
+        g.text((24, H - 54), nhan, font=fnt, fill=(255, 220, 0))
+        p.stdin.write(np.asarray(im).tobytes())
+    p.stdin.close()
+    p.wait()
+    print("Xong:", ra)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 4 and sys.argv[1] == "demo":
         _demo(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "troi":
         _demo_troi(sys.argv[2], sys.argv[3:])
+    elif len(sys.argv) > 4 and sys.argv[1] == "chuyen":
+        _demo_chuyen(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "zoom":
         _demo_troi(sys.argv[2], sys.argv[3:], zoom=True)
     elif len(sys.argv) > 4 and sys.argv[1] in ("zoom_chu", "zoom_goc"):
