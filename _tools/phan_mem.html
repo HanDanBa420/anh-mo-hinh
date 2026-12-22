@@ -249,10 +249,10 @@ body.co_dock #viec{bottom:72px}
         <button class="b" onclick="taiAnhDung()">Tải lại</button>
         <button class="b" onclick="chonHet(true)">Chọn hết</button><button class="b" onclick="chonHet(false)">Bỏ hết</button>
         <button class="b" onclick="doMatTatCa()">Dò mặt tất cả</button></div>
-      <div class="pathbar"><button class="b p" onclick="tuChon()" title="Bỏ ảnh ngang, ảnh mờ, ảnh gần giống nhau, ảnh lệch tông; chọn ảnh toàn thân rõ nhất làm mở đầu">✨ Tự chọn ảnh</button>
+      <div class="pathbar"><button class="b p" onclick="tuChon()" title="Bỏ ảnh ngang, ảnh mờ, ảnh gần giống nhau, ảnh lệch tông; chọn ảnh rõ mặt làm mở đầu; rồi tự xếp thứ tự cho hai ảnh cạnh nhau không giống nhau">✨ Tự chọn + tự xếp ảnh</button>
         <span class="mu">Sắp xếp</span><select id="d_sx" onchange="sapXep()">
           <option value="ten">Theo tên / số</option><option value="ngay">Theo ngày chụp</option>
-          <option value="toan_can">Xen kẽ toàn thân / cận mặt</option><option value="mau_xen">Xen kẽ tông màu (đổi nhân vật)</option>
+          <option value="thong_minh">✨ Tự xếp (khác dáng, khác cỡ, khác tông)</option><option value="toan_can">Xen kẽ toàn thân / cận mặt</option><option value="mau_xen">Xen kẽ tông màu (đổi nhân vật)</option>
           <option value="mau_dan">Tông màu chuyển dần</option><option value="sang_toi">Sáng → tối</option><option value="toi_sang">Tối → sáng</option>
           <option value="ngau_nhien">Ngẫu nhiên</option><option value="dao">Đảo ngược thứ tự</option></select>
         <button class="b" onclick="sapXep(true)" title="Xáo ngẫu nhiên lại">🔀 Xáo</button>
@@ -700,21 +700,33 @@ async function tuChon(){ if(!await layDiem())return; LYDO={};
   ANH.filter(a=>a.clip).forEach(a=>CHON.add(a.file));
   // anh mo dau: toan than (mat nho), net, sang gan trung binh; file danh so 01 thi giu
   const so1=ANH.find(a=>CHON.has(a.file)&&/^0*1[^0-9]/.test(a.file));
-  const diemMo=f=>(D(f).net/mn)-(D(f).mat?matRong(f)*6:0.4)-Math.abs(D(f).sang-ms)*2;
+  const nm=nhieuMat(), diemMo=f=>{const z=D(f).mat||[]; return (D(f).net/mn)-(D(f).mat?matRong(f)*2:nm?2:0.4)-Math.abs(D(f).sang-ms)*2-(D(f).mat?Math.abs(z[0]-0.5)*1.5+Math.max(0,0.18-z[1])*8:0);};   // thay mat, mat gan giua, dau khong sat mep tren; quay lung khong lam mo dau
   const mo=so1?so1.file:mo1.sort((a,b)=>diemMo(b)-diemMo(a))[0];
   if(mo){const i=ANH.findIndex(a=>a.file==mo); ANH.unshift(ANH.splice(i,1)[0]);}
-  $('d_giu1').checked=true; sapXep(false,true);
+  $('d_giu1').checked=true;
+  const soHet=mo1.length>1&&mo1.every(f=>/^\d{1,3}[_\-. ]/.test(f)); $('d_sx').value=soHet?'ten':'thong_minh'; await sapXep(false,true);      // file danh so 01_ 02_ thi giu dung thu tu so
   const dai=+$('d_dai').value||20, can=Math.round(dai*0.75);
-  $('d_ly').innerHTML=`✨ Đã chọn <b>${CHON.size}/${ANH.length}</b>`+(ANH.some(a=>a.clip)?` (giữ cả ${ANH.filter(a=>a.clip).length} clip)`:'')+` – bỏ ${bo.ngang} ngang, ${bo.mo} mờ, ${bo.trung} gần giống, ${bo.tong} lệch tông (rê chuột lên ảnh tắt để xem lý do). Mở đầu: <b>${esc(mo||'')}</b>.`+
+  $('d_ly').innerHTML=`✨ Đã chọn <b>${CHON.size}/${ANH.length}</b>`+(ANH.some(a=>a.clip)?` (giữ cả ${ANH.filter(a=>a.clip).length} clip)`:'')+` – bỏ ${bo.ngang} ngang, ${bo.mo} mờ, ${bo.trung} gần giống, ${bo.tong} lệch tông (rê chuột lên ảnh tắt để xem lý do). Đã tự xếp thứ tự: ${soHet?'theo số trong tên file':'ảnh cạnh nhau khác dáng, khác cỡ, khác tông'}. Không ưng thì kéo thả ảnh hoặc đổi ô Sắp xếp.`+
     (CHON.size<can?` <span style="color:#f0a040">Video ${dai} giây cắt dồn dập cần khoảng ${can} ảnh – ít ảnh thì bộ dựng sẽ cắt thưa hơn.</span>`:'');}
 function xao(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+// xep thong minh: 2 anh canh nhau cang khac nhau cang tot (dang, co mat, tong mau), anh khong thay mat khong nam o 2 canh dau; anh cuoi cung phai khac anh mo dau (canh ket = anh mo dau)
+function khacNhau(f,g){ const w=Math.max(0.05,med([...CHON].map(matRong).filter(x=>x>0))||0.12);
+  return hamming(D(f).hash,D(g).hash)/64*1.6+Math.min(khoangMau(f,g),1)*0.8+Math.min(Math.abs(matRong(f)-matRong(g))/w,1)*0.8;}
+const nhieuMat=()=>{const a=[...CHON].filter(f=>D(f).net!=null); return a.filter(f=>D(f).mat).length>=a.length/2;};       // robot: hau het khong co mat -> khong tru diem
+function xepThongMinh(s,mo){ if(s.length<2)return s; const cap={}, k2=(f,g)=>cap[f+'|'+g]??(cap[f+'|'+g]=cap[g+'|'+f]=1/(0.25+khacNhau(f,g))), nm=nhieuMat(), maxNet=Math.max(...s.map(f=>D(f).net||0),1);
+  const gia=o=>{ let c=0; for(let i=0;i<o.length;i++){ const t=i?o[i-1]:mo; if(t)c+=k2(t,o[i]); } if(mo)c+=k2(o[o.length-1],mo)*0.6;
+    for(let i=0;i<Math.min(2,o.length);i++){ if(nm&&!D(o[i]).mat)c+=2; } c+=(1-(D(o[0]).net||0)/maxNet)*0.8-(matRong(o[0])>matRong(mo||o[0])?0.4:0); return c;};      // canh 2: net, can hon canh mo dau
+  let o=[...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})), tot=gia(o), doi=true;
+  for(let v=0;v<30&&doi;v++){ doi=false; for(let i=0;i<o.length;i++)for(let j=i+1;j<o.length;j++){ [o[i],o[j]]=[o[j],o[i]]; const g=gia(o); if(g<tot-1e-9){tot=g;doi=true;} else [o[i],o[j]]=[o[j],o[i]]; } }
+  return o;}
 async function sapXep(xaoLai,khongBao){ let k=$('d_sx').value; if(xaoLai){k='ngau_nhien';$('d_sx').value=k;}
-  if(['ngay','toan_can','mau_xen','mau_dan','sang_toi','toi_sang','ngau_nhien'].includes(k)&&!await layDiem())return;
+  if(['thong_minh','ngay','toan_can','mau_xen','mau_dan','sang_toi','toi_sang','ngau_nhien'].includes(k)&&!await layDiem())return;
   const sel=ANH.filter(a=>CHON.has(a.file)).map(a=>a.file), rest=ANH.filter(a=>!CHON.has(a.file));
   const giu1=$('d_giu1').checked&&sel.length>1, mo=giu1?sel[0]:null; let s=giu1?sel.slice(1):sel.slice();
   const laClip=f=>(ANH.find(a=>a.file==f)||{}).clip, clipDs=s.filter(laClip); s=s.filter(f=>!laClip(f));
   const ten=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
   if(k=='ten')s.sort(ten);
+  else if(k=='thong_minh')s=xepThongMinh(s,mo);
   else if(k=='ngay')s.sort((a,b)=>(D(a).ngay||0)-(D(b).ngay||0)||ten(a,b));
   else if(k=='sang_toi')s.sort((a,b)=>D(b).sang-D(a).sang); else if(k=='toi_sang')s.sort((a,b)=>D(a).sang-D(b).sang);
   else if(k=='dao')s.reverse();
