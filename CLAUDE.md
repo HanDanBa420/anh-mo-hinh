@@ -84,3 +84,8 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Người dùng muốn: mỗi lần sửa/thêm công cụ, plan hay quy tắc thì commit ngay (lời nhắn tiếng Việt, ngắn, nói đã đổi gì) để xem lịch sử. Remote: kho RIÊNG TƯ `https://github.com/HanDanBa420/anh-mo-hinh` (origin/main) → push ngay sau mỗi commit (`git push`). Credential helper đặt trong config cục bộ của kho vì đường dẫn gh có dấu `.
 
 - GitHub CLI: `C:\Users\teo`\tools\gh\bin\gh.exe` (v2.107.0, đã thêm vào PATH người dùng). Người dùng tự đăng nhập bằng `gh auth login`.
+
+## Lyric chạy theo nhạc (ĐANG LÀM DỞ, 2026-12-22)
+- Người dùng muốn thêm lời bài hát chạy chữ vào clip, học kiểu từ một video lyric họ gửi; đã đồng ý tải Whisper. Đã cài faster-whisper vào `_tools/_goi_whisper` (riêng, không đụng Python chung), mẫu ở `_tools/models/whisper-medium` (1,5 GB); cả hai không lưu git.
+- `_tools/lyric.py`: `nghe <nhạc|video> <ra.json> [--loi loi.txt]` ghi lời + giờ từng từ (bài 37 giây mất ~18 giây; hay nghe sai chữ → nên dán lời đúng, Whisper chỉ canh giờ); lớp `Lyric` vẽ 4 kiểu: `bung`, `sau` (sau mô hình), `doc` (chữ dọc), `dai` (dải màu). Phần vẽ CHƯA chạy thử.
+- Còn lại: gộp mảnh từ Whisper tách rời (vd "T|ook"), dựng demo đánh số 4 kiểu (`_tools/demo_lyric.py`, bản nháp, cần `loi.json` + `doan.json` cùng thư mục) cho người dùng chọn, rồi mới gắn vào beat_edit2 và ô Lyric trong phần mềm.
