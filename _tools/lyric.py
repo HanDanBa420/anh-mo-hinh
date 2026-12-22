@@ -48,7 +48,10 @@ def nghe(path, tu=0.0, dai=None, tieng=None):
             continue
         for w in s.words or []:
             chu = w.word.strip()
-            if chu:
+            if chu and out and out[-1]["doan"] == i and not w.word.startswith(" ") and not la_cjk(chu[0]) and not la_cjk(out[-1]["chu"][-1]):
+                out[-1]["chu"] += chu                # Whisper tach 1 tu Latin thanh nhieu manh (manh sau khong co dau cach dau)
+                out[-1]["t1"] = round(float(w.end), 3)
+            elif chu:
                 out.append({"chu": chu, "t0": round(float(w.start), 3), "t1": round(float(w.end), 3), "doan": i})
     return out
 
@@ -144,7 +147,7 @@ def _em(p):
 
 
 class Lyric:
-    def __init__(self, cau, kieu="bung", W=1080, H=1920, mau_dai=(112, 18, 22), xuoc=True):
+    def __init__(self, cau, kieu="bung", W=1080, H=1920, mau_dai=(138, 20, 24), xuoc=True):
         self.W, self.H, self.kieu, self.mau_dai = W, H, kieu, mau_dai
         self.k = W / 1080.0
         self.xuoc = _xuoc(W, H) if xuoc else None
@@ -200,12 +203,12 @@ class Lyric:
 
     def _xep(self, c, i):
         W, H, k, tu = self.W, self.H, self.k, c["tu"]
-        o = {"t0": tu[0]["t0"], "het": c["het"], "chu": []}
+        o = {"t0": tu[0]["t0"], "het": c["het"], "chu": [], "i": i}
         if self.kieu in ("bung", "sau"):
-            cao = H * (0.20 if self.kieu == "bung" else 0.30)
+            cao = H * 0.20
             hang, s = self._hang(tu, W * 0.86, cao, (210 if self.kieu == "bung" else 330) * k)
             th = len(hang) * s * 1.12
-            y = H * 0.70 - th / 2 if self.kieu == "bung" else H * 0.27 - th / 2      # bung: duoi mat, tren vung nut TikTok
+            y = H * 0.70 - th / 2 if self.kieu == "bung" else H * 0.155 - th / 2      # sau: ngang dinh dau; bung: duoi mat, tren vung nut TikTok
             self._dat_hang(hang, s, W * 0.07, y, W * 0.86, 0.0 if self.kieu == "bung" and i % 2 == 0 else (1.0 if self.kieu == "bung" else 0.5), i, o["chu"])
         elif self.kieu == "dai":
             n = len(tu)
@@ -275,31 +278,48 @@ class Lyric:
         al = A.astype(np.float32) / 255
         if self.xuoc is not None:
             al *= self.xuoc
+        self.dang = c
         ra = min(1.0, max(0.0, (c["het"] - t) / 0.08))       # tat nhanh cuoi cau
         return al * ra
 
-    def ve(self, fr, t, mat_na=None):
-        """Dan lyric len khung uint8 RGB. mat_na (0..1, HxW) = vung mo hinh, dung cho kieu 'sau'."""
+    def ve(self, fr, t, mat_na=None, mat_y=0.4):
+        """Dan lyric len khung uint8 RGB. mat_na (0..1, HxW) = vung mo hinh, dung cho kieu 'sau'.
+        mat_y = do cao mat trong khung (0..1): kieu 'dai' dua mat vao giua dai hinh."""
         al = self.lop(t)
         if self.kieu == "dai":
             fr = fr.copy()
             if al is None:
                 return fr
             y0, y1 = int(self.H * 0.325), int(self.H * 0.665)
+            o = int(min(max(mat_y * self.H - (y1 - y0) / 2, 0), self.H - (y1 - y0)))
+            fr[y0:y1] = fr[o:o + y1 - y0].copy()
             nen = np.array(self.mau_dai, np.float32)
             for a, b in ((0, y0), (y1, self.H)):
                 m = al[a:b][..., None]
-                fr[a:b] = nen * (1 - m) + np.array((14, 14, 18), np.float32) * m
+                fr[a:b] = nen * (1 - m) + np.array((246, 238, 224), np.float32) * m
             return fr
         if al is None:
             return fr
         f = fr.astype(np.float32)
+        c = self.dang
+        if "toi" not in c:                         # nen sang -> chu toi mau, nen toi -> chu trang; chot 1 lan cho ca cau
+            hop = [(q["x"], q["y"], q["sp"].shape) for q in c["chu"]]
+            x0, x1 = max(0, int(min(x - s[1] / 2 for x, y, s in hop))), int(max(x + s[1] / 2 for x, y, s in hop))
+            y0, y1 = max(0, int(min(y - s[0] / 2 for x, y, s in hop))), int(max(y + s[0] / 2 for x, y, s in hop))
+            v = f[y0:y1:4, x0:x1:4].mean(2)
+            if self.kieu == "sau" and mat_na is not None:
+                g = v[mat_na[y0:y1:4, x0:x1:4] < 0.5]
+                v = g if g.size else v
+            elif self.kieu == "doc":               # 2 cot: chi do 2 mep
+                v = f[y0:y1:4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]].mean(2)
+            c["toi"] = float(np.median(v)) > 150
         nho = cv2.resize(al, (self.W // 8, self.H // 8), interpolation=cv2.INTER_AREA)
         bong = cv2.resize(cv2.GaussianBlur(nho, (0, 0), 2.4 * self.k + 0.1), (self.W, self.H)) * 0.42      # bong mo nhe cho de doc
         if self.kieu == "sau" and mat_na is not None:
             al, bong = al * (1 - mat_na), bong * (1 - mat_na)
-        f *= (1 - bong)[..., None]
-        f += (250 - f) * al[..., None]
+        b_ = bong[..., None]
+        f += ((255 if c["toi"] else 0) - f) * b_           # quang mo nguoc mau chu
+        f += ((22 if c["toi"] else 250) - f) * al[..., None]
         return np.clip(f, 0, 255).astype(np.uint8)
 
 

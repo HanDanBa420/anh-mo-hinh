@@ -57,9 +57,9 @@ for i, (kieu, t0, t1) in enumerate(DOAN):
     for t, j in ts:
         if j is None: j = max(x for x in range(len(A)) if moc[x] <= t + 1e-6)
         z = 1.02 + 0.06 * (t - moc[j]) / max(0.5, moc[j + 1] - moc[j])
-        fr = L.ve(zoom(A[j], z), t, zoom(MN[j], z) if MN else None)
+        fr = L.ve(zoom(A[j], z), t, zoom(MN[j], z) if MN else None, 0.36)
         im = Image.fromarray(fr); d = ImageDraw.Draw(im)
-        d.text((40, 40), "%02d  %s" % (i + 1, ten[i]), font=fnt, fill=(255, 220, 0), stroke_width=3, stroke_fill=(0, 0, 0))
+        d.text((40, 1840), "%02d  %s" % (i + 1, ten[i]), font=fnt, fill=(255, 220, 0), stroke_width=3, stroke_fill=(0, 0, 0))
         if thu: tam.append(im.resize((270, 480)))
         else: pr.stdin.write(np.asarray(im).tobytes())
 if thu:

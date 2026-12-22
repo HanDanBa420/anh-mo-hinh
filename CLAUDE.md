@@ -87,5 +87,6 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 
 ## Lyric chạy theo nhạc (ĐANG LÀM DỞ, 2026-12-22)
 - Người dùng muốn thêm lời bài hát chạy chữ vào clip, học kiểu từ một video lyric họ gửi; đã đồng ý tải Whisper. Đã cài faster-whisper vào `_tools/_goi_whisper` (riêng, không đụng Python chung), mẫu ở `_tools/models/whisper-medium` (1,5 GB); cả hai không lưu git.
-- `_tools/lyric.py`: `nghe <nhạc|video> <ra.json> [--loi loi.txt]` ghi lời + giờ từng từ (bài 37 giây mất ~18 giây; hay nghe sai chữ → nên dán lời đúng, Whisper chỉ canh giờ); lớp `Lyric` vẽ 4 kiểu: `bung`, `sau` (sau mô hình), `doc` (chữ dọc), `dai` (dải màu). Phần vẽ CHƯA chạy thử.
-- Còn lại: gộp mảnh từ Whisper tách rời (vd "T|ook"), dựng demo đánh số 4 kiểu (`_tools/demo_lyric.py`, bản nháp, cần `loi.json` + `doan.json` cùng thư mục) cho người dùng chọn, rồi mới gắn vào beat_edit2 và ô Lyric trong phần mềm.
+- `_tools/lyric.py`: `nghe <nhạc|video> <ra.json> [--loi loi.txt]` ghi lời + giờ từng từ (bài 37 giây mất ~18 giây; hay nghe sai chữ → nên dán lời đúng, Whisper chỉ canh giờ); lớp `Lyric` vẽ 4 kiểu: `bung`, `sau` (sau mô hình), `doc` (chữ dọc), `dai` (dải màu). Đã chạy thử: tự đổi chữ tối/trắng theo nền, kiểu `dai` đưa mặt vào giữa dải. Kiểu `sau` chỉ hợp ảnh còn trống phía trên đầu.
+- Còn lại: đã gửi demo `ket qua/video/DEMO_lyric_4_kieu.mp4` (chữ tự đặt), CHỜ người dùng chọn kiểu, rồi mới gắn vào beat_edit2 và ô Lyric trong phần mềm.
+- Claude KHÔNG tự gõ hay in lời bài hát có bản quyền ra chat/lệnh (đã bị bộ lọc chặn phiên chat): thử thì dùng chữ tự đặt, lời thật do người dùng dán vào phần mềm.
