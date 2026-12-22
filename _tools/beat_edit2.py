@@ -737,11 +737,19 @@ def main(plan_path):
                                      md.get("mau_mat", "#7dff5a"), md.get("toi_nen", 0.0), md.get("cx", 0.5),
                                      md.get("cy", 0.5)))
         print(f"Mo dau motion graphic: {bounds[K]:.2f}s (thay {K} canh dau)")
+    t_tieu_de, mo_tieu_de = bounds[min(2, len(bounds) - 1)] - cut_half.get(2, 0), 0.0       # giay tat tieu de + vien; mo_tieu_de = tat dan (khi tat giua canh)
     lyric, t_lyric = None, 0.0      # loi bai hat chay chu: plan "lyric": {"kieu": bung|doc|dai, "cau": [{chu, t0, het, gio?, kieu?}]}, gio tinh theo BAI NHAC
     if (plan.get("lyric") or {}).get("cau") and not plan.get("xem_truoc"):
         import lyric as LYR
-        t_lyric = (bounds[2] - cut_half[2]) if show_title and not md else 0.0       # chi hien sau khi tieu de tat
-        cs = [c for c in LYR.mo(plan["lyric"]["cau"], a_start) if c["het"] - max(t_lyric, c["tu"][0]["t0"]) >= 0.5 and c["tu"][0]["t0"] < total - 0.5]
+        cs = [c for c in LYR.mo(plan["lyric"]["cau"], a_start) if c["tu"][0]["t0"] < total - 0.5]
+        if show_title and not md:
+            # tieu de nhuong cho cau hat dau tien: tat dung luc cau do bat dau (tieu de hien it nhat 1.2 giay), de chu chay noi tiep ngay
+            dau = [c["tu"][0]["t0"] for c in cs if 1.2 <= c["tu"][0]["t0"] < t_tieu_de]
+            if dau:
+                t_tieu_de, mo_tieu_de = dau[0], 0.18
+            t_lyric = t_tieu_de
+        # bo cau bat dau khi tieu de con hien (khong de chu nhay ra giua cau) va cau qua ngan
+        cs = [c for c in cs if c["tu"][0]["t0"] >= t_lyric - 0.15 and c["het"] - c["tu"][0]["t0"] >= 0.5]
         if cs:
             lyric = LYR.Lyric(cs, plan["lyric"].get("kieu") or "bung", W, H)
         print("Lyric: %d cau (bo %d cau nam duoi tieu de / ngoai video)" % (len(cs), len(plan["lyric"]["cau"]) - len(cs)))
@@ -890,16 +898,16 @@ def main(plan_path):
             frame = (frame.astype(np.float32) * k).astype(np.uint8)
         if f == f_bia:
             bia_base = np.array(frame, dtype=np.uint8, copy=True)
-        if show_title and not md and t < bounds[2] - cut_half[2]:  # tieu de tren 2 canh dau
+        if show_title and not md and t < t_tieu_de:  # tieu de tren 2 canh dau
             fr = frame.astype(np.float32)
-            fade = 1.0                       # title card hien du ngay khung dau (anh bia TikTok)
+            fade = min(1.0, (t_tieu_de - t) / mo_tieu_de) if mo_tieu_de else 1.0      # title card hien du ngay khung dau (anh bia TikTok)
             frame = (fr * (1 - t_a * fade) + t_rgb * t_a * fade).astype(np.uint8)
         if plan.get("vien"):                       # vien khung: mong | kep | goc | day | bo_goc
             if plan.get("vien_ca_clip"):
                 frame = CF.border(frame, plan["vien"])
             elif show_title and not md:
                 # mac dinh: vien chi di cung title card o dau, tat dan cung luc voi chu
-                t_end = bounds[2] - cut_half[2]
+                t_end = t_tieu_de
                 if t < t_end:
                     k = min(1.0, (t_end - t) / 0.15)
                     bf = CF.border(frame, plan["vien"])
