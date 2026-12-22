@@ -5,7 +5,7 @@
     .lop_phu(khung, t, dai, mat_y)      truot vao - giu - truot ra trong `dai` giay
     .chuyen(A, B, p, mat_a, mat_b, truot)   khep - doi anh trong khe - mo ra (p 0..1)
     .troi_chu = -1..1: chu tren / duoi troi nguoc chieu nhau (dat truoc moi khung)
-Demo: hai_thanh.py demo|troi|zoom <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
+Demo: hai_thanh.py demo|troi|zoom|zoom_chu <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
 import subprocess
 import sys
 
@@ -192,9 +192,13 @@ def _demo_troi(ra, anh, zoom=False):
              ("02 Lớp phủ - zoom ra", "phu", den(), {"huong": R}),
              ("03 Lớp phủ - khép thì zoom vào, mở thì zoom ra", "phu", den(), {"huong": K}),
              ("04 Lớp phủ màu - zoom vào, chữ trôi", "phu", do_("CLEAN UP", "TIME"), {"huong": V, "chu": 1}),
-             ("05 Chuyển cảnh - ảnh cũ zoom vào, ảnh mới zoom ra", "ch", den(), {"d": 0.9, "huong": V, "xen": R}),
-             ("06 Chuyển cảnh - trượt trong khe + zoom vào", "ch", den(), {"d": 1.0, "huong": V, "truot": True, "giu": 0.4}),
-             ("07 Chuyển cảnh màu + chữ, zoom vào / ra", "ch", do_("MISSION", "START"), {"d": 1.7, "huong": V, "xen": R, "giu": 0.62, "chu": 1})]
+             ("06 Chuyển cảnh - trượt trong khe + zoom vào", "ch", den(), {"d": 1.0, "huong": V, "truot": True, "giu": 0.4})]
+        if zoom == "chu":                        # chuyen canh mau + chu, ghep cach zoom cua 06 / 01 / 02 / 03
+            c7 = lambda huong, **k: dict({"d": 1.7, "huong": huong, "giu": 0.55, "chu": 1}, **k)
+            T = [("07a (zoom 06) trượt trong khe + zoom vào", "ch", do_("MISSION", "START"), c7(V, truot=True)),
+                 ("07b (zoom 01) zoom vào", "ch", do_("MISSION", "START"), c7(V)),
+                 ("07c (zoom 02) zoom ra", "ch", do_("MISSION", "START"), c7(R)),
+                 ("07d (zoom 03) khép zoom vào, mở zoom ra", "ch", do_("MISSION", "START"), c7(K))]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                           "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
@@ -222,7 +226,9 @@ def _demo_troi(ra, anh, zoom=False):
                 for m in range(1, so):               # moc cat m*canh
                     q = (t - m * canh) / d + 0.5
                     if 0 < q < 1:
-                        (A, ya), (B, yb) = khung(i + m - 1, u(m - 1), hg(m - 1)), khung(i + m, u(m), hg(m))
+                        v = (1 - o.get("giu", 0.3)) / 2
+                        kep = em2(q / v) * (1 - em2((q - 1 + v) / v))
+                        (A, ya), (B, yb) = khung(i + m - 1, u(m - 1), hg(m - 1), kep), khung(i + m, u(m), hg(m), kep)
                         h.troi_chu = o.get("chu", 0) * (q * 2 - 1)
                         fr = h.chuyen(A, B, q, ya, yb, o.get("truot", False), o.get("giu", 0.3))
             im = Image.fromarray(fr)
@@ -243,5 +249,7 @@ if __name__ == "__main__":
         _demo_troi(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "zoom":
         _demo_troi(sys.argv[2], sys.argv[3:], zoom=True)
+    elif len(sys.argv) > 4 and sys.argv[1] == "zoom_chu":
+        _demo_troi(sys.argv[2], sys.argv[3:], zoom="chu")
     else:
         print(__doc__)
