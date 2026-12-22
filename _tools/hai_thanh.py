@@ -5,7 +5,7 @@
     .lop_phu(khung, t, dai, mat_y)      truot vao - giu - truot ra trong `dai` giay
     .chuyen(A, B, p, mat_a, mat_b, truot)   khep - doi anh trong khe - mo ra (p 0..1)
     .troi_chu = -1..1: chu tren / duoi troi nguoc chieu nhau (dat truoc moi khung)
-Demo: hai_thanh.py demo|troi|zoom|zoom_chu <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
+Demo: hai_thanh.py demo|troi|zoom|zoom_chu|zoom_goc <ra.mp4> <anh1>[@cx,cy] <anh2> ..."""
 import subprocess
 import sys
 
@@ -193,6 +193,8 @@ def _demo_troi(ra, anh, zoom=False):
              ("03 Lớp phủ - khép thì zoom vào, mở thì zoom ra", "phu", den(), {"huong": K}),
              ("04 Lớp phủ màu - zoom vào, chữ trôi", "phu", do_("CLEAN UP", "TIME"), {"huong": V, "chu": 1}),
              ("06 Chuyển cảnh - trượt trong khe + zoom vào", "ch", den(), {"d": 1.0, "huong": V, "truot": True, "giu": 0.4})]
+        if zoom == "goc":                        # chi 4 kieu goc: den, khong chu
+            T = [x for x in T if x[0][:2] in ("01", "02", "03", "06")]
         if zoom == "chu":                        # 01, 02, 03, 06 goc (den, khong chu); a = den + chu troi nguoc chieu; b = nhu a, nen do
             chu = {"01": ("CLEAN UP", "TIME"), "02": ("NO WAY", "BACK"), "03": ("TARGET", "LOCKED"), "06": ("MISSION", "START")}
             goc, T = T, []
@@ -255,7 +257,7 @@ if __name__ == "__main__":
         _demo_troi(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "zoom":
         _demo_troi(sys.argv[2], sys.argv[3:], zoom=True)
-    elif len(sys.argv) > 4 and sys.argv[1] == "zoom_chu":
-        _demo_troi(sys.argv[2], sys.argv[3:], zoom="chu")
+    elif len(sys.argv) > 4 and sys.argv[1] in ("zoom_chu", "zoom_goc"):
+        _demo_troi(sys.argv[2], sys.argv[3:], zoom=sys.argv[1][5:])
     else:
         print(__doc__)
