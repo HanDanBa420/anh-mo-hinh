@@ -89,23 +89,38 @@ class HaiThanh:
     def lop_phu(self, fr, t, dai, mat_y=0.4, vao=0.3):
         return self.ve(fr, self.do_kep(t, dai, vao), mat_y)
 
-    KIEU = {"hai_thanh_doc": "doc", "hai_thanh": "cat", "hai_thanh_zoom": "zoom", "hai_thanh_truot": "truot"}      # ten trong transitions.LIB
+    # ten trong transitions.LIB -> (zoom trong luc chuyen, cach doi anh, phan thoi gian thanh khep het)
+    KIEU = {"hai_thanh_vao": ("vao", True, 0.7), "hai_thanh_ra": ("ra", True, 0.7), "hai_thanh_zoom": ("theo", True, 0.7), "hai_thanh_truot": ("", True, 0.4),
+            "hai_thanh_doc": ("", "doc", 0.52), "hai_thanh": ("", False, 0.45)}
 
     def chuyen_canh(self, ten, A, B, p, diem_a=(0.5, 0.4), diem_b=(0.5, 0.4)):
-        """Cho bo dung. A, B la khung DANG CHAY nen hinh trong khe van theo 'Hieu ung trong canh'; khong tu lia.
-        hai_thanh: doi anh ngay trong khe · hai_thanh_zoom: khep zoom vao mat, mo zoom ra · hai_thanh_truot: anh moi truot vao khe."""
-        A, B, kieu, giu = np.ascontiguousarray(A), np.ascontiguousarray(B), self.KIEU[ten], 0.52 if ten == "hai_thanh_doc" else 0.45
+        """Cho bo dung, theo DEMO_hai_thanh_zoom_chu.mp4. A, B la khung DANG CHAY (hieu ung trong canh cua nguoi dung giu nguyen).
+        06 truot: khep - anh moi truot ngang trong khe - mo. 01 vao / 02 ra / 03 theo thanh: khep giu lau, hinh trong khe zoom, anh cung doi bang cu truot cua 06.
+        Zoom chi nam trong luc chuyen: dau va cuoi luon = 1 nen khong giat khi noi vao canh."""
+        A, B = np.ascontiguousarray(A), np.ascontiguousarray(B)
+        zoom, truot, giu = self.KIEU[ten]
         self.troi_chu = p * 2 - 1
-        if kieu == "zoom":
-            v = (1 - giu) / 2
-            z = 1 + 0.22 * em2(p / v) * (1 - em2((p - 1 + v) / v))
-            def phong(fr, d):
-                x, y = d[0] * self.W, d[1] * self.H
-                return cv2.warpAffine(fr, np.float32([[z, 0, x * (1 - z)], [0, z, y * (1 - z)]]), (self.W, self.H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-            if z > 1.001:
-                A, B = (phong(A, diem_a), B) if p < 0.5 else (A, phong(B, diem_b))
-        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot={"truot": True, "doc": "doc"}.get(kieu, False), giu=giu)
+        v = (1 - giu) / 2
+        kep = em2(p / v) * (1 - em2((p - 1 + v) / v))
+        za = zb = 1.0
+        if zoom == "vao":                        # anh cu zoom vao deu; anh moi noi vao hieu ung cua canh no
+            za = 1 + 0.36 * min(p, 0.62)
+        elif zoom == "ra":                       # khep thi bat gan lai, roi zoom ra deu; anh moi zoom ra ve dung khung
+            za = 1 + (0.24 - 0.16 * max(p - v, 0)) * em2(p / v)
+            zb = 1 + 0.5 * (1 - p)
+        elif zoom == "theo":
+            za = zb = 1 + 0.22 * kep
 
+        def phong(fr, z, d):
+            if z <= 1.001:
+                return fr
+            x, y = d[0] * self.W, d[1] * self.H
+            return cv2.warpAffine(fr, np.float32([[z, 0, x * (1 - z)], [0, z, y * (1 - z)]]), (self.W, self.H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        if p < 1 - v:
+            A = phong(A, za, diem_a)
+        if p > v:
+            B = phong(B, zb, diem_b)
+        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot=truot, giu=giu)
 
     def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3):
         """giu = phan thoi gian thanh khep het (giua chuyen canh)."""
@@ -294,12 +309,13 @@ def _demo_troi(ra, anh, zoom=False):
 
 
 def _demo_chuyen(ra, anh):
-    """Demo 3 chuyen canh trong transitions.LIB (dung chinh ham chuyen_canh cua bo dung), 01 03 06, moi kieu: goc / a den + chu / b do + chu.
-    Canh dung yen (khong zoom / lia) de thay ro rieng phan chuyen canh."""
+    """Demo 12 chuyen canh (dung chinh ham chuyen_canh cua bo dung): 01 02 03 06, moi kieu goc / a den + chu / b do + chu.
+    Canh zoom cham vao / ra xen ke nhu mac dinh cua bo dung."""
+    import transitions
     import imageio_ffmpeg
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     import chu_the
-    W, H, F, CANH, D = 720, 1280, 30, 2.1, 1.0
+    W, H, F, CANH = 720, 1280, 30, 2.5
     ds = []
     for f in anh:
         f, _, tay = f.partition("@")
@@ -313,12 +329,14 @@ def _demo_chuyen(ra, anh):
 
     def canh(j, t):
         a, x, y, u, v = ds[j % len(ds)]
-        z = 1.0
+        q = min(max((t - (j - 0.5) * CANH) / CANH, 0), 1)
+        z = 1 + 0.07 * (q if j % 2 == 0 else 1 - q)
         return cv2.warpAffine(a, np.float32([[z, 0, u * W - (x + u * W) * z], [0, z, v * H - (y + v * H) * z]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
     T = []
-    for so, ten, mo, c in (("01", "hai_thanh", "khép, đổi ảnh, mở", ("CLEAN UP", "TIME")), ("03", "hai_thanh_zoom", "khép zoom vào, mở zoom ra", ("TARGET", "LOCKED")),
-                           ("06", "hai_thanh_truot", "ảnh mới trượt vào khe", ("MISSION", "START"))):
+    for so, ten, mo, c in (("01", "hai_thanh_vao", "zoom vào", ("CLEAN UP", "TIME")), ("02", "hai_thanh_ra", "zoom ra", ("NO WAY", "BACK")),
+                           ("03", "hai_thanh_zoom", "khép zoom vào, mở zoom ra", ("TARGET", "LOCKED")),
+                           ("06", "hai_thanh_truot", "trượt trong khe", ("MISSION", "START"))):
         for duoi, mau, c_, g in (("", "#000000", ("", ""), "gốc"), ("a", "#000000", c, "đen + chữ"), ("b", "#8a1418", c, "đỏ + chữ")):
             T.append((so + duoi + " " + mo + " – " + g, ten, HaiThanh(W, H, mau, *c_)))
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
@@ -329,7 +347,7 @@ def _demo_chuyen(ra, anh):
         i = min(int(t / CANH), len(T))
         c = min(max(int(round(t / CANH)), 1), len(T))       # diem cat gan nhat
         nhan, ten, h = T[c - 1]
-        q = (t - c * CANH) / D + 0.5
+        q = (t - c * CANH) / transitions.LIB[ten][1] + 0.5
         if 0 < q < 1:
             fr = h.chuyen_canh(ten, canh(c - 1, min(t, c * CANH)), canh(c, max(t, c * CANH)), q, ds[(c - 1) % len(ds)][3:], ds[c % len(ds)][3:])
         else:
