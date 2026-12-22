@@ -116,7 +116,8 @@ class HaiThanh:
             za = 1 + (0.24 - 0.16 * max(p - v, 0)) * em3(p / v)
             zb = 1 + 0.5 * (1 - p)
         elif zoom == "theo":
-            za = zb = 1 + 0.22 * kep
+            # zoom cham hon thanh (0.75 giay so voi 0.4): thanh khep roi hinh van con tien vao, thanh chua mo hinh da lui ra - nhu file goc
+            za = zb = 1 + 0.34 * em3(p / 0.34) * (1 - em3((p - 0.66) / 0.34))
 
         def phong(fr, z, d):
             if z <= 1.001:
@@ -127,7 +128,7 @@ class HaiThanh:
             A = phong(A, za, diem_a)
         if p > v:
             B = phong(B, zb, diem_b)
-        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot=truot, giu=giu, em=em3, gon=0.68 if zoom else 1.0)
+        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot=truot, giu=giu, em=em3, gon={"theo": 0.42, "": 1.0}.get(zoom, 0.68))
 
     def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3, em=em2, gon=1.0):
         """giu = phan thoi gian thanh khep het (giua chuyen canh); gon = cu truot chi chiem phan nay o giua luc giu."""

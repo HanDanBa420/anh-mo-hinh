@@ -756,7 +756,7 @@ for _k in TAT:
 # Mau + chu: plan "canh"[i]["hai_thanh"] = {"mau", "tren", "duoi"} (xem hai_thanh.py)
 import hai_thanh as _HT
 for _k, _d, _n, _m in (("hai_thanh_vao", 1.8, "tay", "01 Hai thanh khép, hình zoom vào, ảnh mới trượt vào khe"), ("hai_thanh_ra", 1.8, "tay", "02 Hai thanh khép, hình zoom ra, ảnh mới trượt vào khe"),
-                       ("hai_thanh_zoom", 1.8, "tay", "03 Khép thì zoom vào, mở thì zoom ra, ảnh mới trượt vào khe"), ("hai_thanh_truot", 1.0, "tay", "06 Hai thanh khép, ảnh mới trượt ngang vào khe, mở ra (nhanh)"),
+                       ("hai_thanh_zoom", 2.2, "tay", "03 Thanh khép thì zoom vào, thanh mở thì zoom ra"), ("hai_thanh_truot", 1.0, "tay", "06 Hai thanh khép, ảnh mới trượt ngang vào khe, mở ra (nhanh)"),
                        ("hai_thanh_doc", 1.5, "an", "Hai thanh khép, ảnh mới trượt dọc vào khe, mở ra"), ("hai_thanh", 1.0, "an", "Hai thanh khép, đổi ảnh trong khe, mở ra")):     # 2 kieu cuoi TAT 2026-12-22
     LIB[_k] = (_HT.chuyen_den(_k), _d, _n, _m)
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu

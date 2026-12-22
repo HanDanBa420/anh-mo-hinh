@@ -89,9 +89,8 @@
   4.247,
   6.234,
   7.029,
-  7.824,
   9.811,
-  12.195
+  12.592
  ],
  "canh": [
   {
@@ -135,18 +134,9 @@
    "hai_thanh": null
   },
   {
-   "anh": "owBvkDvz7bAABIoRCYvAa5AWPiMD2iAEBqPJ3~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
-   "kieu": "can",
-   "chuyen": "zoom_xoay",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "",
-   "hai_thanh": null
-  },
-  {
    "anh": "ogiICALq8AosENQAi9HfD95CoEzfIPjAAUywEB~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
    "kieu": "rong",
-   "chuyen": "tach_mau",
+   "chuyen": "zoom_xoay",
    "toc_do": 1,
    "chuyen_dong": "kb",
    "lop_phu": "",
@@ -155,14 +145,14 @@
   {
    "anh": "okhvdAeaQ5QAAy7HBNgeIjLIk0A2AVnEGSJ8Ff~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
    "kieu": "rong",
-   "chuyen": "hai_thanh_vao",
+   "chuyen": "hai_thanh_zoom",
    "toc_do": 1,
    "chuyen_dong": "kb",
    "lop_phu": "",
    "hai_thanh": {
     "mau": "#8a1418",
-    "tren": "CLEAN UP",
-    "duoi": "TIME"
+    "tren": "TARGET",
+    "duoi": "LOCKED"
    }
   },
   {
