@@ -86,17 +86,11 @@
  "co_tieu_de": 1.0,
  "diem_cat": [
   1.863,
-  3.055,
   4.247,
-  5.439,
-  5.837,
+  6.234,
   7.029,
-  8.221,
-  8.619,
+  7.824,
   9.811,
-  11.003,
-  11.4,
-  11.798,
   12.195
  ],
  "canh": [
@@ -121,50 +115,10 @@
   {
    "anh": "oIeDdIiGA7AJfCrLeAr2TAAQI3nOEzQVfd7Hi4~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
    "kieu": "rong",
-   "chuyen": "zoom_xoay",
+   "chuyen": "hai_thanh_doc",
    "toc_do": 1,
    "chuyen_dong": "kb",
    "lop_phu": "",
-   "hai_thanh": null
-  },
-  {
-   "anh": "ocAA0hEQIAgrs3AfUOFNHvA2Wt1bfAATDC59Ar~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
-   "kieu": "can",
-   "chuyen": "hai_thanh",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "",
-   "hai_thanh": {
-    "mau": "#8a1418",
-    "tren": "CLEAN UP",
-    "duoi": "TIME"
-   }
-  },
-  {
-   "anh": "ocnNSqPxiIswAMaAP7AdiAp4jDWOAIbEQaBA1~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
-   "kieu": "can",
-   "chuyen": "glitch",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "",
-   "hai_thanh": null
-  },
-  {
-   "anh": "ogiICALq8AosENQAi9HfD95CoEzfIPjAAUywEB~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
-   "kieu": "rong",
-   "chuyen": "soc_mau",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "",
-   "hai_thanh": null
-  },
-  {
-   "anh": "okhvdAeaQ5QAAy7HBNgeIjLIk0A2AVnEGSJ8Ff~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
-   "kieu": "can",
-   "chuyen": "hai_thanh_zoom",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "vet_sang_am_1",
    "hai_thanh": {
     "mau": "#000000",
     "tren": "",
@@ -172,8 +126,8 @@
    }
   },
   {
-   "anh": "owBvkDvz7bAABIoRCYvAa5AWPiMD2iAEBqPJ3~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
-   "kieu": "rong",
+   "anh": "ocAA0hEQIAgrs3AfUOFNHvA2Wt1bfAATDC59Ar~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "kieu": "vua",
    "chuyen": "glitch",
    "toc_do": 1,
    "chuyen_dong": "kb",
@@ -181,30 +135,8 @@
    "hai_thanh": null
   },
   {
-   "anh": "oIANAAO7IbPBIAWDxPjadEAqIwDynii1AQaLp~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "anh": "owBvkDvz7bAABIoRCYvAa5AWPiMD2iAEBqPJ3~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
    "kieu": "can",
-   "chuyen": "tach_mau",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "vet_sang_am_6",
-   "hai_thanh": null
-  },
-  {
-   "anh": "oUnAyBawjIAbWiJANidaAv7E1PDAPAOpwQqwI~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
-   "kieu": "can",
-   "chuyen": "hai_thanh_truot",
-   "toc_do": 1,
-   "chuyen_dong": "kb",
-   "lop_phu": "",
-   "hai_thanh": {
-    "mau": "#000000",
-    "tren": "MISSION",
-    "duoi": "START"
-   }
-  },
-  {
-   "anh": "ocnNSqPxiIswAMaAP7AdiAp4jDWOAIbEQaBA1~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
-   "kieu": "rong",
    "chuyen": "zoom_xoay",
    "toc_do": 1,
    "chuyen_dong": "kb",
@@ -213,8 +145,8 @@
   },
   {
    "anh": "ogiICALq8AosENQAi9HfD95CoEzfIPjAAUywEB~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
-   "kieu": "can",
-   "chuyen": "glitch",
+   "kieu": "rong",
+   "chuyen": "tach_mau",
    "toc_do": 1,
    "chuyen_dong": "kb",
    "lop_phu": "",
@@ -223,11 +155,15 @@
   {
    "anh": "okhvdAeaQ5QAAy7HBNgeIjLIk0A2AVnEGSJ8Ff~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
    "kieu": "rong",
-   "chuyen": "tach_mau",
+   "chuyen": "hai_thanh_doc",
    "toc_do": 1,
    "chuyen_dong": "kb",
    "lop_phu": "",
-   "hai_thanh": null
+   "hai_thanh": {
+    "mau": "#8a1418",
+    "tren": "MISSION",
+    "duoi": "START"
+   }
   },
   {
    "anh": "oAI8Bf9QAiWoIC5NUAqwiCHzEk9fAAs3DEHAjQ~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",

@@ -755,9 +755,10 @@ for _k in TAT:
 # Hai thanh tren duoi (2026-12-22, tu kieu lyric 04): nhom "tay" = chi dung khi nguoi dung chon tay, bo dung khong tu lay.
 # Mau + chu: plan "canh"[i]["hai_thanh"] = {"mau", "tren", "duoi"} (xem hai_thanh.py)
 import hai_thanh as _HT
-for _k, _m in (("hai_thanh", "01 Hai thanh khép, đổi ảnh trong khe, mở ra"), ("hai_thanh_zoom", "03 Hai thanh khép thì zoom vào mặt, mở thì zoom ra"),
-               ("hai_thanh_truot", "06 Hai thanh khép, ảnh mới trượt vào khe, mở ra")):
-    LIB[_k] = (_HT.chuyen_den(_k), 1.0, "tay" if _k == "hai_thanh_truot" else "an", _m)     # 01, 03 TAT 2026-12-22: doi anh cup giua khe, nguoi dung che que
+LIB["hai_thanh_doc"] = (_HT.chuyen_den("hai_thanh_doc"), 1.5, "tay", "Hai thanh khép, ảnh mới trượt dọc vào khe, mở ra")     # = kieu 07 nguoi dung chot
+for _k, _m in (("hai_thanh", "Hai thanh khép, đổi ảnh trong khe, mở ra"), ("hai_thanh_zoom", "Hai thanh khép thì zoom vào mặt, mở thì zoom ra"),
+               ("hai_thanh_truot", "Hai thanh khép, ảnh mới trượt ngang vào khe, mở ra")):
+    LIB[_k] = (_HT.chuyen_den(_k), 1.0, "an", _m)     # TAT 2026-12-22, nguoi dung chi chot kieu 07
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
 # ("chuyen_canh": "nhe" / "chill" / "dien_anh" / "co_dien" / "tat_ca").
 
