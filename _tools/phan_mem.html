@@ -803,18 +803,19 @@ function bamDauBeat(k){ const b=TL.beat[k], ci=TL.canh.findIndex((c,j)=>j&&Math.
 function optChuyen(cur){ const g={tay:'▬ Hai thanh trên dưới (đổi màu, chèn chữ được)',manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang bật)',thu:'Đang thử',an:'Đã tắt'};
   let o=`<option value="cat_thang" ${cur=='cat_thang'||!cur?'selected':''}>Cắt thẳng (không hiệu ứng)</option>`;
   for(const k of ['tay','manh','nhe','thu','an']){ const ds=TL.ds_chuyen.filter(x=>x.nhom==k); if(!ds.length)continue;
-    o+=`<optgroup label="${g[k]}">`+ds.map(x=>`<option value="${x.ten}" ${x.ten==cur?'selected':''}>${esc(x.ten)}${x.mo_ta?' – '+esc(x.mo_ta):''}</option>`).join('')+'</optgroup>';}
+    o+=`<optgroup label="${g[k]}">`+ds.map(x=>`<option value="${x.ten}" ${x.ten==cur?'selected':''}>${k=='tay'?esc(x.mo_ta):esc(x.ten)+(x.mo_ta?' – '+esc(x.mo_ta):'')}</option>`).join('')+'</optgroup>';}
   return o;}
 // hai thanh tren duoi = chuyen canh (tu kieu lyric 04), mau + chu tuy chon
 let HTM='#000000'; const laHT=c=>/^hai_thanh/.test(c.chuyen||''), HTmax=i=>0.8*Math.min(TL.canh[i].t1-TL.canh[i].t0,TL.canh[i-1].t1-TL.canh[i-1].t0);
 function htHTML(c,i){ if(!i||!laHT(c))return ''; const h=c.hai_thanh||{mau:'#000000',tren:'',duoi:''}, mm=(h.mau||'#000000'), muon=+c.toc_do||1, co=Math.min(muon,HTmax(i));
-  return `<div style="grid-column:1/-1;border:1px solid var(--ln);border-radius:8px;padding:8px 10px"><div class="mu small" style="margin-bottom:6px">▬ Hai thanh: dài <b>${co.toFixed(1)} giây</b> (kéo ô Tốc độ để đổi). Hình trong khe chạy theo ô "Hiệu ứng trong cảnh".${co<muon*0.88?` <span style="color:#ffb454">Cảnh ngắn nên chưa đủ ${muon.toFixed(1)} giây.</span> <button class="b s" id="e_ht_n" title="Gộp bớt cảnh ngắn hai bên điểm cắt này">↔ Nới cảnh cho đủ</button>`:''}</div>
+  return `<div style="grid-column:1/-1;border:1px solid var(--ln);border-radius:8px;padding:8px 10px"><div class="mu small" style="margin-bottom:6px">▬ Hai thanh: dài <b>${co.toFixed(1)} giây</b> (kéo ô Tốc độ để đổi). ${{hai_thanh_vao:'Cảnh này và cảnh trước đã đặt hiệu ứng zoom vào.',hai_thanh_ra:'Cảnh này và cảnh trước đã đặt hiệu ứng zoom ra.'}[c.chuyen]||'Hình trong khe chạy theo ô "Hiệu ứng trong cảnh".'}${co<muon*0.88?` <span style="color:#ffb454">Cảnh ngắn nên chưa đủ ${muon.toFixed(1)} giây.</span> <button class="b s" id="e_ht_n" title="Gộp bớt cảnh ngắn hai bên điểm cắt này">↔ Nới cảnh cho đủ</button>`:''}</div>
    <div class="two"><label class="f"><span>Chữ thanh trên (trống = không chữ)</span><input type="text" id="e_ht_t" value="${esc(h.tren||'')}" placeholder="vd CLEAN UP"></label>
    <label class="f"><span>Chữ thanh dưới</span><input type="text" id="e_ht_d" value="${esc(h.duoi||'')}" placeholder="vd TIME"></label></div>
    <span class="mu small">Màu thanh</span> <button class="b s ${mm=='#000000'?'p':''}" data-htm="#000000">Đen</button> <button class="b s ${mm=='#8a1418'?'p':''}" data-htm="#8a1418">Đỏ</button> <button class="b s ${mm=='#f4f1ea'?'p':''}" data-htm="#f4f1ea">Trắng</button> <input type="color" id="e_ht_m" value="${mm}" style="width:44px;height:26px;padding:0;vertical-align:middle"></div>`; }
 function noiCanh(){ const cs=TL.canh, can=(+cs[SEL].toc_do||1)*0.9/0.8-0.01, dai=k=>cs[k].t1-cs[k].t0; luu();       // gop canh ngan 2 ben; giu canh mo dau va canh ket
   while(dai(SEL)<can&&SEL+1<cs.length-1){ cs[SEL].t1=cs[SEL+1].t1; cs.splice(SEL+1,1); }
   while(dai(SEL-1)<can&&SEL-2>=1){ cs[SEL-2].t1=cs[SEL-1].t1; cs.splice(SEL-1,1); SEL--; }
+  const z={hai_thanh_vao:'zoom_vao',hai_thanh_ra:'zoom_ra'}[cs[SEL].chuyen]; if(z)cs[SEL].chuyen_dong=cs[SEL-1].chuyen_dong=z;
   veTL(); veED(); }
 function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.canh.length-1;
   const pk=anhChon().map(f=>{const a=ANH.find(x=>x.file==f);return `<div class="th ${f==c.anh?'on':''}" data-f="${esc(f)}"><img src="${nho(a.p,120,a.v)}"><span class="t">${esc(f)}</span></div>`}).join('');
@@ -845,7 +846,7 @@ function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.can
   on('e_lui','onclick',()=>{SEL--;veTL();veED()}); on('e_toi','onclick',()=>{SEL++;veTL();veED()});
   on('e_t0','onchange',e=>doiGiay(+e.target.value)); on('e_bl','onclick',()=>bamBeat(-1)); on('e_br','onclick',()=>bamBeat(1));
   on('e_tach','onclick',tachCanh); on('e_gop','onclick',gopCanh); on('e_nghe','onclick',ngheCanh); on('e_xk','onclick',xemKhung);
-  on('e_kieu','onchange',e=>sua('kieu',e.target.value)); on('e_ch','onchange',e=>sua('chuyen',e.target.value));
+  on('e_kieu','onchange',e=>sua('kieu',e.target.value)); on('e_ch','onchange',e=>{ const v=e.target.value, z={hai_thanh_vao:'zoom_vao',hai_thanh_ra:'zoom_ra'}[v]; if(c.chuyen===v)return; luu(); c.chuyen=v; if(z){ c.chuyen_dong=z; TL.canh[i-1].chuyen_dong=z; } veTL(); veED(); });
   const sht=(k,v)=>{ if(k=='mau')HTM=v; sua('hai_thanh',Object.assign({mau:HTM,tren:'',duoi:''},c.hai_thanh||{},{[k]:v})); };
   on('e_ht_t','onchange',e=>sht('tren',e.target.value)); on('e_ht_d','onchange',e=>sht('duoi',e.target.value)); on('e_ht_m','onchange',e=>sht('mau',e.target.value));
   document.querySelectorAll('[data-htm]').forEach(e=>e.onclick=ev=>{ev.preventDefault();sht('mau',e.dataset.htm);}); on('e_ht_n','onclick',ev=>{ev.preventDefault();noiCanh();});

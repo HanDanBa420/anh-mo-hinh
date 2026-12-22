@@ -755,8 +755,9 @@ for _k in TAT:
 # Hai thanh tren duoi (2026-12-22, tu kieu lyric 04): nhom "tay" = chi dung khi nguoi dung chon tay, bo dung khong tu lay.
 # Mau + chu: plan "canh"[i]["hai_thanh"] = {"mau", "tren", "duoi"} (xem hai_thanh.py)
 import hai_thanh as _HT
-for _k, _m in (("hai_thanh", "Hai thanh khép lại, đổi ảnh trong khe, rồi mở ra"), ("hai_thanh_zoom", "Hai thanh khép thì zoom vào mặt, mở thì zoom ra"),
-               ("hai_thanh_truot", "Hai thanh khép, ảnh mới trượt vào khe, rồi mở ra")):
+for _k, _m in (("hai_thanh_vao", "01 Hai thanh khép, đổi ảnh trong khe, mở ra – hình zoom vào"), ("hai_thanh_ra", "02 Hai thanh khép, đổi ảnh trong khe, mở ra – hình zoom ra"),
+               ("hai_thanh_zoom", "03 Khép thì zoom vào mặt, mở thì zoom ra"), ("hai_thanh_truot", "06 Khép, ảnh mới trượt vào khe, mở ra"),
+               ("hai_thanh", "Hai thanh thường – hình theo ô Hiệu ứng trong cảnh")):
     LIB[_k] = (_HT.chuyen_den(_k), 1.0, "tay", _m)
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
 # ("chuyen_canh": "nhe" / "chill" / "dien_anh" / "co_dien" / "tat_ca").

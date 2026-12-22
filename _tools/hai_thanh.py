@@ -89,11 +89,11 @@ class HaiThanh:
     def lop_phu(self, fr, t, dai, mat_y=0.4, vao=0.3):
         return self.ve(fr, self.do_kep(t, dai, vao), mat_y)
 
-    KIEU = {"hai_thanh": "cat", "hai_thanh_zoom": "zoom", "hai_thanh_truot": "truot"}      # ten trong transitions.LIB
+    KIEU = {"hai_thanh_vao": "cat", "hai_thanh_ra": "cat", "hai_thanh": "cat", "hai_thanh_zoom": "zoom", "hai_thanh_truot": "truot"}      # ten trong transitions.LIB
 
     def chuyen_canh(self, ten, A, B, p, diem_a=(0.5, 0.4), diem_b=(0.5, 0.4)):
         """Cho bo dung. A, B la khung DANG CHAY nen hinh trong khe van theo 'Hieu ung trong canh'; khong tu lia.
-        hai_thanh: doi anh ngay trong khe · hai_thanh_zoom: khep zoom vao mat, mo zoom ra · hai_thanh_truot: anh moi truot vao khe."""
+        hai_thanh_vao / hai_thanh_ra (01 / 02): nhu hai_thanh, 2 canh hai ben dung hieu ung zoom_vao / zoom_ra (phan mem tu dat) · hai_thanh: doi anh ngay trong khe · hai_thanh_zoom: khep zoom vao mat, mo zoom ra · hai_thanh_truot: anh moi truot vao khe."""
         A, B, kieu, giu = np.ascontiguousarray(A), np.ascontiguousarray(B), self.KIEU[ten], 0.45
         self.troi_chu = p * 2 - 1
         if kieu == "zoom":
@@ -291,8 +291,8 @@ def _demo_troi(ra, anh, zoom=False):
 
 
 def _demo_chuyen(ra, anh):
-    """Demo 3 chuyen canh trong transitions.LIB (dung chinh ham chuyen_canh cua bo dung), moi kieu: goc / a den + chu / b do + chu.
-    Canh nao cung zoom cham vao / ra xen ke nhu mac dinh 'Hieu ung trong canh'."""
+    """Demo 3 chuyen canh trong transitions.LIB (dung chinh ham chuyen_canh cua bo dung), du 12 kieu 01 02 03 06, moi kieu: goc / a den + chu / b do + chu.
+    01 va 06: canh zoom vao; 02: canh zoom ra; 03: canh dung yen, chi zoom theo thanh."""
     import imageio_ffmpeg
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     import chu_the
@@ -311,14 +311,15 @@ def _demo_chuyen(ra, anh):
     def canh(j, t):
         a, x, y, u, v = ds[j % len(ds)]
         q = min(max((t - j * CANH) / CANH, 0), 1)
-        z = 1 + 0.09 * (q if j % 2 == 0 else 1 - q)
+        k = T[max(j - 1, 0)][3]                  # chuyen dong cua canh theo chuyen canh vao canh do
+        z = 1 + 0.13 * {"vao": q, "ra": 1 - q, "yen": 0}[k]
         return cv2.warpAffine(a, np.float32([[z, 0, u * W - (x + u * W) * z], [0, z, v * H - (y + v * H) * z]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
-    chu = [("", ""), ("CLEAN UP", "TIME"), ("MISSION", "START")]
     T = []
-    for so, ten, mo in (("01", "hai_thanh", "đổi ảnh trong khe"), ("03", "hai_thanh_zoom", "khép zoom vào, mở zoom ra"), ("06", "hai_thanh_truot", "ảnh mới trượt vào khe")):
-        for duoi, mau, c, g in (("", "#000000", chu[0], "gốc"), ("a", "#000000", chu[1], "đen + chữ"), ("b", "#8a1418", chu[2], "đỏ + chữ")):
-            T.append((so + duoi + " " + mo + " – " + g, ten, HaiThanh(W, H, mau, *c)))
+    for so, ten, mo, cd, c in (("01", "hai_thanh_vao", "zoom vào", "vao", ("CLEAN UP", "TIME")), ("02", "hai_thanh_ra", "zoom ra", "ra", ("NO WAY", "BACK")),
+                               ("03", "hai_thanh_zoom", "khép zoom vào, mở zoom ra", "yen", ("TARGET", "LOCKED")), ("06", "hai_thanh_truot", "ảnh mới trượt vào khe", "vao", ("MISSION", "START"))):
+        for duoi, mau, c_, g in (("", "#000000", ("", ""), "gốc"), ("a", "#000000", c, "đen + chữ"), ("b", "#8a1418", c, "đỏ + chữ")):
+            T.append((so + duoi + " " + mo + " – " + g, ten, HaiThanh(W, H, mau, *c_), cd))
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                           "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
@@ -326,7 +327,7 @@ def _demo_chuyen(ra, anh):
         t = f / F
         i = min(int(t / CANH), len(T))
         c = min(max(int(round(t / CANH)), 1), len(T))       # diem cat gan nhat
-        nhan, ten, h = T[c - 1]
+        nhan, ten, h, _ = T[c - 1]
         q = (t - c * CANH) / D + 0.5
         if 0 < q < 1:
             fr = h.chuyen_canh(ten, canh(c - 1, min(t, c * CANH)), canh(c, max(t, c * CANH)), q, ds[(c - 1) % len(ds)][3:], ds[c % len(ds)][3:])
