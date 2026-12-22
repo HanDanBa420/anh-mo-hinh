@@ -140,6 +140,9 @@ def chia_cau(tu, het_bai=None, max_tu=5, max_cjk=9, giu=0.7):
             del cau[i]
         else:
             i += 1
+    for c in cau:                                    # Whisper hay keo tu dau cau som ra khoang lang truoc do -> doi sat luc hat
+        if c[0]["t1"] - c[0]["t0"] > 0.6:
+            c[0]["t0"] = round(c[0]["t1"] - 0.4, 3)
     out = []
     for i, c in enumerate(cau):
         het = c[-1]["t1"] + giu
@@ -154,10 +157,23 @@ def chia_cau(tu, het_bai=None, max_tu=5, max_cjk=9, giu=0.7):
 # ------------------------------------------------------------------ ve chu
 VIET = re.compile("[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]")
 _LATIN = [r"\impact.ttf"]
+_CJK = [r"\YuGothB.ttc"]
+
+
+def _chon_cjk(text):
+    """Font dau tien co du chu: Nhat (Yu Gothic) -> Trung gian the (YaHei) -> Han (Malgun)."""
+    cs = {c for c in text if la_cjk(c)}
+    tot = (-1, _CJK[0])
+    for ten in (r"\YuGothB.ttc", r"\msyhbd.ttc", r"\malgunbd.ttf"):
+        if os.path.isfile(FD + ten):
+            f = ImageFont.truetype(FD + ten, 40)
+            thieu = bytes(f.getmask("\uffff"))
+            tot = max(tot, (sum(bytes(f.getmask(c)) != thieu for c in cs), ten), key=lambda x: x[0])
+    return tot[1]
 
 
 def _font(size, cjk):
-    return ImageFont.truetype(FD + (r"\YuGothB.ttc" if cjk else _LATIN[0]), int(size))
+    return ImageFont.truetype(FD + (_CJK[0] if cjk else _LATIN[0]), int(size))
 
 
 def _xuoc(w, h, seed=7):
@@ -189,6 +205,7 @@ class Lyric:
         self.xuoc = _xuoc(W, H) if xuoc else None
         self.d = ImageDraw.Draw(Image.new("L", (1, 1)))
         _LATIN[0] = r"\seguibl.ttf" if any(VIET.search(w["chu"]) for c in cau for w in c["tu"]) else r"\impact.ttf"   # Impact thieu dau tieng Viet
+        _CJK[0] = _chon_cjk("".join(w["chu"] for c in cau for w in c["tu"]))
         self.dang, self.cau = None, []
         for i, c in enumerate(cau):
             self.kieu = c.get("kieu") if c.get("kieu") in KIEU else kieu        # moi cau co the co kieu rieng
@@ -207,9 +224,11 @@ class Lyric:
     def _hang(self, tu, rong, cao, smax):
         """Chia tu thanh hang sao cho chu to nhat; tra ve (hang, co chu)."""
         cjk = la_cjk(tu[0]["chu"][0])
-        tot = (None, 0)
+        tot, tot_lech = (None, 0), 0
         n = len(tu)
-        for bits in range(1 << max(n - 1, 0)) if n <= 9 else [0]:
+        # <= 9 tu: thu moi cach ngat; nhieu hon: chia deu 1-4 hang
+        cach_ngat = range(1 << max(n - 1, 0)) if n <= 9 else [sum(1 << (n * j // h - 1) for j in range(1, h)) for h in (1, 2, 3, 4)]
+        for bits in cach_ngat:
             hang, cur = [], [tu[0]]
             for i in range(1, n):
                 if bits >> (i - 1) & 1:
@@ -220,8 +239,9 @@ class Lyric:
             f = _font(100, cjk)
             dai = max(self.d.textlength(("" if cjk else " ").join(x["chu"] for x in h), font=f) for h in hang)
             s = min(smax, 100 * rong / dai, cao / len(hang) / 1.12)
-            if s > tot[1] + 0.5:
-                tot = (hang, s)
+            lech = dai                                # co chu bang nhau thi chon cach ngat can hon (hang dai nhat ngan nhat)
+            if s > tot[1] + 0.5 or (abs(s - tot[1]) <= 0.5 and lech < tot_lech - 1):
+                tot, tot_lech = (hang, s), lech
         return tot
 
     def _dat_hang(self, hang, s, x0, y0, rong, can, seed, out):

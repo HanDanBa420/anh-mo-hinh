@@ -1,0 +1,157 @@
+{
+ "thu_muc": "G:\\anh mo hinh\\anh lam edit",
+ "anh": [
+  {
+   "file": "oAI8Bf9QAiWoIC5NUAqwiCHzEk9fAAs3DEHAjQ~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "cx": 0.39,
+   "cy": 0.26,
+   "khoa": true
+  },
+  {
+   "file": "oUnAyBawjIAbWiJANidaAv7E1PDAPAOpwQqwI~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "cx": 0.44,
+   "cy": 0.16,
+   "khoa": true
+  },
+  {
+   "file": "oIANAAO7IbPBIAWDxPjadEAqIwDynii1AQaLp~tplv-dy-vqe2-v2_1080_1440_q75.jpeg"
+  },
+  {
+   "file": "ocAA0hEQIAgrs3AfUOFNHvA2Wt1bfAATDC59Ar~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "cx": 0.47,
+   "cy": 0.24,
+   "khoa": true
+  },
+  {
+   "file": "ogiICALq8AosENQAi9HfD95CoEzfIPjAAUywEB~tplv-dy-vqe2-v2_1080_1620_q75.jpeg"
+  },
+  {
+   "file": "osQPzdAp7DBIPIjatAAbqiT1GAWwniEaAONA7~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "cx": 0.47,
+   "cy": 0.29,
+   "khoa": true
+  },
+  {
+   "file": "oUFQEAfV5AtYJbhAE6PeH7yFQNnfQWHABoqgID~tplv-dy-vqe2-v2_1080_1620_q75.jpeg"
+  },
+  {
+   "file": "ocnNSqPxiIswAMaAP7AdiAp4jDWOAIbEQaBA1~tplv-dy-vqe2-v2_1080_1440_q75.jpeg"
+  },
+  {
+   "file": "okhvdAeaQ5QAAy7HBNgeIjLIk0A2AVnEGSJ8Ff~tplv-dy-vqe2-v2_1080_1620_q75.jpeg"
+  },
+  {
+   "file": "ooWIyiPpaAbINP7EOKqjAkPQAAA1wDapndAiB~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "cx": 0.32,
+   "cy": 0.16,
+   "khoa": true
+  },
+  {
+   "file": "oIeDdIiGA7AJfCrLeAr2TAAQI3nOEzQVfd7Hi4~tplv-dy-vqe2-v2_1080_1620_q75.jpeg"
+  },
+  {
+   "file": "owBvkDvz7bAABIoRCYvAa5AWPiMD2iAEBqPJ3~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "cx": 0.33,
+   "cy": 0.38,
+   "khoa": true
+  }
+ ],
+ "ra": "G:\\anh mo hinh\\ket qua\\video\\TACTICAL_MAID_14s_chechuang.mp4",
+ "nhac": "车窗 - @车窗创作的原声 [7700085361627646761]",
+ "do_dai": 14,
+ "tieu_de": "TACTICAL MAID",
+ "tieu_de_nhat": "戦術メイド",
+ "kieu_tieu_de": "nhat_anh",
+ "vien": "mong",
+ "chuyen_canh": "manh",
+ "ti_le_chuyen": 1.0,
+ "so_kieu": 0,
+ "hieu_ung": [],
+ "sfx": false,
+ "phong_cach": "tu_dong",
+ "seed": 33,
+ "caption": {
+  "tiktok": [
+   "Đội hầu gái tác chiến, xuất phát!",
+   "Tối nay dọn dẹp cho sạch, xong việc về uống trà.",
+   "Tai mèo, súng trường và một chiếc tạp dề trắng."
+  ],
+  "douyin": [
+   "女仆小队，准备出发！",
+   "今晚也要认真打扫。",
+   "猫耳、步枪和白围裙。"
+  ]
+ },
+ "nhac_tu": 0.0,
+ "lyric": {
+  "kieu": "bung",
+  "cau": [
+   {
+    "chu": "女仆小队准备好出发了",
+    "t0": 1.36,
+    "het": 4.34,
+    "gio": [
+     1.36,
+     1.76,
+     2.02,
+     2.6,
+     3.04,
+     3.12,
+     3.42,
+     3.72,
+     3.92,
+     4.13
+    ]
+   },
+   {
+    "chu": "女仆小队准备出发",
+    "t0": 4.34,
+    "het": 6.76,
+    "gio": [
+     4.34,
+     4.62,
+     4.78,
+     4.94,
+     5.28,
+     5.52,
+     5.76,
+     5.91
+    ]
+   },
+   {
+    "chu": "今晚也要认真地打扫",
+    "t0": 7.44,
+    "het": 10.56,
+    "gio": [
+     7.44,
+     8.04,
+     8.3,
+     8.54,
+     8.92,
+     9.22,
+     9.48,
+     9.7,
+     9.96
+    ]
+   },
+   {
+    "chu": "任务完成了回家喝茶",
+    "t0": 10.56,
+    "het": 14.0,
+    "gio": [
+     10.56,
+     11.1,
+     11.36,
+     11.53,
+     11.7,
+     11.94,
+     12.18,
+     12.32,
+     12.46
+    ]
+   }
+  ]
+ },
+ "so_lop_phu": 3,
+ "canh_toi_thieu": 0.6
+}
