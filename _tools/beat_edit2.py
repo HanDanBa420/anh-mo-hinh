@@ -737,6 +737,14 @@ def main(plan_path):
                                      md.get("mau_mat", "#7dff5a"), md.get("toi_nen", 0.0), md.get("cx", 0.5),
                                      md.get("cy", 0.5)))
         print(f"Mo dau motion graphic: {bounds[K]:.2f}s (thay {K} canh dau)")
+    lyric, t_lyric = None, 0.0      # loi bai hat chay chu: plan "lyric": {"kieu": bung|doc|dai, "cau": [{chu, t0, het, gio?, kieu?}]}, gio tinh theo BAI NHAC
+    if (plan.get("lyric") or {}).get("cau") and not plan.get("xem_truoc"):
+        import lyric as LYR
+        t_lyric = (bounds[2] - cut_half[2]) if show_title and not md else 0.0       # chi hien sau khi tieu de tat
+        cs = [c for c in LYR.mo(plan["lyric"]["cau"], a_start) if c["het"] - max(t_lyric, c["tu"][0]["t0"]) >= 0.5 and c["tu"][0]["t0"] < total - 0.5]
+        if cs:
+            lyric = LYR.Lyric(cs, plan["lyric"].get("kieu") or "bung", W, H)
+        print("Lyric: %d cau (bo %d cau nam duoi tieu de / ngoai video)" % (len(cs), len(plan["lyric"]["cau"]) - len(cs)))
     leaks = []      # (t0, t1, frames)
     lp = plan.get("lop_phu", True)   # mac dinh: bat vet sang (nguoi dung chon 2026-12-10)
     if lp:
@@ -896,6 +904,8 @@ def main(plan_path):
                     k = min(1.0, (t_end - t) / 0.15)
                     bf = CF.border(frame, plan["vien"])
                     frame = bf if k >= 1 else cv2.addWeighted(bf, k, frame, 1 - k, 0)
+        if lyric is not None and t >= t_lyric:
+            frame = lyric.ve(np.ascontiguousarray(frame), t, None, anchors[i][1])
         fra = float(plan.get("fade_ra", 1.0))
         if t > total - fra:
             u = max(0.0, (total - t) / fra)

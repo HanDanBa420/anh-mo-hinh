@@ -96,6 +96,12 @@ video{max-width:100%;border-radius:8px;background:#000}
 .mc.play{border-color:var(--ac)}
 .mc .pl{width:40px;height:40px;border-radius:50%;border:0;background:var(--pn3);color:var(--tx);font-size:15px;cursor:pointer;flex:none}
 .mc.play .pl{background:var(--ac)}
+.lyb{border:1px solid var(--bd,#333a45);border-radius:8px;padding:8px 10px;margin:4px 0 10px}
+.lyb summary{cursor:pointer;font-weight:600}
+.lyb[open] summary{margin-bottom:8px}
+.lyr{display:flex;gap:6px;align-items:center;margin-top:6px}
+.lyr input[type=number]{width:72px;flex:none}.lyr input[type=text]{flex:1;min-width:0}.lyr select{width:88px;flex:none}
+.lyr.ngoai{opacity:.45}
 .mc .bd{flex:1;min-width:0}
 .mc .yt{background:none;border:0;color:#777;font-size:20px;cursor:pointer;padding:0 2px;flex:none}
 .mc .yt.on{color:#ffc94a}
@@ -269,6 +275,17 @@ body.co_dock #viec{bottom:72px}
           <button class="b s" id="d_doan_nghe" onclick="ngheDoan()">▶ Nghe đoạn này</button><button class="b s" onclick="doanTuDong()" title="Đoạn sôi động nhất (diệp khúc / drop)">✨ Tự động</button></div>
         <canvas id="d_doan_cv" height="58" style="width:100%;height:58px;border-radius:6px;background:var(--pn2);cursor:grab;touch-action:none"></canvas>
         <div class="mu small">Kéo khung sáng để chọn đoạn (tự bám phách 1 của ô nhịp, giữ Alt để kéo tự do). Vạch mảnh = phách 1, vạch đỏ = đang phát.</div></div>
+      <details id="ly_hop" class="lyb"><summary>🎤 Lyric – lời bài hát chạy chữ <span class="mu" id="d_ly_dem"></span></summary>
+        <div class="mu small" id="d_ly_can">Chọn một bài nhạc có lời hát ở trên trước đã.</div>
+        <div id="d_ly_box" style="display:none">
+          <div class="two"><label class="f"><span>Kiểu chữ</span><select id="d_ly_k" onchange="veLY()"><option value="">Không hiện lyric</option><option value="bung" selected>01 Chữ to bung từng từ</option><option value="doc">03 Chữ dọc hai bên</option><option value="dai">04 Dải màu trên dưới</option></select></label>
+          <label class="f"><span>Tiếng hát</span><select id="d_ly_t"><option value="">Tự nhận (có thể trộn)</option><option value="en">Anh</option><option value="ja">Nhật</option><option value="vi">Việt</option><option value="zh">Trung</option><option value="ko">Hàn</option></select></label></div>
+          <label class="f"><span>Lời bài hát</span><textarea id="d_ly_loi" rows="5" placeholder="Dán lời vào đây, mỗi câu một dòng (dán cả bài cũng được, máy tự tìm phần nằm trong đoạn nhạc).&#10;Để trống = máy tự nghe rồi ghi lời, hay sai chữ nên cần sửa lại."></textarea></label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="b p" id="d_ly_nut" onclick="ngheLY()">✨ Tự canh giờ</button><button class="b s" onclick="d_ly_f.click()" title="File .lrc / .srt có sẵn giờ (giờ tính theo file nhạc trong thư mục nhac)">📄 Mở .lrc / .srt</button><input type="file" id="d_ly_f" accept=".lrc,.srt,.txt" style="display:none" onchange="moFileLY(this)">
+            <button class="b s" onclick="themLY()">＋ Thêm câu</button><button class="b s" onclick="if(!LY.length||confirm('Xóa hết các câu lyric?')){LY=[];veLY();}">Xóa hết</button></div>
+          <div id="d_ly_ds"></div>
+          <div class="mu small" id="d_ly_gc" style="display:none">Giờ tính theo bài nhạc. ▶ nghe từ câu đó. Lyric chỉ hiện sau khi tiêu đề mở đầu tắt. Đăng bản không nhạc rồi gắn nhạc trong app thì phải chọn đúng đoạn nhạc này, không thì chữ lệch lời.</div>
+        </div></details>
       <div class="nx"><button class="b" onclick="moBuoc(1)">← Ảnh</button><button class="b p" onclick="moBuoc(3)">Tiếp: tiêu đề &amp; kiểu →</button></div>
     </div>
   </div>
@@ -736,7 +753,7 @@ function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:
 
 function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),chong_rung:$('d_cr').value,do_dai:$('d_dai').value,
   nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),nhac_tu:(ND&&!ND.tu&&!$('d_nn').checked)?+ND.st.toFixed(3):'tu_dong',phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
-  chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
+  lyric:guiLY(),chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
 async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   const b=$('d_xt'); b.disabled=true; b.textContent='Đang tính…';
   const r=await api('/api/xem_truoc',f); b.disabled=false; b.textContent='Xem trước dòng thời gian';
@@ -890,8 +907,8 @@ async function dungVideo(theoTL,nhap){ const f=formDung(); if(f.anh.length<2)ret
   if(theoTL){ if(!TL)return; ganTL(f); }
   const r=await api('/api/dung',f); if(r.loi)return alert(r.loi); theoDoi(r.id,(nhap?'Dựng NHÁP: ':'Dựng video: ')+(f.tieu_de||'MY GUNPLA'));}
 // ---- luu / mo du an
-function goiDuAn(){ const o={}; document.querySelectorAll('input[id^="d_"],select[id^="d_"],textarea[id^="d_"]').forEach(e=>o[e.id]=e.type=='checkbox'?e.checked:e.value);
-  return {thu_muc:TM.d,thu_tu:ANH.map(a=>a.file),chon:[...CHON],mat:MAT,form:o,tl:TL,seed:SEED,doan:ND?{st:ND.st,tu:ND.tu}:null,tieu_de:$('d_en').value||$('d_jp').value};}
+function goiDuAn(){ const o={}; document.querySelectorAll('input[id^="d_"]:not([type=file]),select[id^="d_"],textarea[id^="d_"]').forEach(e=>o[e.id]=e.type=='checkbox'?e.checked:e.value);
+  return {thu_muc:TM.d,thu_tu:ANH.map(a=>a.file),chon:[...CHON],mat:MAT,form:o,tl:TL,seed:SEED,doan:ND?{st:ND.st,tu:ND.tu}:null,ly:LY,ly_f:LYF,tieu_de:$('d_en').value||$('d_jp').value};}
 async function luuDuAn(ten,im){ if(!ten){ ten=prompt('Tên dự án:',$('d_en').value||$('d_jp').value||'du an'); if(!ten)return;}
   const r=await api('/api/du_an_luu',{ten,du_lieu:goiDuAn()}); if(!im){ if(r.loi)alert(r.loi); else alert('Đã lưu dự án "'+ten+'".'+(TL?'':' (chưa có dòng thời gian – bấm Xem trước rồi lưu lại nếu muốn giữ các cảnh đã chỉnh)'));}}
 async function moDuAn(){ const ds=await api('/api/du_an'); $('m_da').classList.add('on');
@@ -908,6 +925,7 @@ async function apDuAn(j){ TM.d=j.thu_muc; $('d_tm').textContent=j.thu_muc; await
   for(const [id,v] of Object.entries(j.form||{})){const e=$(id); if(!e)continue; if(e.type=='checkbox')e.checked=v; else e.value=(id=='d_cd'&&v=='zoom')?'':v;}
   moTaChon();
   if(typeof batNN=='function')batNN(); veAnhDung();
+  LY=j.ly||[]; LYF=j.ly_f||null; if(!('d_ly_k' in (j.form||{})))$('d_ly_loi').value='';
   ND=null; await taiDoan(); if(j.doan&&ND){ND.st=j.doan.st;ND.tu=j.doan.tu;veDoan();} clearTimeout(nutNhac.t);
   if(j.tl&&!mat.length){ TL=j.tl; SEL=Math.min(SEL,TL.canh.length-1); HT=[];LL=[];nutHT(); $('tl_card').style.display='block'; veTL(); veED(); }
   else { TL=null; $('tl_card').style.display='none'; }
@@ -950,15 +968,34 @@ function tuaBai(e,f){ const r=e.currentTarget.getBoundingClientRect(), x=(e.clie
 NAU.ontimeupdate=()=>{const i=NHAC.findIndex(r=>r.file==NCUR); const c=document.querySelector(`.mc[data-i="${i}"] .prog b`); if(c&&NAU.duration)c.style.width=(NAU.currentTime/NAU.duration*100)+'%';};
 NAU.onended=NAU.onpause=()=>veNhac();
 function batNN(){ setTimeout(nutNhac,0); const on=$('d_nn').checked; $('d_nhac').disabled=on; if(on){$('d_nhac_ten').textContent='– máy tự chọn bài (tránh bài có lời nói, bài ngắn hơn video)';} else $('d_nhac_ten').textContent=''; TL=null; $('tl_card').style.display='none';}
+// ---- lyric: LY = [{chu,t0,het,gio?,kieu?}], gio theo bai nhac; LYF = file nhac ma gio nay thuoc ve
+let LY=[],LYF=null;
+const trongDoan=c=>!ND||(c.het>ND.st&&c.t0<ND.st+ND.dai);
+function guiLY(){ const k=$('d_ly_k').value; if(!k||!ND||LYF!=ND.file)return null; const cau=LY.filter(c=>c.chu.trim()&&c.het>c.t0&&trongDoan(c)); return cau.length?{kieu:k,cau}:null; }
+function veLY(){ const co=!!ND; $('d_ly_can').style.display=co?'none':''; $('d_ly_box').style.display=co?'':'none';
+  if(co&&LY.length&&LYF&&LYF!=ND.file){ LY=[]; LYF=null; }       // doi bai -> gio cu khong con dung
+  const n=(guiLY()||{cau:[]}).cau.length; $('d_ly_dem').textContent=n?`· ${n} câu`:''; $('d_ly_gc').style.display=LY.length?'':'none';
+  $('d_ly_ds').innerHTML=LY.map((c,i)=>`<div class="lyr ${trongDoan(c)?'':'ngoai'}" data-i="${i}" title="${trongDoan(c)?'':'Nằm ngoài đoạn nhạc đang chọn – không hiện'}"><button class="b s" data-a="nghe" title="Nghe từ câu này">▶</button><input type="number" step="0.1" data-k="t0" title="Giây bắt đầu (trong bài)" value="${(+c.t0).toFixed(2)}"><input type="number" step="0.1" data-k="het" title="Giây tắt" value="${(+c.het).toFixed(2)}"><input type="text" data-k="chu" value="${esc(c.chu).replace(/"/g,'&quot;')}"><select data-k="kieu" title="Kiểu riêng cho câu này"><option value="">chung</option><option value="bung">01</option><option value="doc">03</option><option value="dai">04</option></select><button class="b s" data-a="xoa" title="Bỏ câu này">✕</button></div>`).join('');
+  $('d_ly_ds').querySelectorAll('.lyr').forEach(e=>{ const i=+e.dataset.i,c=LY[i]; e.querySelector('select').value=c.kieu||'';
+    e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ const k=x.dataset.k; if(k=='t0'){const l=+x.value-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+x.value; if(c.het<=c.t0)c.het=c.t0+1;} else c[k]=k=='het'?+x.value:x.value; LY.sort((a,b)=>a.t0-b.t0); veLY(); });
+    e.querySelector('[data-a=nghe]').onclick=()=>{ if(NCUR!=ND.file){NAU.src=tep('nhac/'+ND.file);NCUR=ND.file;} AU.pause(); const go=()=>{NAU.currentTime=Math.max(0,c.t0-0.3);NAU.play();}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true}); };
+    e.querySelector('[data-a=xoa]').onclick=()=>{LY.splice(i,1);veLY();}; }); }
+function themLY(){ if(!ND)return; const c=LY[LY.length-1], t=c?c.het+0.1:ND.st+3; LY.push({chu:'',t0:+t.toFixed(2),het:+(t+2).toFixed(2)}); LYF=ND.file; veLY(); const x=$('d_ly_ds').querySelectorAll('input[type=text]'); x[x.length-1].focus(); }
+async function moFileLY(e){ const f=e.files[0]; if(!f)return; $('d_ly_loi').value=await f.text(); e.value=''; ngheLY(); }
+async function ngheLY(){ if(!ND)return; if(LY.length&&!confirm('Canh giờ lại sẽ thay các câu đang có. Tiếp tục?'))return;
+  const file=ND.file,b=$('d_ly_nut'); b.disabled=true; b.textContent='Đang nghe… (khoảng 20–40 giây)';
+  const xong=()=>{b.disabled=false;b.textContent='✨ Tự canh giờ';};
+  const r=await api('/api/lyric_nghe',{nhac:file,tu:ND.st,dai:ND.dai,loi:$('d_ly_loi').value,tieng:$('d_ly_t').value}); if(r.loi){xong();return alert(r.loi);}
+  theoDoi(r.id,'Canh giờ lyric',null,async j=>{ xong(); if(j.trang_thai!='xong')return; document.querySelectorAll('#viec .job.xong').forEach(e=>{if(e.querySelector('.hd b').textContent=='Canh giờ lyric')e.remove();}); const o=await api('/api/lyric_ra'); if(o.loi)return alert(o.loi); if(!ND||ND.file!=file)return; LY=o.cau; LYF=file; if(!$('d_ly_k').value)$('d_ly_k').value='bung'; veLY(); }); }
 // ---- chon doan nhac: song am + khung doan dai = do dai video, keo de doi giay bat dau (bam phach 1)
 let ND=null, NDKEO=null;
-async function taiDoan(){ const v=$('d_nhac').value.trim(); if(!v||$('d_nn').checked){ND=null;$('d_doan').style.display='none';return;}
-  if(!NHAC.length)await taiNhac(); const r=NHAC.find(x=>x.id==v||x.file==v)||NHAC.find(x=>x.file.includes(v)); if(!r){ND=null;$('d_doan').style.display='none';return;}
+async function taiDoan(){ const v=$('d_nhac').value.trim(); if(!v||$('d_nn').checked){ND=null;$('d_doan').style.display='none';veDoan.k='';veLY();return;}
+  if(!NHAC.length)await taiNhac(); const r=NHAC.find(x=>x.id==v||x.file==v)||NHAC.find(x=>x.file.includes(v)); if(!r){ND=null;$('d_doan').style.display='none';veDoan.k='';veLY();return;}
   const dai=+$('d_dai').value||20; const cu=ND&&ND.file==r.file?ND:null;
   $('d_doan').style.display='block'; $('d_doan_ch').textContent='đang đọc bài…';
   const s=await api('/api/song_nhac?f='+encodeURIComponent(r.file)+'&dai='+dai); if(s.loi){$('d_doan_ch').textContent=s.loi;return;}
   ND=Object.assign(s,{file:r.file,dai,st:cu&&!cu.tu?Math.min(cu.st,Math.max(0,s.dur-dai)):s.tot,tu:!cu||cu.tu}); veDoan();}
-function veDoan(){ if(!ND)return; const cv=$('d_doan_cv'),w=cv.clientWidth||600; cv.width=w; const g=cv.getContext('2d'),h=cv.height,X=t=>t/ND.dur*w;
+function veDoan(){ if(!ND)return; const kl=ND.file+ND.st+'/'+ND.dai; if(veDoan.k!=kl){veDoan.k=kl; veLY();} const cv=$('d_doan_cv'),w=cv.clientWidth||600; cv.width=w; const g=cv.getContext('2d'),h=cv.height,X=t=>t/ND.dur*w;
   g.clearRect(0,0,w,h); const n=ND.env.length;
   ND.beat.forEach((b,i)=>{if(ND.phach1[i]){g.fillStyle='rgba(255,255,255,.10)';g.fillRect(X(b),0,1,h);}});
   ND.env.forEach((e,i)=>{const x=i/n*w,bh=Math.max(1,e*(h-8)); const tt=i/n*ND.dur, trong=tt>=ND.st&&tt<ND.st+ND.dai;
@@ -1314,6 +1351,7 @@ function baoXong(tenv,okk){ ting(); const tt='Xưởng edit mô hình'; document
 // ================= LOI DE HIEU
 function loiDeHieu(log){ const L=String(log||''), m=(re)=>L.match(re);
   let x;
+  if(x=m(/LOI_LYRIC (.+)/))return [x[1],'Thử đoạn nhạc khác có tiếng hát, chọn đúng Tiếng hát, hoặc bấm ＋ Thêm câu để gõ lời và giờ bằng tay.'];
   if(x=m(/No module named '([^']+)'/))return [`Python trên máy đang thiếu gói "${x[1]}".`,'Bấm nút "Cài gói thiếu" ở đầu trang (hoặc Công cụ khác → 🩺 Tự kiểm tra), cài xong đóng cửa sổ đen rồi mở lại mo_phan_mem.bat.'];
   if(m(/MemoryError|Unable to allocate|out of memory/i))return ['Máy hết bộ nhớ (RAM) khi dựng.','Đóng bớt chương trình khác, giảm độ dài video hoặc bớt clip rồi dựng lại.'];
   if(m(/PermissionError|being used by another process|Permission denied|WinError 32/i))return ['Không ghi được file – có thể video cùng tên đang mở trong trình xem phim, hoặc thư mục bị khóa.','Đóng trình phát video đó rồi dựng lại.'];

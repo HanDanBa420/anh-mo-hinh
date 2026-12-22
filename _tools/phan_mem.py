@@ -413,6 +413,8 @@ def tao_plan(d, xem_truoc=None):
         plan["chuyen_dong"] = {"tat": "dung_yen", "tat_ca": "tat_ca", "zoom": ["zoom_vao", "zoom_ra"]}[d["chuyen_dong"]]
     if do_dai <= 12:
         plan["so_lop_phu"] = 2
+    if (d.get("lyric") or {}).get("cau"):
+        plan["lyric"] = {"kieu": d["lyric"].get("kieu") or "bung", "cau": d["lyric"]["cau"]}
     if d.get("caption_tiktok"):
         plan["caption"] = {"tiktok": [x for x in d["caption_tiktok"].splitlines() if x.strip()], "douyin": []}
     # dong thoi gian chinh tay
@@ -712,6 +714,8 @@ class H(BaseHTTPRequestHandler):
                 self._json(json.load(open(fp, encoding="utf-8")))
             elif u.path == "/api/video":
                 self._json(ds_video())
+            elif u.path == "/api/lyric_ra":
+                self._json(json.load(open(os.path.join(ROOT, "_work", "lyric_ra.json"), encoding="utf-8")))
             elif u.path == "/api/song_nhac":
                 self._json(song_nhac(unquote(q.get("f", "")), float(q.get("dai", 20) or 20)))
             elif u.path == "/api/bo_nho":
@@ -778,6 +782,17 @@ class H(BaseHTTPRequestHandler):
                 jid = chay("dung", [PY, os.path.join(TOOLS, "beat_edit2.py"), plan], ra_file=ra,
                            ten="Dựng video: " + (d.get("tieu_de") or "MY GUNPLA"))
                 self._json({"id": jid, "plan": tuong_doi(plan)})
+            elif u.path == "/api/lyric_nghe":
+                fp = os.path.join(DIRS["nhac"], os.path.basename(d.get("nhac") or ""))
+                if not os.path.isfile(fp):
+                    return self._json({"loi": "Chưa chọn bài nhạc."}, 400)
+                w = os.path.join(ROOT, "_work")
+                open(os.path.join(w, "lyric_loi.txt"), "w", encoding="utf-8").write(d.get("loi") or "")
+                cmd = [PY, os.path.join(TOOLS, "lyric.py"), "nghe", fp, os.path.join(w, "lyric_ra.json"), "--tu", "%.3f" % float(d.get("tu") or 0),
+                       "--dai", "%.3f" % float(d.get("dai") or 20), "--loi", os.path.join(w, "lyric_loi.txt")]
+                if d.get("tieng") in ("en", "ja", "vi", "zh", "ko"):
+                    cmd += ["--tieng", d["tieng"]]
+                self._json({"id": chay("lyric", cmd, ten="Canh giờ lyric")})
             elif u.path == "/api/xem_truoc":
                 self._json(xem_truoc(d))
             elif u.path == "/api/xem_khung":

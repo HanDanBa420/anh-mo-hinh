@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 
 import cv2
 import numpy as np
@@ -22,6 +23,7 @@ MAU = os.path.join(HERE, "models", "whisper-medium")
 GOI = os.path.join(HERE, "_goi_whisper")
 FD = r"C:\Windows\Fonts"
 KIEU = {"bung": "Chữ to bung từng từ", "sau": "Chữ nằm sau mô hình", "doc": "Chữ dọc hai bên", "dai": "Dải màu trên dưới"}
+TAT = ["sau"]        # nguoi dung tat 02 (2026-12-22): dau mo hinh che mat chu; ham van giu
 
 
 # ------------------------------------------------------------------ nghe loi
@@ -34,28 +36,38 @@ def nghe(path, tu=0.0, dai=None, tieng=None):
     sys.path.insert(0, GOI)
     import imageio_ffmpeg
     from faster_whisper import WhisperModel
-    cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-ss", "%.3f" % tu, "-i", path]
-    if dai:
-        cmd += ["-t", "%.3f" % dai]
+    dau = float(int(max(0.0, tu - 5)))   # nghe rong them 5 giay 2 dau: bat dau giua cau hat thi Whisper hay doan sai
+    cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-i", path]      # giai ma ca bai roi moi cat (tua -ss vao mp3 lam Whisper nghe hong)
     raw = subprocess.run(cmd + ["-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], stdout=subprocess.PIPE, check=True).stdout
-    au = np.frombuffer(raw, np.float32).copy()
+    au = np.frombuffer(raw, np.float32)
+    au = au[int(dau * 16000):int((tu + dai + 5) * 16000) if dai else None].copy()
     m = WhisperModel(MAU, device="cpu", compute_type="int8", cpu_threads=min(8, os.cpu_count() or 4))
-    segs, _ = m.transcribe(au, language=tieng, multilingual=tieng is None, beam_size=5, word_timestamps=True,
-                           condition_on_previous_text=False, vad_filter=False)
-    out = []
-    for i, s in enumerate(segs):
-        if s.no_speech_prob > 0.8 and s.avg_logprob < -1.0:
-            continue
-        for w in s.words or []:
-            chu = w.word.strip()
-            if chu and out and out[-1]["doan"] == i and not w.word.startswith(" ") and not la_cjk(chu[0]) and not la_cjk(out[-1]["chu"][-1]):
-                out[-1]["chu"] += chu                # Whisper tach 1 tu Latin thanh nhieu manh (manh sau khong co dau cach dau)
-                out[-1]["t1"] = round(float(w.end), 3)
-            elif chu:
-                out.append({"chu": chu, "t0": round(float(w.start), 3), "t1": round(float(w.end), 3), "doan": i})
-    return out
+    tot, diem = [], -1.0
+    for tg in [tieng] if tieng else [None, "en", "ja"]:
+        segs, _ = m.transcribe(au, language=tg, multilingual=tg is None, beam_size=5, word_timestamps=True,
+                               condition_on_previous_text=False, vad_filter=False, temperature=[0.0, 0.4])
+        out, d = [], 0.0
+        for i, s in enumerate(segs):
+            if s.no_speech_prob > 0.8 and s.avg_logprob < -1.0:
+                continue
+            for w in s.words or []:
+                chu, t0, t1 = w.word.strip(), float(w.start) + dau - tu, float(w.end) + dau - tu
+                if not chu or t1 <= 0.1 or (dai and t0 >= dai):      # ngoai doan nhac
+                    continue
+                d += w.probability
+                if out and out[-1]["doan"] == i and not w.word.startswith(" ") and not la_cjk(chu[0]) and not la_cjk(out[-1]["chu"][-1]):
+                    out[-1]["chu"] += chu                # Whisper tach 1 tu Latin thanh nhieu manh (manh sau khong co dau cach dau)
+                    out[-1]["t1"] = round(t1, 3)
+                else:
+                    out.append({"chu": chu, "t0": round(max(0.0, t0), 3), "t1": round(t1, 3), "doan": i})
+        if d > diem:
+            tot, diem = out, d
+        if len(tot) >= 0.6 * (dai or len(au) / 16000):       # du chu roi, khoi nghe lai
+            break
+    return tot
 
 
+# ------------------------------------------------------------------ khop loi dan vao
 def _tach(text):
     """Tach loi dan vao thanh tu: chu Latin theo dau cach, chu Han/Nhat tung chu."""
     out = []
@@ -80,12 +92,22 @@ def khop_loi(text, tu):
     for i, j, n in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
         for k in range(n):
             gio[i + k] = (nghe_[j + k]["t0"], nghe_[j + k]["t1"])
+    dong = {}
+    for i, (c, d) in enumerate(goc):
+        dong.setdefault(d, []).append(i)
+    for ds in dong.values():                         # dong chi khop le te (vd chu "the") = dong nay khong nam trong doan nhac
+        if sum(gio[i] is not None for i in ds) < max(1, 0.34 * len(ds)):
+            for i in ds:
+                gio[i] = None
     biet = [i for i, g in enumerate(gio) if g]
     if not biet:
         raise ValueError("Lời dán vào không khớp với lời nghe được trong đoạn nhạc này.")
     xs = [gio[i][0] for i in biet]
     for i in range(len(goc)):
         if gio[i] is None and biet[0] < i < biet[-1]:
+            k = next(j for j, x in enumerate(biet) if x > i)
+            if (xs[k] - xs[k - 1]) / (biet[k] - biet[k - 1]) < 0.08:      # khong du cho cho cac tu thieu -> khong hat o day
+                continue
             t = float(np.interp(i, biet, xs))
             gio[i] = (t, t + 0.25)
     return [{"chu": c, "t0": g[0], "t1": g[1], "doan": d} for (c, d), g in zip(goc, gio) if g]   # loi ngoai doan nhac: bo
@@ -108,6 +130,16 @@ def chia_cau(tu, het_bai=None, max_tu=5, max_cjk=9, giu=0.7):
         cur.append(w)
     if cur:
         cau.append(cur)
+    i = 1
+    while i < len(cau):                              # manh qua ngan (chop 1 cai la mat) -> gop vao cau truoc neu cung he chu va lien nhau
+        c, t = cau[i], cau[i - 1]
+        sau = cau[i + 1][0]["t0"] if i + 1 < len(cau) else c[-1]["t1"] + giu
+        if (sau - c[0]["t0"] < 0.6 and c[0]["t0"] - t[-1]["t1"] < 0.5 and la_cjk(c[0]["chu"][0]) == la_cjk(t[-1]["chu"][0])
+                and len(t) + len(c) <= 9):
+            cau[i - 1] = t + c
+            del cau[i]
+        else:
+            i += 1
     out = []
     for i, c in enumerate(cau):
         het = c[-1]["t1"] + giu
@@ -120,8 +152,12 @@ def chia_cau(tu, het_bai=None, max_tu=5, max_cjk=9, giu=0.7):
 
 
 # ------------------------------------------------------------------ ve chu
+VIET = re.compile("[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]")
+_LATIN = [r"\impact.ttf"]
+
+
 def _font(size, cjk):
-    return ImageFont.truetype(FD + (r"\YuGothB.ttc" if cjk else r"\impact.ttf"), int(size))
+    return ImageFont.truetype(FD + (r"\YuGothB.ttc" if cjk else _LATIN[0]), int(size))
 
 
 def _xuoc(w, h, seed=7):
@@ -152,7 +188,11 @@ class Lyric:
         self.k = W / 1080.0
         self.xuoc = _xuoc(W, H) if xuoc else None
         self.d = ImageDraw.Draw(Image.new("L", (1, 1)))
-        self.cau = [self._xep(c, i) for i, c in enumerate(cau)]
+        _LATIN[0] = r"\seguibl.ttf" if any(VIET.search(w["chu"]) for c in cau for w in c["tu"]) else r"\impact.ttf"   # Impact thieu dau tieng Viet
+        self.dang, self.cau = None, []
+        for i, c in enumerate(cau):
+            self.kieu = c.get("kieu") if c.get("kieu") in KIEU else kieu        # moi cau co the co kieu rieng
+            self.cau.append(dict(self._xep(c, i), kieu=self.kieu))
 
     # moi chu cai: sprite alpha + vi tri dich (tam) + gio hien
     def _sprite(self, c, size):
@@ -286,10 +326,11 @@ class Lyric:
         """Dan lyric len khung uint8 RGB. mat_na (0..1, HxW) = vung mo hinh, dung cho kieu 'sau'.
         mat_y = do cao mat trong khung (0..1): kieu 'dai' dua mat vao giua dai hinh."""
         al = self.lop(t)
-        if self.kieu == "dai":
-            fr = fr.copy()
-            if al is None:
-                return fr
+        if al is None:
+            return fr
+        kieu = self.dang["kieu"]
+        if kieu == "dai":
+            fr = np.array(fr, dtype=np.uint8, copy=True)
             y0, y1 = int(self.H * 0.325), int(self.H * 0.665)
             o = int(min(max(mat_y * self.H - (y1 - y0) / 2, 0), self.H - (y1 - y0)))
             fr[y0:y1] = fr[o:o + y1 - y0].copy()
@@ -298,8 +339,6 @@ class Lyric:
                 m = al[a:b][..., None]
                 fr[a:b] = nen * (1 - m) + np.array((246, 238, 224), np.float32) * m
             return fr
-        if al is None:
-            return fr
         f = fr.astype(np.float32)
         c = self.dang
         if "toi" not in c:                         # nen sang -> chu toi mau, nen toi -> chu trang; chot 1 lan cho ca cau
@@ -307,15 +346,19 @@ class Lyric:
             x0, x1 = max(0, int(min(x - s[1] / 2 for x, y, s in hop))), int(max(x + s[1] / 2 for x, y, s in hop))
             y0, y1 = max(0, int(min(y - s[0] / 2 for x, y, s in hop))), int(max(y + s[0] / 2 for x, y, s in hop))
             v = f[y0:y1:4, x0:x1:4].mean(2)
-            if self.kieu == "sau" and mat_na is not None:
+            if kieu == "sau" and mat_na is not None:
                 g = v[mat_na[y0:y1:4, x0:x1:4] < 0.5]
                 v = g if g.size else v
-            elif self.kieu == "doc":               # 2 cot: chi do 2 mep
+            elif kieu == "doc":               # 2 cot: chi do 2 mep
                 v = f[y0:y1:4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]].mean(2)
             c["toi"] = float(np.median(v)) > 150
         nho = cv2.resize(al, (self.W // 8, self.H // 8), interpolation=cv2.INTER_AREA)
-        bong = cv2.resize(cv2.GaussianBlur(nho, (0, 0), 2.4 * self.k + 0.1), (self.W, self.H)) * 0.42      # bong mo nhe cho de doc
-        if self.kieu == "sau" and mat_na is not None:
+        nho = cv2.GaussianBlur(nho, (0, 0), 2.4 * self.k + 0.1)
+        # quang mo nhe nguoc mau chu; cho nen gan trung mau chu (chu den de len ao den) thi quang dam hon de van doc duoc
+        lum = cv2.GaussianBlur(cv2.resize(f.mean(2), (nho.shape[1], nho.shape[0]), interpolation=cv2.INTER_AREA), (0, 0), 3 * self.k + 0.1)
+        thieu = np.clip(1.3 - np.abs(lum - (22 if c["toi"] else 250)) / 110, 0, 1)
+        bong = cv2.resize(np.clip(nho * (0.42 + 1.0 * thieu), 0, 0.88), (self.W, self.H))
+        if kieu == "sau" and mat_na is not None:
             al, bong = al * (1 - mat_na), bong * (1 - mat_na)
         b_ = bong[..., None]
         f += ((255 if c["toi"] else 0) - f) * b_           # quang mo nguoc mau chu
@@ -323,13 +366,83 @@ class Lyric:
         return np.clip(f, 0, 255).astype(np.uint8)
 
 
+def doc_gio(text):
+    """Loi co san gio (.lrc: [mm:ss.xx] / .srt) -> [{chu, t0, het}], gio tinh tu dau bai; None neu la loi thuong."""
+    text = text.replace("\r", "")
+    srt = re.findall(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)[^\n]*\n(.*?)(?=\n\s*\n|\Z)", text, re.S)
+    g = lambda h, m, s, k: int(h) * 3600 + int(m) * 60 + int(s) + float("0." + k)
+    if srt:
+        return [{"chu": " ".join(re.sub(r"<[^>]+>", "", x[8]).split()), "t0": g(*x[:4]), "het": g(*x[4:8])} for x in srt if x[8].strip()]
+    out = []
+    for d in text.split("\n"):
+        moc = re.findall(r"\[(\d+):(\d+(?:[.:]\d+)?)\]", d)
+        chu = re.sub(r"\[[^\]]*\]|<\d+:[\d.:]+>", "", d).strip()
+        out += [{"chu": chu, "t0": int(m) * 60 + float(s.replace(":", "."))} for m, s in moc]
+    if not out:
+        return None
+    out.sort(key=lambda x: x["t0"])
+    for i, x in enumerate(out):
+        x["het"] = out[i + 1]["t0"] if i + 1 < len(out) else x["t0"] + 4
+    return [x for x in out if x["chu"]]
+
+
+def gon(cau, tu=0.0):
+    """Cau (co gio tung tu) -> dang gon cho phan mem: {chu, t0, het, gio:[...]}, gio cong them `tu` (gio trong bai)."""
+    out = []
+    for c in cau:
+        tu_ = []                                     # tu CJK nhieu chu -> tung chu, de mo() tach lai ra dung so tu
+        for w in c["tu"]:
+            p = [x[0] for x in _tach(w["chu"])]
+            tu_ += [{"chu": x, "t0": w["t0"] + (w["t1"] - w["t0"]) * k / len(p)} for k, x in enumerate(p)]
+        if not tu_:
+            continue
+        c = dict(c, tu=tu_)
+        cs = [w["chu"] for w in tu_]
+        chu = "".join(x if i == 0 or (la_cjk(x[0]) and la_cjk(cs[i - 1][-1])) else " " + x for i, x in enumerate(cs))
+        out.append({"chu": chu, "t0": round(c["tu"][0]["t0"] + tu, 2), "het": round(c["het"] + tu, 2),
+                    "gio": [round(w["t0"] + tu, 2) for w in c["tu"]]})
+    return out
+
+
+def mo(cau, lech=0.0):
+    """Nguoc voi gon(): dang trong plan -> dang de ve. Thieu / lech so tu (nguoi dung sua chu) thi chia deu gio trong cau."""
+    out = []
+    for c in cau:
+        cs = [x[0] for x in _tach(unicodedata.normalize("NFC", re.sub(r"\s+", " ", c.get("chu", ""))))]
+        t0, het = float(c["t0"]) - lech, float(c["het"]) - lech
+        if not cs or het <= t0:
+            continue
+        g = [float(x) - lech for x in c.get("gio") or []]
+        if len(g) != len(cs) or abs(g[0] - t0) > 0.02 or g[-1] >= het:
+            b = min(0.4, 0.65 * (het - t0) / len(cs))
+            g = [t0 + b * i for i in range(len(cs))]
+        out.append({"tu": [{"chu": x, "t0": a, "t1": a + 0.2} for x, a in zip(cs, g)], "het": het, "kieu": c.get("kieu")})
+    return sorted(out, key=lambda c: c["tu"][0]["t0"])
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if len(a) < 3 or a[0] != "nghe":
         sys.exit(__doc__)
     lay = lambda ten, mac=None: a[a.index(ten) + 1] if ten in a else mac
-    tu = nghe(a[1], float(lay("--tu", 0)), float(lay("--dai")) if "--dai" in a else None, lay("--tieng"))
-    if "--loi" in a:
-        tu = khop_loi(open(lay("--loi"), encoding="utf-8-sig").read(), tu)
-    json.dump({"tu": tu, "cau": chia_cau(tu)}, open(a[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("Xong: %d tu, %d cau -> %s" % (len(tu), len(chia_cau(tu)), a[2]))
+    t_dau, dai = float(lay("--tu", 0)), float(lay("--dai")) if "--dai" in a else None
+    loi = open(lay("--loi"), encoding="utf-8-sig").read() if "--loi" in a else ""
+    co_gio = doc_gio(loi) if loi.strip() else None
+    if co_gio is not None:
+        ra = [c for c in co_gio if c["het"] > t_dau and (dai is None or c["t0"] < t_dau + dai)]
+        print("Loi co san gio (LRC/SRT): %d cau trong doan nhac" % len(ra))
+    else:
+        if not os.path.isdir(GOI) or not os.path.isfile(os.path.join(MAU, "model.bin")):
+            sys.exit("LOI_LYRIC Máy này chưa có Whisper (_tools/_goi_whisper + _tools/models/whisper-medium). Dán lời dạng .lrc/.srt có sẵn giờ thì vẫn dùng được.")
+        print("Dang nghe nhac...", flush=True)
+        tu = nghe(a[1], t_dau, dai, lay("--tieng"))
+        if not tu:
+            sys.exit("LOI_LYRIC Không nghe thấy lời hát trong đoạn nhạc này.")
+        if loi.strip():
+            try:
+                tu = khop_loi(unicodedata.normalize("NFC", loi), tu)
+            except ValueError as e:
+                sys.exit("LOI_LYRIC " + str(e))
+        ra = gon(chia_cau(tu, dai), t_dau)
+    json.dump({"cau": ra}, open(a[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("Xong: %d cau -> %s" % (len(ra), a[2]))

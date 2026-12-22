@@ -85,8 +85,10 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 
 - GitHub CLI: `C:\Users\teo`\tools\gh\bin\gh.exe` (v2.107.0, đã thêm vào PATH người dùng). Người dùng tự đăng nhập bằng `gh auth login`.
 
-## Lyric chạy theo nhạc (ĐANG LÀM DỞ, 2026-12-22)
-- Người dùng muốn thêm lời bài hát chạy chữ vào clip, học kiểu từ một video lyric họ gửi; đã đồng ý tải Whisper. Đã cài faster-whisper vào `_tools/_goi_whisper` (riêng, không đụng Python chung), mẫu ở `_tools/models/whisper-medium` (1,5 GB); cả hai không lưu git.
-- `_tools/lyric.py`: `nghe <nhạc|video> <ra.json> [--loi loi.txt]` ghi lời + giờ từng từ (bài 37 giây mất ~18 giây; hay nghe sai chữ → nên dán lời đúng, Whisper chỉ canh giờ); lớp `Lyric` vẽ 4 kiểu: `bung`, `sau` (sau mô hình), `doc` (chữ dọc), `dai` (dải màu). Đã chạy thử: tự đổi chữ tối/trắng theo nền, kiểu `dai` đưa mặt vào giữa dải. Kiểu `sau` chỉ hợp ảnh còn trống phía trên đầu.
-- Còn lại: đã gửi demo `ket qua/video/DEMO_lyric_4_kieu.mp4` (chữ tự đặt), CHỜ người dùng chọn kiểu, rồi mới gắn vào beat_edit2 và ô Lyric trong phần mềm.
+## Lyric chạy theo nhạc (2026-12-22)
+- Phần mềm: thẻ Dựng video → bước 2 → "🎤 Lyric": dán lời (mỗi câu 1 dòng, dán cả bài cũng được, máy tự tìm phần nằm trong đoạn nhạc) hoặc mở .lrc/.srt có sẵn giờ → ✨ Tự canh giờ (~13 giây) → bảng từng câu sửa được chữ, giây hiện, giây tắt, kiểu riêng; để trống lời thì Whisper tự ghi (hay sai chữ). Cần chọn bài nhạc (không dùng với Ngẫu nhiên / nhịp mẫu). Lưu dự án + Sửa tiếp giữ cả lyric (`ly`, `ly_f`); đổi bài thì lyric cũ bị xóa.
+- Kiểu (người dùng chọn từ demo `ket qua/video/DEMO_lyric_4_kieu.mp4`): 01 `bung` (chính, dưới mặt), 03 `doc` (chữ dọc), 04 `dai` (dải màu, đưa mặt vào giữa dải, dùng làm điểm nhấn); 02 `sau` (sau mô hình) TẮT, hàm vẫn giữ.
+- Plan: `"lyric": {"kieu": "bung|doc|dai", "cau": [{"chu", "t0", "het", "gio"?: [giờ từng từ], "kieu"?}]}`, giờ tính theo BÀI NHẠC (bộ dựng tự trừ giây bắt đầu đoạn). Chỉ hiện sau khi tiêu đề tắt; câu còn < 0.5 giây thì bỏ. Chữ tự đen/trắng theo nền, quầng mờ đậm hơn ở chỗ nền trùng màu chữ. Lời Việt dùng Segoe UI Black (Impact thiếu dấu).
+- `_tools/lyric.py nghe <nhạc> <ra.json> [--tu s] [--dai s] [--tieng en|ja|vi|zh|ko] [--loi loi.txt]`. faster-whisper ở `_tools/_goi_whisper` (riêng, không đụng Python chung), mẫu `_tools/models/whisper-medium` (1,5 GB), cả hai không lưu git; chuyển máy phải chép theo. Lưu ý: phải giải mã cả bài rồi mới cắt (tua `-ss` vào mp3 làm Whisper nghe hỏng), nghe rộng thêm 5 giây hai đầu.
+- Đăng bản `_khong_nhac` rồi gắn nhạc trong app thì phải chọn đúng đoạn nhạc, không thì chữ lệch lời.
 - Claude KHÔNG tự gõ hay in lời bài hát có bản quyền ra chat/lệnh (đã bị bộ lọc chặn phiên chat): thử thì dùng chữ tự đặt, lời thật do người dùng dán vào phần mềm.
