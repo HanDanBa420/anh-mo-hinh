@@ -193,9 +193,15 @@ def _demo_troi(ra, anh, zoom=False):
              ("03 Lớp phủ - khép thì zoom vào, mở thì zoom ra", "phu", den(), {"huong": K}),
              ("04 Lớp phủ màu - zoom vào, chữ trôi", "phu", do_("CLEAN UP", "TIME"), {"huong": V, "chu": 1}),
              ("06 Chuyển cảnh - trượt trong khe + zoom vào", "ch", den(), {"d": 1.0, "huong": V, "truot": True, "giu": 0.4})]
-        if zoom == "chu":                        # giu nguyen zoom 01, 02, 03, 06, chi them chu tren / duoi troi nguoc chieu
+        if zoom == "chu":                        # 01, 02, 03, 06 goc (den, khong chu); a = den + chu troi nguoc chieu; b = nhu a, nen do
             chu = {"01": ("CLEAN UP", "TIME"), "02": ("NO WAY", "BACK"), "03": ("TARGET", "LOCKED"), "06": ("MISSION", "START")}
-            T = [(n + " + chữ trôi", l, HaiThanh(W, H, "#000000", *chu[n[:2]]), dict(o, chu=1)) for n, l, h, o in T if n[:2] in chu]
+            goc, T = T, []
+            for ten, l, h, o in goc:
+                if ten[:2] in chu:
+                    c = chu[ten[:2]]
+                    T += [(ten + " (gốc)", l, h, o),
+                          (ten[:2] + "a" + ten[2:] + " + chữ", l, HaiThanh(W, H, "#000000", *c), dict(o, chu=1)),
+                          (ten[:2] + "b" + ten[2:] + " + chữ, đỏ", l, HaiThanh(W, H, "#8a1418", *c), dict(o, chu=1))]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                           "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
@@ -230,10 +236,13 @@ def _demo_troi(ra, anh, zoom=False):
                         fr = h.chuyen(A, B, q, ya, yb, o.get("truot", False), o.get("giu", 0.3))
             im = Image.fromarray(fr)
             g = ImageDraw.Draw(im)
+            while g.textlength(nhan, font=fnt) > W - 50:
+                fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", fnt.size - 1)
             g.rounded_rectangle((14, H - 58, 34 + g.textlength(nhan, font=fnt), H - 16), 8, fill=(0, 0, 0), outline=(90, 90, 90))
             g.text((24, H - 54), nhan, font=fnt, fill=(255, 220, 0))
             p.stdin.write(np.asarray(im).tobytes())
-        i += so
+        if zoom != "chu" or nhan[2] == "b":      # goc / a / b dung cung anh cho de so
+            i += so
     p.stdin.close()
     p.wait()
     print("Xong:", ra)
