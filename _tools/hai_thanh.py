@@ -341,11 +341,107 @@ def _demo_chuyen(ra, anh):
     print("Xong:", ra)
 
 
+def _demo_tong(ra, anh):
+    """8 kieu co chuyen dong that. 1-5: anh moi vao ngay tren beat (ca khung), thanh khep tren CHINH anh do, hinh trong khe zoom / troi, roi mo.
+    6-8: anh moi truot / zoom vao khe (khong doi cup)."""
+    import imageio_ffmpeg
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    import chu_the
+    W, H, F, CANH, GIU, D = 720, 1280, 30, 3.1, 2.2, 1.1
+    ds = []
+    for f in anh:
+        f, _, tay = f.partition("@")
+        im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+        z = tuple(float(v) for v in tay.split(",")) if tay else chu_the.diem_zoom(f) or (0.5, 0.33)
+        s = max(W / im.width, H / im.height) * 1.18
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+        ds.append((np.asarray(im), z[0] * im.width, z[1] * im.height))
+
+    def khung(j, u, kieu, k=0.0, them=1.0):
+        """u = 0..1 trong canh, k = do khep thanh; tra ve (khung, mat_y)."""
+        a, cx, cy = ds[j % len(ds)]
+        h, w = a.shape[:2]
+        hx, hy = 0.14 * W, 0.12 * H
+        x, y = min(max(cx - W / 2, hx / 2), w - W - hx / 2), min(max(cy - H * 0.36, hy / 2), h - H - hy / 2)
+        z, dx, dy = 1.0, 0.0, 0.0
+        if kieu == "vao":
+            z = 1 + 0.2 * u
+        elif kieu == "ra":
+            z = 1.2 - 0.2 * u
+        elif kieu == "theo":
+            z = 1 + 0.28 * k
+        elif kieu == "ngang":
+            dx = (u - 0.5) * hx
+        elif kieu == "doc":
+            dy = (u - 0.5) * hy
+        z *= them
+        fx, fy = cx - x, cy - y
+        M = np.float32([[z, 0, fx - cx * z - dx], [0, z, fy - cy * z - dy]])
+        return cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), fy / H
+
+    den, do_ = (lambda a="", b="": HaiThanh(W, H, "#000000", a, b)), (lambda a, b: HaiThanh(W, H, "#8a1418", a, b))
+    T = [("1 Zoom vào", "vao", do_("CLEAN UP", "TIME")), ("2 Zoom ra", "ra", den()), ("3 Khép zoom vào, mở zoom ra", "theo", den("TARGET", "LOCKED")),
+         ("4 Trôi ngang", "ngang", den()), ("5 Trôi dọc", "doc", do_("NO WAY", "BACK")),
+         ("6 Trượt ngang vào khe", "truot", do_("MISSION", "START")), ("7 Trượt dọc vào khe", "truot_doc", den()), ("8 Zoom xuyên trong khe", "xuyen", den("READY", "GO"))]
+    fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
+    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
+                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+    for i, (nhan, kieu, h) in enumerate(T):
+        vao_canh = kieu in ("vao", "ra", "theo", "ngang", "doc")
+        for f in range(int(CANH * F)):
+            t = f / F
+            if vao_canh:                             # thanh khep nhanh ngay khi anh moi vao
+                k = h.do_kep(t, GIU, 0.32) if t < GIU else 0.0
+                h.troi_chu = min(t / GIU, 1) * 2 - 1
+                fr, y = khung(i, t / CANH, kieu, k)
+                fr = h.ve(fr, k, y)
+            else:                                    # 6-8: chuyen tu anh nay sang anh sau
+                q = min(max((t - (CANH - 1.5) / 2) / 1.5, 0), 1)
+                h.troi_chu = q * 2 - 1
+                a_ = 0.24
+                k = em2(q / a_) if q < a_ else 1 - em2((q - 1 + a_) / a_) if q > 1 - a_ else 1.0
+                v = em2((q - a_) / (1 - 2 * a_))
+                A, ya = khung(i, t / CANH, "vao")
+                B, yb = khung(i + 1, t / CANH, "vao")
+                if k < 1 or v in (0.0, 1.0):
+                    fr = h.ve(A if q < 0.5 else B, k, ya if q < 0.5 else yb)
+                elif kieu == "xuyen":                # anh cu phong to nhoe dan, anh moi zoom tu to ve vua
+                    A, ya = khung(i, t / CANH, "vao", them=1 + 0.9 * v)
+                    B, yb = khung(i + 1, t / CANH, "vao", them=1 + 0.5 * (1 - v))
+                    m = min(max((v - 0.25) / 0.5, 0), 1)
+                    A, B = h.ve(A, 1.0, ya), h.ve(B, 1.0, yb)
+                    fr = cv2.addWeighted(B, m, A, 1 - m, 0)
+                else:
+                    A, B = h.ve(A, 1.0, ya), h.ve(B, 1.0, yb)
+                    fr, y0, y1 = A.copy(), h.b, H - h.b
+                    if kieu == "truot":
+                        x = int(round(W * v))
+                        if x:
+                            fr[y0:y1, :W - x] = A[y0:y1, x:]
+                            fr[y0:y1, W - x:] = B[y0:y1, :x]
+                    else:
+                        d = y1 - y0
+                        x = int(round(d * v))
+                        if x:
+                            fr[y0:y1 - x] = A[y0 + x:y1]
+                            fr[y1 - x:y1] = B[y0:y0 + x]
+            im = Image.fromarray(fr)
+            g = ImageDraw.Draw(im)
+            g.rounded_rectangle((14, H - 58, 34 + g.textlength(nhan, font=fnt), H - 16), 8, fill=(0, 0, 0), outline=(90, 90, 90))
+            g.text((24, H - 54), nhan, font=fnt, fill=(255, 220, 0))
+            p.stdin.write(np.asarray(im).tobytes())
+    p.stdin.close()
+    p.wait()
+    print("Xong:", ra)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 4 and sys.argv[1] == "demo":
         _demo(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "troi":
         _demo_troi(sys.argv[2], sys.argv[3:])
+    elif len(sys.argv) > 4 and sys.argv[1] == "tong":
+        _demo_tong(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "chuyen":
         _demo_chuyen(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) > 4 and sys.argv[1] == "zoom":

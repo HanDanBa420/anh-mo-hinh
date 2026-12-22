@@ -757,7 +757,7 @@ for _k in TAT:
 import hai_thanh as _HT
 for _k, _m in (("hai_thanh", "01 Hai thanh khép, đổi ảnh trong khe, mở ra"), ("hai_thanh_zoom", "03 Hai thanh khép thì zoom vào mặt, mở thì zoom ra"),
                ("hai_thanh_truot", "06 Hai thanh khép, ảnh mới trượt vào khe, mở ra")):
-    LIB[_k] = (_HT.chuyen_den(_k), 1.0, "tay", _m)
+    LIB[_k] = (_HT.chuyen_den(_k), 1.0, "tay" if _k == "hai_thanh_truot" else "an", _m)     # 01, 03 TAT 2026-12-22: doi anh cup giua khe, nguoi dung che que
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
 # ("chuyen_canh": "nhe" / "chill" / "dien_anh" / "co_dien" / "tat_ca").
 
