@@ -25,12 +25,19 @@ def em2(p):
     return 8 * p ** 4 if p < 0.5 else 1 - (-2 * p + 2) ** 4 / 2
 
 
+def em3(p):
+    """Em dau cuoi nhung trai deu hon em2: buoc nhay lon nhat moi khung nho hon mot nua, khong bi giat."""
+    p = min(max(p, 0.0), 1.0)
+    return p * p * p * (p * (6 * p - 15) + 10)
+
+
 class HaiThanh:
     def __init__(self, W, H, mau="#000000", tren="", duoi="", mau_chu=None, co=1.0, xuoc=True):
         rgb = lambda s: np.array([int(s.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
         self.W, self.H, self.mau = W, H, rgb(mau)
         self.mau_chu = rgb(mau_chu) if mau_chu else np.array((24, 22, 22) if self.mau.mean() > 140 else (246, 238, 224), np.float32)
         self.b = int(round(H * CAO))
+        self.buoc = 0.0                          # p tang moi khung (bo dung dat) -> nhoe chuyen dong khi truot
         self.troi_chu, self.co_chu = 0.0, [bool((x or "").strip()) for x in (tren, duoi)]
         if W < 1080:                             # kho nho (ban nhap): ve chu o 1080 roi thu lai, vet xuoc khong bi to
             big = HaiThanh(1080, int(round(H * 1080 / W)), mau, tren, duoi, mau_chu, co, xuoc)
@@ -90,7 +97,7 @@ class HaiThanh:
         return self.ve(fr, self.do_kep(t, dai, vao), mat_y)
 
     # ten trong transitions.LIB -> (zoom trong luc chuyen, cach doi anh, phan thoi gian thanh khep het)
-    KIEU = {"hai_thanh_vao": ("vao", True, 0.7), "hai_thanh_ra": ("ra", True, 0.7), "hai_thanh_zoom": ("theo", True, 0.7), "hai_thanh_truot": ("", True, 0.4),
+    KIEU = {"hai_thanh_vao": ("vao", True, 0.64), "hai_thanh_ra": ("ra", True, 0.64), "hai_thanh_zoom": ("theo", True, 0.64), "hai_thanh_truot": ("", True, 0.5),
             "hai_thanh_doc": ("", "doc", 0.52), "hai_thanh": ("", False, 0.45)}
 
     def chuyen_canh(self, ten, A, B, p, diem_a=(0.5, 0.4), diem_b=(0.5, 0.4)):
@@ -101,12 +108,12 @@ class HaiThanh:
         zoom, truot, giu = self.KIEU[ten]
         self.troi_chu = p * 2 - 1
         v = (1 - giu) / 2
-        kep = em2(p / v) * (1 - em2((p - 1 + v) / v))
+        kep = em3(p / v) * (1 - em3((p - 1 + v) / v))
         za = zb = 1.0
         if zoom == "vao":                        # anh cu zoom vao deu; anh moi noi vao hieu ung cua canh no
             za = 1 + 0.36 * min(p, 0.62)
         elif zoom == "ra":                       # khep thi bat gan lai, roi zoom ra deu; anh moi zoom ra ve dung khung
-            za = 1 + (0.24 - 0.16 * max(p - v, 0)) * em2(p / v)
+            za = 1 + (0.24 - 0.16 * max(p - v, 0)) * em3(p / v)
             zb = 1 + 0.5 * (1 - p)
         elif zoom == "theo":
             za = zb = 1 + 0.22 * kep
@@ -120,19 +127,22 @@ class HaiThanh:
             A = phong(A, za, diem_a)
         if p > v:
             B = phong(B, zb, diem_b)
-        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot=truot, giu=giu)
+        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot=truot, giu=giu, em=em3, gon=0.68 if zoom else 1.0)
 
-    def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3):
-        """giu = phan thoi gian thanh khep het (giua chuyen canh)."""
+    def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3, em=em2, gon=1.0):
+        """giu = phan thoi gian thanh khep het (giua chuyen canh); gon = cu truot chi chiem phan nay o giua luc giu."""
         a = (1 - giu) / 2
         if p <= a:
-            return self.ve(A, em2(p / a), mat_a)
+            return self.ve(A, em(p / a), mat_a)
         if p >= 1 - a:
-            return self.ve(B, 1 - em2((p - 1 + a) / a), mat_b)
+            return self.ve(B, 1 - em((p - 1 + a) / a), mat_b)
         q = (p - a) / giu
         if not truot:
             return self.ve(A if q < 0.5 else B, 1.0, mat_a if q < 0.5 else mat_b)
-        x = int(round((self.H - 2 * self.b if truot == "doc" else self.W) * em2(q)))
+        L_ = self.H - 2 * self.b if truot == "doc" else self.W
+        vt = lambda q: L_ * em((q - 0.5) / gon + 0.5)
+        x = int(round(vt(q)))
+        nhoe = int(abs(vt(q + self.buoc / giu / 2) - vt(q - self.buoc / giu / 2)) * 0.5) if self.buoc else 0      # man trap mo nua khung
         fa, fb = self.ve(A, 1.0, mat_a), self.ve(B, 1.0, mat_b)
         o = fa.copy()
         y0, y1 = self.b, self.H - self.b
@@ -142,6 +152,8 @@ class HaiThanh:
         elif x:
             o[y0:y1, :self.W - x] = fa[y0:y1, x:]
             o[y0:y1, self.W - x:] = fb[y0:y1, :x]
+        if nhoe > 1:
+            o[y0:y1] = cv2.blur(o[y0:y1].copy(), (1, nhoe) if truot == "doc" else (nhoe, 1), borderType=cv2.BORDER_REPLICATE)
         return o
 
 _san = {}
@@ -315,7 +327,7 @@ def _demo_chuyen(ra, anh):
     import imageio_ffmpeg
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     import chu_the
-    W, H, F, CANH = 720, 1280, 30, 2.5
+    W, H, F, CANH = 720, 1280, 60, 2.5
     ds = []
     for f in anh:
         f, _, tay = f.partition("@")
@@ -348,6 +360,7 @@ def _demo_chuyen(ra, anh):
         c = min(max(int(round(t / CANH)), 1), len(T))       # diem cat gan nhat
         nhan, ten, h = T[c - 1]
         q = (t - c * CANH) / transitions.LIB[ten][1] + 0.5
+        h.buoc = 1 / (transitions.LIB[ten][1] * F)
         if 0 < q < 1:
             fr = h.chuyen_canh(ten, canh(c - 1, min(t, c * CANH)), canh(c, max(t, c * CANH)), q, ds[(c - 1) % len(ds)][3:], ds[c % len(ds)][3:])
         else:

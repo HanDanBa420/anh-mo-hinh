@@ -323,6 +323,7 @@ body.co_dock #viec{bottom:72px}
         <label class="f"><span>Độ mạnh LUT: <b id="d_lutv">1</b></span><input type="range" id="d_lutd" min="0.2" max="1" step="0.1" value="1" oninput="d_lutv.textContent=this.value"></label></div>
         <label class="f small"><input type="checkbox" id="d_lp" checked> Lớp phủ vệt sáng tự động</label>
         <label class="f"><span>Chống rung clip <span class="mu">(chỉ cho cảnh là clip)</span></span><select id="d_cr"><option value="tat">Tắt – giữ nguyên rung</option><option value="nhe">Nhẹ – chỉ bớt rung tay nhỏ</option><option value="vua" selected>Vừa – cầm tay quay chậm</option><option value="manh">Mạnh – đi lại khi quay (hình hơi phóng to)</option><option value="khoa">Khóa khung – như đặt chân máy</option></select></label>
+        <label class="f"><span>Độ mượt (khung hình / giây)</span><select id="d_fps"><option value="" selected>Tự động – 60 khi có Hai thanh, còn lại 30</option><option value="60">60 – mượt nhất, dựng lâu hơn khoảng gấp đôi</option><option value="30">30 – dựng nhanh, file nhẹ</option></select></label>
       </details>
       <div class="nx"><button class="b" onclick="moBuoc(2)">← Nhạc</button><button class="b p" onclick="xemTruoc()">Tiếp: xem trước dòng thời gian →</button></div>
     </div>
@@ -756,7 +757,7 @@ function matDoTD(){ api('/api/do_mat',{thu_muc:TM.d,anh:[MF]}).then(r=>{ if(r.lo
   api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();});}
 function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:true}); veMat(); veAnhDung();}
 
-function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),chong_rung:$('d_cr').value,do_dai:$('d_dai').value,
+function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),chong_rung:$('d_cr').value,fps:$('d_fps').value,do_dai:$('d_dai').value,
   nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),nhac_tu:(ND&&!ND.tu&&!$('d_nn').checked)?+ND.st.toFixed(3):'tu_dong',phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
   lyric:guiLY(),co_tieu_de:+$('d_td_co').value/100,chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
 async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
@@ -1406,7 +1407,7 @@ setInterval(capNhatBuoc,600);
 { const _xt=xemTruoc; xemTruoc=async function(){ const r=await _xt.apply(this,arguments); if(TL)moBuoc(4,true); return r; }; }
 
 // ================= CONG THUC (luu san)
-const CT_TRUONG=['d_pc','d_matdo','d_cd','d_lp','d_lut','d_lutd','d_dai','d_cr'];
+const CT_TRUONG=['d_pc','d_matdo','d_cd','d_lp','d_lut','d_lutd','d_dai','d_cr','d_fps'];
 const CT_SAN={
   tu_dong:{ten:'✨ Tự động theo nhạc (mặc định)',d_pc:'tu_dong',d_matdo:'vua',d_cd:'',d_lp:true},
   v7:{ten:'🔥 Dồn dập v7 – kiểu mạnh rải đều',d_pc:'cu',d_matdo:'vua',d_cd:'',d_lp:true},

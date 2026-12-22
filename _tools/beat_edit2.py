@@ -425,14 +425,17 @@ def chuan_bi_clip(path, plan, log=print):
 
 
 def main(plan_path):
-    global FPS, W, H
+    global FPS, W, H, FPS_PHU
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
     src = plan["thu_muc"]
+    # 60 khung/giay cho hai thanh tren duoi (nguoi dung 2026-12-22 che giat); plan "fps": 30 | 60 de chon tay
+    FPS = int(plan.get("fps") or (60 if any(str((c or {}).get("chuyen", "")).startswith("hai_thanh") for c in plan.get("canh") or []) else 30))
     if plan.get("nhap"):                      # ban nhap: 15 khung/giay, xuat 540x960 nen nhanh, bo kiem tra/bia/caption
-        FPS = 15
+        FPS = 30 if FPS > 30 else 15
         if not plan.get("mo_dau"):            # ghep thang o kho 540x960 (nhanh hon nhieu so voi ghep 1080 roi thu nho)
             W, H = 540, 960
         plan.update(kiem_tra=False, anh_bia=False, caption=False, lam_net=None)
+    FPS_PHU = min(FPS, 30)                    # vet sang, clip, mo dau giu 30 trong bo nho (60 ton gap doi RAM)
     pics = plan["anh"]
     XK = plan.get("xem_khung")                # phan mem: chi ve 1 khung o giay XK["t"] -> anh XK["ra"] (xem nhanh, khong xuat video)
     if XK:
@@ -784,7 +787,7 @@ def main(plan_path):
             cuts.remove(c)
             t0 = c - 0.35                      # vet sang quet qua diem cat
             nm = names[k % len(names)]
-            leaks.append((t0, t0 + dur, [] if (plan.get("xem_truoc") or (XK and not t0 <= XK["t"] < t0 + dur)) else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS,
+            leaks.append((t0, t0 + dur, [] if (plan.get("xem_truoc") or (XK and not t0 <= XK["t"] < t0 + dur)) else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS_PHU,
                                                    (1 if k % 2 == 0 else -1) if plan.get("lop_phu_kieu") == "dai_quet" else 0,
                                                    float(plan.get("lop_phu_muot", 0.0))), nm))
         print("Lop phu:", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks))
@@ -796,7 +799,7 @@ def main(plan_path):
             nm = (canh_tc[i] or {}).get("lop_phu")
             if nm and nm in LOP_PHU_TAT_CA:
                 t0 = max(0.0, bounds[i] - 0.35)
-                leaks.append((t0, min(total, t0 + dur), [] if (plan.get("xem_truoc") or (XK and not t0 <= XK["t"] < t0 + dur)) else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS, 0,
+                leaks.append((t0, min(total, t0 + dur), [] if (plan.get("xem_truoc") or (XK and not t0 <= XK["t"] < t0 + dur)) else load_leak(nm, float(rng.uniform(0.5, 6.0)), dur, FPS_PHU, 0,
                               float(plan.get("lop_phu_muot", 0.0))), nm))
         print("Lop phu (chon tay):", ", ".join("%s @%.1fs" % (x[3], x[0]) for x in leaks) or "khong")
     if plan.get("xem_truoc"):                    # phan mem: chi tinh dong thoi gian, khong xuat video
@@ -835,10 +838,10 @@ def main(plan_path):
             need = a1 - a0 + 0.1
             s0 = CE.pick_window(c, need, rng_clip)
             c["used"].append((s0, s0 + need))
-            fr = CF.read_frames(c["path"], s0, need, w=W, h=H, fps=FPS)
+            fr = CF.read_frames(c["path"], s0, need, w=W, h=H, fps=FPS_PHU)
             if not fr:
-                fr = CF.read_frames(c["path"], 0, need, w=W, h=H, fps=FPS)
-            k = min(1.0, (len(fr) / FPS) / need) if fr else 1.0   # clip ngan hon canh -> chay cham lai cho du
+                fr = CF.read_frames(c["path"], 0, need, w=W, h=H, fps=FPS_PHU)
+            k = min(1.0, (len(fr) / FPS_PHU) / need) if fr else 1.0   # clip ngan hon canh -> chay cham lai cho du
             clip_fr[j] = (a0, k, fr)
         return clip_fr[j]
 
@@ -853,12 +856,12 @@ def main(plan_path):
 
         def shot_frame(j, tt):
             if intro is not None and j < K:
-                return intro[min(int(round(tt * FPS)), len(intro) - 1)]
+                return intro[min(int(round(tt * FPS_PHU)), len(intro) - 1)]
             if bigs[j] is None:                # canh clip: chay dung khung clip (da chong rung, cat doc)
                 a0, k, fr = clip_frames(j)
                 if not fr:
                     return np.zeros((H, W, 3), np.uint8)
-                return fr[min(max(int((tt - a0) * FPS * k), 0), len(fr) - 1)]
+                return fr[min(max(int((tt - a0) * FPS_PHU * k), 0), len(fr) - 1)]
             q = np.clip((tt - bounds[j]) / lens[j], 0, 1)
             # zoom quanh mat. Chill/dien anh (2026-12-19): moi canh deu zoom vao cham, khong dao chieu vao/ra giua 2 canh
             # (dao chieu lam hinh 'troi' nguoc lai ngay sau chuyen canh, nhin nguong). "zoom_dao_chieu": true de bat lai.
@@ -884,6 +887,8 @@ def main(plan_path):
         if ci is not None:
             c, hh = bounds[ci], cut_half[ci]
             p = (t - (c - hh)) / (2 * hh)
+            if ci in ht_ve:
+                ht_ve[ci].buoc = 1 / (2 * hh * FPS)      # 1 khung = bao nhieu p, de tinh nhoe chuyen dong
             fn = TL.LIB[cut_name[ci]][0] if cut_name[ci] != "cat_thang" else (lambda A, B, p: B)
             if ci in ht_ve:
                 fn = lambda A, B, p, ci=ci: ht_ve[ci].chuyen_canh(cut_name[ci], A, B, p, anchors[ci - 1], anchors[ci])
@@ -905,7 +910,7 @@ def main(plan_path):
                 env = min(1.0, u / 0.25, (1 - u) / 0.3)
                 if ci in ht_ve:                # vet sang khong nhuom len hai thanh
                     env *= min(1.0, max(0.0, (abs(2 * p - 1) - 0.7) / 0.3))
-                frame = screen(frame, lfr[min(int((t - l0) * FPS), len(lfr) - 1)],
+                frame = screen(frame, lfr[min(int((t - l0) * FPS_PHU), len(lfr) - 1)],
                                float(plan.get("lop_phu_do", LOP_PHU_DO.get(lnm, 0.25))) * env, float(plan.get("lop_phu_gamma", 1.0)))
         fv = float(plan.get("fade_vao", 0.8))   # mo dau: anh hien dan (tu do sang 'fade_tu'), chu tieu de hien du tu khung dau
         if not md and fv > 0 and t < fv:
