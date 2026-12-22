@@ -1,0 +1,147 @@
+# -*- coding: utf-8 -*-
+"""HAI THANH tren duoi (tu kieu lyric 04 'dai'): lop phu va chuyen canh, doi mau, chen chu duoc.
+  HaiThanh(W, H, mau="#000000", tren="", duoi="")
+    .ve(khung, k, mat_y)      k = 0 (mo het) .. 1 (khep con khe giua); hinh truot dan cho mat nam giua khe
+    .lop_phu(khung, t, dai, mat_y)      truot vao - giu - truot ra trong `dai` giay
+    .chuyen(A, B, p, mat_a, mat_b, truot)   khep - doi anh trong khe - mo ra (p 0..1)
+Demo: hai_thanh.py demo <ra.mp4> <anh1> <anh2> ..."""
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+
+CAO = 0.33                   # moi thanh khi khep het = 33% chieu cao khung
+
+
+def em(p):
+    p = min(max(p, 0.0), 1.0)
+    return 1 - (1 - p) ** 4
+
+
+def em2(p):
+    p = min(max(p, 0.0), 1.0)
+    return 8 * p ** 4 if p < 0.5 else 1 - (-2 * p + 2) ** 4 / 2
+
+
+class HaiThanh:
+    def __init__(self, W, H, mau="#000000", tren="", duoi="", mau_chu=None, co=1.0, xuoc=True):
+        rgb = lambda s: np.array([int(s.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
+        self.W, self.H, self.mau = W, H, rgb(mau)
+        self.mau_chu = rgb(mau_chu) if mau_chu else np.array((24, 22, 22) if self.mau.mean() > 140 else (246, 238, 224), np.float32)
+        self.b = int(round(H * CAO))
+        self.thanh = [self._thanh(tren, co, xuoc, 0), self._thanh(duoi, co, xuoc, 1)]
+
+    def _thanh(self, chu, co, xuoc, i):
+        """1 thanh da co chu (b x W x 3)."""
+        o = np.empty((self.b, self.W, 3), np.float32)
+        o[:] = self.mau
+        if not (chu or "").strip():
+            return o.astype(np.uint8)
+        import lyric
+        L = lyric.Lyric([], "dai", self.W, self.H, xuoc=xuoc, co=co)
+        tu = lyric.mo([{"chu": chu, "t0": 0, "het": 9}])[0]["tu"]
+        W, H, cao = self.W, self.H, self.H * 0.165 * min(co, 1.3)
+        hang, s = L._hang(tu, W * min(0.96, 0.88 * co), cao, 330 * L.k * co)
+        ds, ty = [], (H * 0.225 if i == 0 else H * 0.775)        # tam chu: lech ve phia khe hinh, tranh nut TikTok
+        L._dat_hang(hang, s, W * 0.05, ty - len(hang) * s * 1.12 / 2, W * 0.90, 0.5, i, ds)
+        al = np.zeros((H, W), np.float32)
+        for q in ds:
+            h, w = q["sp"].shape
+            x, y = int(round(q["x"] - w / 2)), int(round(q["y"] - h / 2))
+            a0, b0, a1, b1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+            al[b0:b1, a0:a1] = np.maximum(al[b0:b1, a0:a1], q["sp"][b0 - y:b1 - y, a0 - x:a1 - x] / 255.0)
+        if L.xuoc is not None:
+            al *= L.xuoc
+        m = (al[:self.b] if i == 0 else al[H - self.b:])[..., None]
+        return (o * (1 - m) + self.mau_chu * m).astype(np.uint8)
+
+    def ve(self, fr, k, mat_y=0.4):
+        h = int(round(self.b * k))
+        if h <= 0:
+            return fr
+        d = int(round(min(max(self.H / 2 - mat_y * self.H, -self.b), self.b) * k))      # hinh truot theo thanh, mep ho luon nam duoi thanh
+        o = np.empty_like(fr)
+        nguon = np.clip(np.arange(self.H) - d, 0, self.H - 1)
+        o[h:self.H - h] = fr[nguon[h:self.H - h]]
+        o[:h] = self.thanh[0][self.b - h:]
+        o[self.H - h:] = self.thanh[1][:h]
+        return o
+
+    def lop_phu(self, fr, t, dai, mat_y=0.4, vao=0.3):
+        return self.ve(fr, em(t / vao) * (1 - em2((t - dai + vao) / vao)), mat_y)
+
+    def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3):
+        """giu = phan thoi gian thanh khep het (giua chuyen canh)."""
+        a = (1 - giu) / 2
+        if p <= a:
+            return self.ve(A, em2(p / a), mat_a)
+        if p >= 1 - a:
+            return self.ve(B, 1 - em2((p - 1 + a) / a), mat_b)
+        q = (p - a) / giu
+        if not truot:
+            return self.ve(A if q < 0.5 else B, 1.0, mat_a if q < 0.5 else mat_b)
+        x = int(round(self.W * em2(q)))
+        fa, fb = self.ve(A, 1.0, mat_a), self.ve(B, 1.0, mat_b)
+        o = fa.copy()
+        y0, y1 = self.b, self.H - self.b
+        if x:
+            o[y0:y1, :self.W - x] = fa[y0:y1, x:]
+            o[y0:y1, self.W - x:] = fb[y0:y1, :x]
+        return o
+
+
+def _demo(ra, anh):
+    import imageio_ffmpeg
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    import chu_the
+    W, H, F = 720, 1280, 30
+    ds = []
+    for f in anh:                        # <anh> hoac <anh>@cx,cy (cham tay diem mat)
+        f, _, tay = f.partition("@")
+        im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+        z = tuple(float(v) for v in tay.split(",")) if tay else chu_the.diem_zoom(f) or (0.5, 0.33)
+        s = max(W / im.width, H / im.height) * 1.06
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+        x = int(min(max(z[0] * im.width - W / 2, 0), im.width - W))
+        y = int(min(max(z[1] * im.height - H * 0.36, 0), im.height - H))
+        ds.append((np.asarray(im)[y:y + H, x:x + W].copy(), (z[1] * im.height - y) / H))
+    n = len(ds)
+    # (nhan, loai, HaiThanh, tham so)
+    T = [("01 Lớp phủ - đen, không chữ", "phu", HaiThanh(W, H), {}),
+         ("02 Lớp phủ - có màu + chữ", "phu", HaiThanh(W, H, "#8a1418", "CLEAN UP", "TIME"), {}),
+         ("03 Chuyển cảnh - đen, khép rồi mở", "ch", HaiThanh(W, H), {"d": 0.7}),
+         ("04 Chuyển cảnh - ảnh trượt trong khe", "ch", HaiThanh(W, H), {"d": 0.9, "truot": True, "giu": 0.4}),
+         ("05 Chuyển cảnh - có màu + chữ, giữ lâu", "ch", HaiThanh(W, H, "#8a1418", "MISSION", "START"), {"d": 1.5, "giu": 0.6})]
+    fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
+    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
+                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+    i = 0
+    for nhan, loai, h, o in T:
+        for lan in range(1 if loai == "phu" else 2):        # chuyen canh: chay 2 lan cho de nhin
+            (A, ya), (B, yb) = ds[i % n], ds[(i + 1) % n]
+            dai = 3.0 if loai == "phu" else 2.0
+            for j in range(int(dai * F)):
+                t = j / F
+                if loai == "phu":
+                    fr = h.lop_phu(A, t - 0.6, 1.8, ya) if 0.6 <= t < 2.4 else A
+                else:
+                    d = o["d"]
+                    q = (t - (dai - d) / 2) / d
+                    fr = A if q <= 0 else B if q >= 1 else h.chuyen(A, B, q, ya, yb, o.get("truot", False), o.get("giu", 0.3))
+                im = Image.fromarray(fr)
+                g = ImageDraw.Draw(im)
+                g.rounded_rectangle((14, H - 58, 34 + g.textlength(nhan, font=fnt), H - 16), 8, fill=(0, 0, 0), outline=(90, 90, 90))
+                g.text((24, H - 54), nhan, font=fnt, fill=(255, 220, 0))
+                p.stdin.write(np.asarray(im).tobytes())
+            i += 1
+    p.stdin.close()
+    p.wait()
+    print("Xong:", ra)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 4 and sys.argv[1] == "demo":
+        _demo(sys.argv[2], sys.argv[3:])
+    else:
+        print(__doc__)
