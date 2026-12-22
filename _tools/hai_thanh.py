@@ -89,17 +89,23 @@ class HaiThanh:
     def lop_phu(self, fr, t, dai, mat_y=0.4, vao=0.3):
         return self.ve(fr, self.do_kep(t, dai, vao), mat_y)
 
-    def ve_phu(self, fr, t, dai, mat_x=0.5, mat_y=0.4, zoom=False):
-        """Lop phu cho bo dung: chu troi nguoc chieu; zoom=True (kieu 03) = khep thi zoom vao mat, mo thi zoom ra.
-        Kieu thuong KHONG tu zoom / lia: chuyen dong cua hinh do 'Hieu ung trong canh' lo (nguoi dung dan 2026-12-22)."""
-        self.troi_chu = min(max(t / dai, 0), 1) * 2 - 1
-        k = self.do_kep(t, dai)
-        if zoom and k > 0:
-            z = 1 + 0.22 * k
-            x, y = mat_x * self.W, mat_y * self.H
-            fr = cv2.warpAffine(np.ascontiguousarray(fr), np.float32([[z, 0, x * (1 - z)], [0, z, y * (1 - z)]]), (self.W, self.H),
-                                flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-        return self.ve(fr, k, mat_y)
+    KIEU = {"hai_thanh": "cat", "hai_thanh_zoom": "zoom", "hai_thanh_truot": "truot"}      # ten trong transitions.LIB
+
+    def chuyen_canh(self, ten, A, B, p, diem_a=(0.5, 0.4), diem_b=(0.5, 0.4)):
+        """Cho bo dung. A, B la khung DANG CHAY nen hinh trong khe van theo 'Hieu ung trong canh'; khong tu lia.
+        hai_thanh: doi anh ngay trong khe · hai_thanh_zoom: khep zoom vao mat, mo zoom ra · hai_thanh_truot: anh moi truot vao khe."""
+        A, B, kieu, giu = np.ascontiguousarray(A), np.ascontiguousarray(B), self.KIEU[ten], 0.45
+        self.troi_chu = p * 2 - 1
+        if kieu == "zoom":
+            v = (1 - giu) / 2
+            z = 1 + 0.22 * em2(p / v) * (1 - em2((p - 1 + v) / v))
+            def phong(fr, d):
+                x, y = d[0] * self.W, d[1] * self.H
+                return cv2.warpAffine(fr, np.float32([[z, 0, x * (1 - z)], [0, z, y * (1 - z)]]), (self.W, self.H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            if z > 1.001:
+                A, B = (phong(A, diem_a), B) if p < 0.5 else (A, phong(B, diem_b))
+        return self.chuyen(A, B, p, diem_a[1], diem_b[1], truot=kieu == "truot", giu=giu)
+
 
     def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3):
         """giu = phan thoi gian thanh khep het (giua chuyen canh)."""
@@ -119,6 +125,18 @@ class HaiThanh:
             o[y0:y1, :self.W - x] = fa[y0:y1, x:]
             o[y0:y1, self.W - x:] = fb[y0:y1, :x]
         return o
+
+_san = {}
+
+
+def chuyen_den(ten):
+    """Ham f(A, B, p) cho thu vien chuyen canh: thanh den, khong chu (demo / plan khong ghi mau chu)."""
+    def f(A, B, p):
+        k = A.shape[:2]
+        if k not in _san:
+            _san[k] = HaiThanh(k[1], k[0])
+        return _san[k].chuyen_canh(ten, A, B, p)
+    return f
 
 
 def _demo(ra, anh):

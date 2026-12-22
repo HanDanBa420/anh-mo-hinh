@@ -752,13 +752,19 @@ TAT = ["truot_len", "truot_xuong", "xoay_360", "dap_nay", "chop_trang", "rung", 
        "quet_cheo"]   # quet cheo mem tat 2026-12-20 (nguoi dung)   # 4 kieu nhe tat 2026-12-18 (demo nhom nhe 05 06 16 17)   # 6 kieu (bong_kinh..chop_den) tat 2026-12-14; 3 kieu V-Thor tat 2026-12-18 (giu lia_cheo)
 for _k in TAT:
     LIB[_k] = (LIB[_k][0], LIB[_k][1], "an", LIB[_k][3])
+# Hai thanh tren duoi (2026-12-22, tu kieu lyric 04): nhom "tay" = chi dung khi nguoi dung chon tay, bo dung khong tu lay.
+# Mau + chu: plan "canh"[i]["hai_thanh"] = {"mau", "tren", "duoi"} (xem hai_thanh.py)
+import hai_thanh as _HT
+for _k, _m in (("hai_thanh", "Hai thanh khép lại, đổi ảnh trong khe, rồi mở ra"), ("hai_thanh_zoom", "Hai thanh khép thì zoom vào mặt, mở thì zoom ra"),
+               ("hai_thanh_truot", "Hai thanh khép, ảnh mới trượt vào khe, rồi mở ra")):
+    LIB[_k] = (_HT.chuyen_den(_k), 1.0, "tay", _m)
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
 # ("chuyen_canh": "nhe" / "chill" / "dien_anh" / "co_dien" / "tat_ca").
 
 PRESETS = {
     "manh": [k for k, v in LIB.items() if v[2] == "manh"],
     "nhe": [k for k, v in LIB.items() if v[2] == "nhe"],
-    "tat_ca": [k for k, v in LIB.items() if v[2] not in ("an", "thu")],  # "an" = da tat, "thu" = dang cho duyet
+    "tat_ca": [k for k, v in LIB.items() if v[2] not in ("an", "thu", "tay")],  # "an" = da tat, "thu" = dang cho duyet
 }
 PRESETS.update(THE_LOAI)
 PRESETS.update(NHOM)

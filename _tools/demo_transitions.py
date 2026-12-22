@@ -65,7 +65,7 @@ def main():
         items = [(nm, LIB[nm]) for nm in THE_LOAI[only] if LIB[nm][2] != "an"]
         out = os.path.join(ROOT, "ket qua", "video", f"DEMO_chuyen_canh_{only}.mp4")
     else:
-        items = [(k, v) for k, v in LIB.items() if v[2] != "an"]   # bo cac kieu da tat
+        items = [(k, v) for k, v in LIB.items() if v[2] not in ("an", "tay")]   # bo cac kieu da tat
         items.sort(key=lambda kv: 0 if kv[1][2] == "nhe" else 1)          # nhom nhe truoc, manh sau
         out = os.path.join(ROOT, "ket qua", "video", "DEMO_thu_vien_chuyen_canh.mp4")
     os.makedirs(os.path.dirname(out), exist_ok=True)
