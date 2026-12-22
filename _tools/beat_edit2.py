@@ -736,6 +736,7 @@ def main(plan_path):
             if nm.startswith("hai_thanh"):
                 h_ = (canh_tc[c] or {}).get("hai_thanh") or {}
                 ht_ve[c] = HT.HaiThanh(W, H, h_.get("mau") or "#000000", h_.get("tren", ""), h_.get("duoi", ""))
+                ht_ve[c].muc = min(max(float(h_.get("zoom") or 1.7), 1.0), 2.5)
     tr_windows = [(bounds[c] - cut_half[c], bounds[c] + cut_half[c]) for c in range(1, n_shots) if cut_half[c] > 0]
     # --- canh mo dau motion graphic (chu sau mo hinh + mat sang), thay cho cac canh dau ---
     intro, K = None, 0

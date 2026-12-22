@@ -37,6 +37,7 @@ class HaiThanh:
         self.W, self.H, self.mau = W, H, rgb(mau)
         self.mau_chu = rgb(mau_chu) if mau_chu else np.array((24, 22, 22) if self.mau.mean() > 140 else (246, 238, 224), np.float32)
         self.b = int(round(H * CAO))
+        self.muc = 1.7                           # muc zoom cua kieu 03 (1.22 -> 1.34 -> 1.7, nguoi dung doi zoom them)
         self.buoc = 0.0                          # p tang moi khung (bo dung dat) -> nhoe chuyen dong khi truot
         self.troi_chu, self.co_chu = 0.0, [bool((x or "").strip()) for x in (tren, duoi)]
         if W < 1080:                             # kho nho (ban nhap): ve chu o 1080 roi thu lai, vet xuoc khong bi to
@@ -117,7 +118,7 @@ class HaiThanh:
             zb = 1 + 0.5 * (1 - p)
         elif zoom == "theo":
             # zoom cham hon thanh (0.75 giay so voi 0.4): thanh khep roi hinh van con tien vao, thanh chua mo hinh da lui ra - nhu file goc
-            za = zb = 1 + 0.34 * em3(p / 0.34) * (1 - em3((p - 0.66) / 0.34))
+            za = zb = 1 + (self.muc - 1) * em3(p / 0.34) * (1 - em3((p - 0.66) / 0.34))
 
         def phong(fr, z, d):
             if z <= 1.001:
