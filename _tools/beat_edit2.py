@@ -718,12 +718,22 @@ def main(plan_path):
         if _o.get("chuyen") in TL.LIB or _o.get("chuyen") == "cat_thang":
             picked[c] = _o["chuyen"]
     cut_name, cut_half = {}, {}
+    # hai thanh tren duoi chon tay tung canh: {"kieu": "phu"|"phu_zoom"|"chuyen", "mau", "tren", "duoi", "dai": giay}
+    ht_canh = {j: dict(canh_tc[j]["hai_thanh"]) for j in range(1, n_shots)
+               if (((canh_tc[j] or {}).get("hai_thanh")) or {}).get("kieu") in ("phu", "phu_zoom", "chuyen")}
+    if ht_canh:
+        import hai_thanh as HT
+        for h_ in ht_canh.values():
+            if not (plan.get("xem_truoc")):
+                h_["ve"] = HT.HaiThanh(W, H, h_.get("mau") or "#000000", h_.get("tren", ""), h_.get("duoi", ""))
     for c in range(1, n_shots):
         nm = picked.get(c, "cat_thang")
         _td = 1.0 if (plan.get("_pc") in ("chill", "dien_anh") and c <= 2) else plan.get("toc_do_chuyen", 1.0)   # intro chill giu toc do cu
         if (canh_tc[c] or {}).get("toc_do"):
             _td = float(canh_tc[c]["toc_do"])
         d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * _td
+        if (ht_canh.get(c) or {}).get("kieu") == "chuyen":
+            d = float(ht_canh[c].get("dai") or 1.0)
         d = min(d, 0.8 * min(lens[c - 1], lens[c]))   # khong dai hon canh
         cut_name[c], cut_half[c] = nm, d / 2
     tr_windows = [(bounds[c] - cut_half[c], bounds[c] + cut_half[c]) for c in range(1, n_shots) if cut_half[c] > 0]
@@ -802,7 +812,8 @@ def main(plan_path):
               "diem_cat": cuts, **_luoi_xem_truoc(beats, total),
               "canh": [{"t0": round(bounds[i], 3), "t1": round(bounds[i + 1], 3), "anh": shots[i][0]["file"], "kieu": shots[i][1],
                         "chuyen": cut_name.get(i, "") if i else "", "toc_do": round(2 * cut_half.get(i, 0) / TL.LIB[cut_name[i]][1], 2)
-                        if i and cut_name.get(i, "cat_thang") != "cat_thang" else 1.0,
+                        if i and cut_name.get(i, "cat_thang") != "cat_thang" and (ht_canh.get(i) or {}).get("kieu") != "chuyen" else 1.0,
+                        "hai_thanh": {k: v for k, v in ht_canh[i].items() if k != "ve"} if i in ht_canh else None,
                         "chuyen_dong": cd_canh[i] if cd else "kb", "lop_phu": lp_o.get(i, "")} for i in range(n_shots)],
               "mat": {q["file"]: {"cx": q["cx"], "cy": q["cy"], "do_duoc": bool(q.get("_do_duoc")), "chu_the": bool(q.get("_chu_the")), "khoa": bool(q.get("khoa"))} for q in pics},
               "ds_chuyen": [{"ten": k, "dai": v[1], "nhom": v[2], "mo_ta": v[3] if len(v) > 3 else ""} for k, v in TL.LIB.items()],
@@ -878,6 +889,10 @@ def main(plan_path):
             c, hh = bounds[ci], cut_half[ci]
             p = (t - (c - hh)) / (2 * hh)
             fn = TL.LIB[cut_name[ci]][0] if cut_name[ci] != "cat_thang" else (lambda A, B, p: B)
+            if (ht_canh.get(ci) or {}).get("kieu") == "chuyen":      # khep - anh moi truot vao khe - mo ra
+                h_ = ht_canh[ci]["ve"]
+                h_.troi_chu = p * 2 - 1
+                fn = lambda A, B, p, h_=h_, ci=ci: h_.chuyen(np.ascontiguousarray(A), np.ascontiguousarray(B), p, anchors[ci - 1][1], anchors[ci][1], truot=True, giu=0.4)
             # dung khung DANG CHAY cua 2 canh (khong dong bang tai diem cat) -> dau/cuoi chuyen canh khong bi nhay
             frame = fn(shot_frame(ci - 1, min(t, c - 1e-3)), shot_frame(ci, max(t, c)), p)
             used.append(cut_name[ci])
@@ -896,6 +911,12 @@ def main(plan_path):
                 env = min(1.0, u / 0.25, (1 - u) / 0.3)
                 frame = screen(frame, lfr[min(int((t - l0) * FPS), len(lfr) - 1)],
                                float(plan.get("lop_phu_do", LOP_PHU_DO.get(lnm, 0.25))) * env, float(plan.get("lop_phu_gamma", 1.0)))
+        for j_, h_ in ht_canh.items():          # hai thanh lop phu: chay de qua ca cac diem cat sau do, sau khi tieu de da tat
+            if h_["kieu"] != "chuyen":
+                a_ = max(bounds[j_], t_tieu_de if show_title and not md else 0.0)
+                d_ = min(float(h_.get("dai") or 2.0), total - float(plan.get("fade_ra", 1.0)) - a_)
+                if d_ > 0.4 and a_ <= t < a_ + d_:
+                    frame = h_["ve"].ve_phu(np.ascontiguousarray(frame), t - a_, d_, *anchors[i], zoom=h_["kieu"] == "phu_zoom")
         fv = float(plan.get("fade_vao", 0.8))   # mo dau: anh hien dan (tu do sang 'fade_tu'), chu tieu de hien du tu khung dau
         if not md and fv > 0 and t < fv:
             lo = float(plan.get("fade_tu", 0.2))
@@ -941,7 +962,9 @@ def main(plan_path):
     nfx = sum(1 for c in range(1, n_shots) if cut_name[c] != "cat_thang")
     print(f"Xong: {out}  {n_shots} canh, {total:.1f}s, {nfx} chuyen canh co hieu ung / {n_shots - 1} diem cat, "
           f"{len(set(used))} kieu")
-    print("Thu tu chuyen canh:", ", ".join(cut_name[c] for c in range(1, n_shots)))
+    print("Thu tu chuyen canh:", ", ".join("hai_thanh" if (ht_canh.get(c) or {}).get("kieu") == "chuyen" else cut_name[c] for c in range(1, n_shots)))
+    if ht_canh:
+        print("Hai thanh:", ", ".join("%s @%.1fs" % (h_["kieu"], bounds[j_]) for j_, h_ in ht_canh.items()))
     # buoc cuoi: kiem tra chuan TikTok + chuan hoa do to (-14 LUFS) + ban khong nhac/ban nhe (ffmpeg-skill)
     if plan.get("kiem_tra", True):
         import kiem_tra

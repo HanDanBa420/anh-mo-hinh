@@ -32,7 +32,11 @@ class HaiThanh:
         self.mau_chu = rgb(mau_chu) if mau_chu else np.array((24, 22, 22) if self.mau.mean() > 140 else (246, 238, 224), np.float32)
         self.b = int(round(H * CAO))
         self.troi_chu, self.co_chu = 0.0, [bool((x or "").strip()) for x in (tren, duoi)]
-        self.thanh = [self._thanh(tren, co, xuoc, 0), self._thanh(duoi, co, xuoc, 1)]
+        if W < 1080:                             # kho nho (ban nhap): ve chu o 1080 roi thu lai, vet xuoc khong bi to
+            big = HaiThanh(1080, int(round(H * 1080 / W)), mau, tren, duoi, mau_chu, co, xuoc)
+            self.thanh = [cv2.resize(x, (W, self.b), interpolation=cv2.INTER_AREA) for x in big.thanh]
+        else:
+            self.thanh = [self._thanh(tren, co, xuoc, 0), self._thanh(duoi, co, xuoc, 1)]
 
     def _thanh(self, chu, co, xuoc, i):
         """1 thanh da co chu (b x W x 3)."""
@@ -76,8 +80,26 @@ class HaiThanh:
         o[self.H - h:] = self._chu_troi(1)[:h]
         return o
 
+    @staticmethod
+    def do_kep(t, dai, vao=0.3):
+        """Do khep 0..1 cua lop phu o giay t (tinh tu luc bat dau), dai = tong thoi gian."""
+        vao = min(vao, dai / 3)
+        return em(t / vao) * (1 - em2((t - dai + vao) / vao))
+
     def lop_phu(self, fr, t, dai, mat_y=0.4, vao=0.3):
-        return self.ve(fr, em(t / vao) * (1 - em2((t - dai + vao) / vao)), mat_y)
+        return self.ve(fr, self.do_kep(t, dai, vao), mat_y)
+
+    def ve_phu(self, fr, t, dai, mat_x=0.5, mat_y=0.4, zoom=False):
+        """Lop phu cho bo dung: chu troi nguoc chieu; zoom=True (kieu 03) = khep thi zoom vao mat, mo thi zoom ra.
+        Kieu thuong KHONG tu zoom / lia: chuyen dong cua hinh do 'Hieu ung trong canh' lo (nguoi dung dan 2026-12-22)."""
+        self.troi_chu = min(max(t / dai, 0), 1) * 2 - 1
+        k = self.do_kep(t, dai)
+        if zoom and k > 0:
+            z = 1 + 0.22 * k
+            x, y = mat_x * self.W, mat_y * self.H
+            fr = cv2.warpAffine(np.ascontiguousarray(fr), np.float32([[z, 0, x * (1 - z)], [0, z, y * (1 - z)]]), (self.W, self.H),
+                                flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        return self.ve(fr, k, mat_y)
 
     def chuyen(self, A, B, p, mat_a=0.4, mat_b=0.4, truot=False, giu=0.3):
         """giu = phan thoi gian thanh khep het (giua chuyen canh)."""

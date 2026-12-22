@@ -787,7 +787,8 @@ function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; c
       <div class="lb">${esc(c.anh)} · ${({rong:'toàn',can:'cận',vua:'vừa'})[c.kieu]||''}<br>${i?esc(c.chuyen&&c.chuyen!='cat_thang'?c.chuyen:'cắt thẳng'):'mở đầu'}</div></div>`;
     if(i&&c.chuyen&&c.chuyen!='cat_thang'){ const ds=TL.ds_chuyen.find(x=>x.ten==c.chuyen); const d=Math.min((ds?ds.dai:0.3)*(c.toc_do||1),0.8*(c.t1-c.t0),0.8*(TL.canh[i-1].t1-TL.canh[i-1].t0));
       h+=`<div class="trn" style="left:${(c.t0-d/2)*px+20}px;width:${d*px}px"></div>`;}
-    if(c.lop_phu)h+=`<div class="lpk" style="left:${(c.t0-0.35)*px+20}px;width:${1.4*px}px">${esc(c.lop_phu.replace('vet_sang_',''))}</div>`;});
+    if(c.lop_phu)h+=`<div class="lpk" style="left:${(c.t0-0.35)*px+20}px;width:${1.4*px}px">${esc(c.lop_phu.replace('vet_sang_',''))}</div>`;
+    if(c.hai_thanh){ const q=c.hai_thanh, ch=q.kieu=='chuyen', a=ch?c.t0-q.dai/2:Math.max(c.t0,TL.tieu_de_den||0); h+=`<div class="lpk" style="top:20px;z-index:4;pointer-events:none;left:${a*px+20}px;width:${q.dai*px}px;background:${q.mau};color:${parseInt(q.mau.slice(1,3),16)>150?'#000':'#fff'};border:1px solid #ddd">${esc([q.tren,q.duoi].filter(Boolean).join(' / ')||'hai thanh')}</div>`; }});
   TL.canh.forEach((c,i)=>{ if(i)h+=`<div class="cut" data-i="${i}" title="Kéo để đổi giây cắt" style="left:${c.t0*px+20}px"></div>`;});
   h+='<div id="ph" style="left:20px;display:none"></div><div id="tip"></div>'; el.innerHTML=h;
   el.querySelectorAll('.cut').forEach(e=>e.onmousedown=ev=>{ev.preventDefault();ev.stopPropagation();luu();KEO={i:+e.dataset.i};});
@@ -797,7 +798,7 @@ function bamDauBeat(k){ const b=TL.beat[k], ci=TL.canh.findIndex((c,j)=>j&&Math.
   if(ci>0){ luu(); const p=TL.canh[ci-1]; p.t1=TL.canh[ci].t1; TL.canh.splice(ci,1); SEL=ci-1; veTL(); veED(); return;}
   const i=TL.canh.findIndex(c=>b>c.t0&&b<c.t1); if(i<0)return; const c=TL.canh[i];
   if(b-c.t0<0.25||c.t1-b<0.25)return alert('Beat này sát điểm cắt quá (cảnh sẽ ngắn hơn 0.25 giây).');
-  luu(); const moi=Object.assign({},c,{t0:b,lop_phu:'',chuyen:c.chuyen&&i?c.chuyen:'hoa_tan',toc_do:1}); c.t1=b;
+  luu(); const moi=Object.assign({},c,{t0:b,lop_phu:'',hai_thanh:null,chuyen:c.chuyen&&i?c.chuyen:'hoa_tan',toc_do:1}); c.t1=b;
   const ds=anhChon(), k2=(ds.indexOf(c.anh)+1)%ds.length; if(ds.length>1)moi.anh=ds[k2];
   TL.canh.splice(i+1,0,moi); SEL=i+1; veTL(); veED();}
 function optChuyen(cur){ const g={manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang bật)',thu:'Đang thử',an:'Đã tắt'};
@@ -805,6 +806,18 @@ function optChuyen(cur){ const g={manh:'Mạnh (đang bật)',nhe:'Nhẹ (đang 
   for(const k of ['manh','nhe','thu','an']){ const ds=TL.ds_chuyen.filter(x=>x.nhom==k); if(!ds.length)continue;
     o+=`<optgroup label="${g[k]}">`+ds.map(x=>`<option value="${x.ten}" ${x.ten==cur?'selected':''}>${esc(x.ten)}${x.mo_ta?' – '+esc(x.mo_ta):''}</option>`).join('')+'</optgroup>';}
   return o;}
+// hai thanh tren duoi (tu kieu lyric 04): lop phu / chuyen canh, mau + chu tuy chon
+let HTC={};
+const KHT={phu:['Lớp phủ: hai thanh khép vào rồi mở ra','Hình bên trong chuyển động theo ô "Hiệu ứng trong cảnh". Nếu cảnh ngắn hơn thời gian này thì thanh chạy tiếp qua các cảnh sau, ảnh vẫn đổi theo beat trong khe.'],
+  phu_zoom:['Lớp phủ + zoom theo thanh (03)','Thanh khép thì zoom vào mặt, thanh mở thì zoom ra. Hợp beat mạnh.'],
+  chuyen:['Chuyển cảnh: ảnh mới trượt vào khe (06)','Thay cho chuyển cảnh vào cảnh này: thanh khép, ảnh mới trượt vào khe, rồi mở ra.']};
+function htHTML(c,dau){ const h=c.hai_thanh, i=TL.canh.indexOf(c); let o=`<label class="f"><span>Hai thanh trên dưới</span><select id="e_ht" ${dau?'disabled':''}><option value="">Không</option>${Object.entries(KHT).map(([k,v])=>`<option value="${k}" ${h&&h.kieu==k?'selected':''}>${v[0]}</option>`).join('')}</select>${h?`<span class="fmo">${KHT[h.kieu][1]}</span>`:''}</label>`;
+  if(!h)return o; const ch=h.kieu=='chuyen', mx=ch?0.8*Math.min(c.t1-c.t0,TL.canh[i-1].t1-TL.canh[i-1].t0):99;
+  const canh=ch&&mx<h.dai-0.05?`<span class="fmo" style="color:#ffb454">Cảnh này hoặc cảnh trước ngắn nên chỉ còn ${mx.toFixed(1)} giây${mx<0.7?' – nên gộp cảnh cho dài hơn':''}.</span>`:!ch&&TL.tieu_de_den&&c.t0<TL.tieu_de_den-0.05?'<span class="fmo" style="color:#ffb454">Đang có tiêu đề mở đầu: thanh sẽ đợi tiêu đề tắt rồi mới khép.</span>':'';
+  return o+`<label class="f"><span>Thời gian hai thanh: <b id="e_ht_gv">${(+h.dai).toFixed(1)}</b> giây</span><input type="range" id="e_ht_g" min="${ch?0.6:1}" max="${ch?2.5:5}" step="0.1" value="${h.dai}">${canh}</label>
+   <label class="f"><span>Chữ thanh trên (trống = không chữ)</span><input type="text" id="e_ht_t" value="${esc(h.tren||'')}" placeholder="vd CLEAN UP"></label>
+   <label class="f"><span>Chữ thanh dưới</span><input type="text" id="e_ht_d" value="${esc(h.duoi||'')}" placeholder="vd TIME"></label>
+   <label class="f"><span>Màu thanh</span><span style="display:flex;gap:6px;align-items:center"><button class="b s ${h.mau=='#000000'?'p':''}" data-htm="#000000">Đen</button><button class="b s ${h.mau=='#8a1418'?'p':''}" data-htm="#8a1418">Đỏ</button><button class="b s ${h.mau=='#f4f1ea'?'p':''}" data-htm="#f4f1ea">Trắng</button><input type="color" id="e_ht_m" value="${h.mau}" style="width:44px;height:28px;padding:0"></span></label>`; }
 function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.canh.length-1;
   const pk=anhChon().map(f=>{const a=ANH.find(x=>x.file==f);return `<div class="th ${f==c.anh?'on':''}" data-f="${esc(f)}"><img src="${nho(a.p,120,a.v)}"><span class="t">${esc(f)}</span></div>`}).join('');
   $('ed').innerHTML=`<div class="card" style="background:var(--pn2)"><h2>Cảnh ${i+1} / ${TL.canh.length} <span class="mu">${fmt(c.t0)} → ${fmt(c.t1)} (dài ${fmt(c.t1-c.t0)})</span>
@@ -822,10 +835,11 @@ function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.can
         <input type="number" step="0.01" id="e_t0" value="${c.t0.toFixed(2)}" ${dau?'disabled':''}>
         <button class="b s" id="e_bl" ${dau?'disabled':''}>◀ beat</button><button class="b s" id="e_br" ${dau?'disabled':''}>beat ▶</button></div></label>
       <label class="f"><span>Khung</span><select id="e_kieu">${[['rong','Toàn thân'],['vua','Vừa (thân trên)'],['can','Cận mặt (zoom 1.7)']].map(([v,t])=>`<option value="${v}" ${c.kieu==v?'selected':''}>${t}</option>`).join('')}</select></label>
-      <label class="f"><span>Chuyển cảnh vào cảnh này ${dau?'(cảnh đầu: không có)':''}</span><select id="e_ch" ${dau?'disabled':''}>${optChuyen(dau?'':c.chuyen)}</select></label>
+      <label class="f"><span>Chuyển cảnh vào cảnh này ${dau?'(cảnh đầu: không có)':''}</span><select id="e_ch" ${dau||(c.hai_thanh&&c.hai_thanh.kieu=='chuyen')?'disabled title="Đang dùng chuyển cảnh hai thanh"':''}>${optChuyen(dau?'':c.chuyen)}</select></label>
       <label class="f"><span>Tốc độ chuyển cảnh: <b id="e_tdv">${(+c.toc_do||1).toFixed(1)}</b>× (lớn = chậm hơn)</span><input type="range" id="e_td" min="0.5" max="2.5" step="0.1" value="${c.toc_do||1}" ${dau?'disabled':''}></label>
       <label class="f"><span>Hiệu ứng trong cảnh</span><select id="e_cd">${TL.ds_chuyen_dong.map(k=>`<option value="${k}" ${c.chuyen_dong==k?'selected':''}>${esc(TEN_CD(k))}</option>`).join('')}</select></label>
       <label class="f"><span>Lớp phủ vệt sáng (quét qua đầu cảnh)</span><select id="e_lp" ${dau?'disabled':''}><option value="">Không</option>${TL.ds_lop_phu.map(k=>`<option value="${k}" ${c.lop_phu==k?'selected':''}>${k.replace(/_/g,' ')}</option>`).join('')}</select></label>
+      ${htHTML(c,dau)}
     </div></div>
     <div style="width:340px"><div class="mu" style="margin-bottom:4px">Ảnh của cảnh (bấm để đổi) · <a href="#" id="e_mat" style="color:var(--bl)">chấm mặt ảnh này</a></div><div class="pick" id="e_pick">${pk}</div></div>
    </div></div>`;
@@ -836,6 +850,11 @@ function veED(){ if(!TL)return; const i=SEL,c=TL.canh[i],dau=i==0,cuoi=i==TL.can
   on('e_kieu','onchange',e=>sua('kieu',e.target.value)); on('e_ch','onchange',e=>sua('chuyen',e.target.value));
   on('e_td','oninput',e=>$('e_tdv').textContent=(+e.target.value).toFixed(1)); on('e_td','onchange',e=>sua('toc_do',+e.target.value));
   on('e_cd','onchange',e=>sua('chuyen_dong',e.target.value)); on('e_lp','onchange',e=>sua('lop_phu',e.target.value));
+  on('e_ht','onchange',e=>{ const k=e.target.value; luu(); c.hai_thanh=k?Object.assign({mau:'#000000',tren:'',duoi:''},HTC,c.hai_thanh||{},{kieu:k,dai:k=='chuyen'?1:2}):null; if(k&&k!='chuyen'&&c.chuyen_dong=='lia_ngang')c.chuyen_dong='zoom_vao'; veTL(); veED(); });
+  const sht=(k,v)=>{ if(k=='mau')HTC={mau:v}; sua('hai_thanh',Object.assign({},c.hai_thanh,{[k]:v})); };
+  on('e_ht_t','onchange',e=>sht('tren',e.target.value)); on('e_ht_d','onchange',e=>sht('duoi',e.target.value)); on('e_ht_m','onchange',e=>sht('mau',e.target.value));
+  on('e_ht_g','oninput',e=>$('e_ht_gv').textContent=(+e.target.value).toFixed(1)); on('e_ht_g','onchange',e=>sht('dai',+e.target.value));
+  document.querySelectorAll('[data-htm]').forEach(e=>e.onclick=ev=>{ev.preventDefault();sht('mau',e.dataset.htm);});
   on('e_mat','onclick',e=>{e.preventDefault();moMat(c.anh)});
   $('e_pick').querySelectorAll('.th').forEach(e=>e.onclick=()=>sua('anh',e.dataset.f));}
 let HT=[],LL=[],KEO=null;
@@ -853,7 +872,7 @@ function doiGiay(t,khongLuu){ const i=SEL,c=TL.canh; if(!i)return; if(!khongLuu)
 function bamBeat(d){ const t=TL.canh[SEL].t0; const bs=d>0?TL.beat.filter(b=>b>t+0.02):TL.beat.filter(b=>b<t-0.02).reverse(); if(bs.length)doiGiay(bs[0]);}
 function tachCanh(){ const c=TL.canh[SEL]; if(c.t1-c.t0<0.6)return alert('Cảnh quá ngắn để tách.'); luu();
   const bs=TL.beat.filter(b=>b>c.t0+0.25&&b<c.t1-0.25); const t=bs.length?bs[Math.floor(bs.length/2)]:(c.t0+c.t1)/2;
-  const moi=Object.assign({},c,{t0:t,lop_phu:'',chuyen:SEL&&c.chuyen?c.chuyen:'hoa_tan',toc_do:1}); c.t1=t;
+  const moi=Object.assign({},c,{t0:t,lop_phu:'',hai_thanh:null,chuyen:SEL&&c.chuyen?c.chuyen:'hoa_tan',toc_do:1}); c.t1=t;
   const khac=anhChon().find(f=>f!=c.anh); if(khac)moi.anh=khac; TL.canh.splice(SEL+1,0,moi); SEL++; veTL(); veED();}
 function gopCanh(){ const c=TL.canh[SEL],s=TL.canh[SEL+1]; if(!s)return; luu(); c.t1=s.t1; TL.canh.splice(SEL+1,1); veTL(); veED();}
 window.addEventListener('mousemove',e=>{ if(!KEO||!TL)return; const px=+$('tl_zoom').value, r=$('tl').getBoundingClientRect();
@@ -899,7 +918,7 @@ function loop(){ cancelAnimationFrame(AUraf); const px=+$('tl_zoom').value, ph=$
   const k=TL.canh.findIndex(c=>t>=c.t0&&t<c.t1); document.querySelectorAll('.sh').forEach((e,j)=>e.style.outline=j==k?'2px solid #fff':'');
   AUraf=requestAnimationFrame(loop);}
 function ganTL(f){ if(!TL)return f; if(TL.nhac&&f.nhac){f.nhac=TL.nhac; f.nhac_tu=TL.nhac_tu;} f.diem_cat=TL.canh.slice(1).map(c=>+c.t0.toFixed(3)); f.phong_cach=TL.phong_cach||'cu';
-  f.canh=TL.canh.map(c=>({anh:c.anh,kieu:c.kieu,chuyen:c.chuyen||'',toc_do:+c.toc_do||1,chuyen_dong:c.chuyen_dong,lop_phu:c.lop_phu||''})); return f;}
+  f.canh=TL.canh.map(c=>({anh:c.anh,kieu:c.kieu,chuyen:c.chuyen||'',toc_do:+c.toc_do||1,chuyen_dong:c.chuyen_dong,lop_phu:c.lop_phu||'',hai_thanh:c.hai_thanh||null})); return f;}
 async function xemKhung(){ if(!TL)return; const c=TL.canh[SEL], v=$('e_xkv').value, o=$('e_xk_o'), b=$('e_xk');
   const t=v=='vao'?c.t0+0.001:v=='cuoi'?Math.max(c.t0,c.t1-0.06):(c.t0+c.t1)/2;
   const f=ganTL(formDung()); f.xem_khung=+t.toFixed(3); b.disabled=true; b.textContent='Đang vẽ…'; o.innerHTML='<span class="mu small">Đang vẽ khung ở giây '+t.toFixed(2)+'… (cảnh là clip lần đầu sẽ lâu hơn)</span>';
