@@ -93,3 +93,8 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - `_tools/lyric.py nghe <nhạc> <ra.json> [--tu s] [--dai s] [--tieng en|ja|vi|zh|ko] [--loi loi.txt]`. faster-whisper ở `_tools/_goi_whisper` (riêng, không đụng Python chung), mẫu `_tools/models/whisper-medium` (1,5 GB), cả hai không lưu git; chuyển máy phải chép theo. Lưu ý: phải giải mã cả bài rồi mới cắt (tua `-ss` vào mp3 làm Whisper nghe hỏng), nghe rộng thêm 5 giây hai đầu.
 - Đăng bản `_khong_nhac` rồi gắn nhạc trong app thì phải chọn đúng đoạn nhạc, không thì chữ lệch lời.
 - Claude KHÔNG tự gõ hay in lời bài hát có bản quyền ra chat/lệnh (đã bị bộ lọc chặn phiên chat): thử thì dùng chữ tự đặt, lời thật do người dùng dán vào phần mềm.
+
+## Chèn chữ vào ảnh (2026-12-22)
+- Phần mềm: thẻ Chỉnh ảnh → 🔤 Chèn chữ (`TOOLS.chu`, các hàm `veLopChu`, `veOptChu`, `tayChu`, `chayChu` trong phan_mem.html). Trình duyệt tự vẽ nên xem trước = ảnh lưu. Nhiều lớp chữ, mỗi lớp: nội dung nhiều dòng, 7 font, cỡ, màu (tự động đen/trắng theo nền), giãn, xoay, độ đậm, bóng, viền, nằm sau mô hình, chữ dọc, vết xước; 5 mẫu nhanh; kéo thả trên ảnh (tự hít vào giữa), lăn chuột đổi cỡ, phím mũi tên nhích. Bộ chữ nhớ ở localStorage `chu_anh`.
+- Vị trí theo tỉ lệ ảnh, cỡ chữ theo min(rộng, 0.75 cao) nên chọn nhiều ảnh dọc/ngang vẫn không đè nhau. Lưu đủ độ phân giải vào `ket qua/chinh anh/<tên>_chu.jpg` (`_chu_2`… khi trùng, không ghi đè; `/api/luu_anh_chu`).
+- Nằm sau mô hình: `_tools/mat_na_chu.py` (BiRefNet, ~20 giây lần đầu mỗi ảnh, giữ được súng), cache `_work/mat_na_chu`.

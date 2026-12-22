@@ -133,6 +133,7 @@ NHOM_DON = [
     ("anh_nho", "Ảnh nhỏ xem trước", "Tự tạo lại khi mở thư mục.", ["_work/anh_nho"], None, True),
     ("clip_prep", "Clip đã sơ chế (chống rung, cắt dọc)", "Lần dựng sau sơ chế lại, mỗi clip mất thêm vài giây.", ["_work/clip_prep", "_work/prep"], None, True),
     ("nen_cache", "Ảnh đã đổi nền", "Chỉ cần khi dựng có đổi nền; tạo lại khi cần.", ["_work/nen_cache"], None, True),
+    ("mat_na_chu", "Mặt nạ mô hình (chèn chữ)", "Chèn chữ sau mô hình lần sau phải tách lại, khoảng 20 giây mỗi ảnh.", ["_work/mat_na_chu"], None, True),
     ("net", "Ảnh đã làm nét AI", "Chỉ cần khi dựng có làm nét AI; tạo lại khi cần (khá lâu).", ["_work/net"], None, True),
     ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen"], None, False),
     ("sao_luu", "Bản sao lưu công cụ cũ", "Bản chép tay trước mỗi lần sửa; lịch sử vẫn còn đủ trong git.", [],
@@ -890,6 +891,34 @@ class H(BaseHTTPRequestHandler):
                 if d.get("khong_bao_ve"):
                     cmd.append("--khong_bao_ve")
                 self._json({"id": chay("xoa_vat", cmd, ra_dir=DIRS["xoa_vat"], ten="Xóa vật: " + os.path.basename(fp))})
+            elif u.path == "/api/mat_na_chu":           # mat na mo hinh cho chu nam sau (co cache)
+                fp = trong_root(os.path.join(ROOT, d.get("anh", "")))
+                if not fp or not os.path.isfile(fp):
+                    return self._json({"loi": "không có ảnh"}, 404)
+                cd = os.path.join(ROOT, "_work", "mat_na_chu")
+                os.makedirs(cd, exist_ok=True)
+                mp = os.path.join(cd, re.sub(r"[^A-Za-z0-9]+", "_", tuong_doi(fp))[-110:] + "_%d_%d.png" % (int(os.path.getmtime(fp)), os.path.getsize(fp)))
+                if not os.path.isfile(mp):
+                    r = subprocess.run([PY, os.path.join(TOOLS, "mat_na_chu.py"), fp, mp], cwd=TOOLS, env=env_con(),
+                                       capture_output=True, timeout=600, creationflags=NO_WIN)
+                    if r.returncode or not os.path.isfile(mp):
+                        return self._json({"loi": (r.stdout + r.stderr).decode("utf-8", "replace")[-2000:]}, 500)
+                self._json({"p": tuong_doi(mp)})
+            elif u.path == "/api/luu_anh_chu":          # anh da chen chu (trinh duyet ve o do phan giai goc) -> ket qua/chinh anh, khong ghi de
+                fp = trong_root(os.path.join(ROOT, d.get("anh", "")))
+                dl = d.get("du_lieu") or ""
+                if not fp or not dl.startswith("data:image/jpeg;base64,"):
+                    return self._json({"loi": "thiếu ảnh"}, 400)
+                import base64
+                od = os.path.join(KQ, "chinh anh")
+                os.makedirs(od, exist_ok=True)
+                st = os.path.splitext(os.path.basename(fp))[0] + "_chu"
+                op, k = os.path.join(od, st + ".jpg"), 2
+                while os.path.exists(op):
+                    op, k = os.path.join(od, "%s_%d.jpg" % (st, k)), k + 1
+                with open(op, "wb") as fo:
+                    fo.write(base64.b64decode(dl.split(",", 1)[1]))
+                self._json({"p": tuong_doi(op)})
             elif u.path == "/api/cong_cu":
                 self._json({"id": cong_cu(d)})
             elif u.path == "/api/dung_viec":
