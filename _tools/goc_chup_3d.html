@@ -36,6 +36,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:28px;background:var
 .hoi{display:grid;grid-template-columns:86px 1fr;gap:0 10px;align-items:baseline}.hoi>span{color:var(--mu);font-size:13px}input[type=color]{width:100%;height:26px;border:0;background:none;padding:0}
 details{margin-top:10px}summary{cursor:pointer;color:var(--mu);font-size:13px}
 ol,ul{margin:4px 0;padding-left:20px}li{margin:4px 0}#sd{width:100%;max-width:420px;display:block;border-radius:10px}
+.bs{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 2px}.bs td{padding:6px 0;border-top:1px solid var(--ln);vertical-align:top}.bs tr:first-child td{border-top:0}.bs td:first-child{color:var(--mu);width:92px;padding-right:8px}.bs b{font-weight:600;display:block}.bs span{color:var(--mu);font-size:12.5px}.loi>div{padding:7px 0;border-top:1px solid var(--ln)}.loi>div:first-child{border-top:0}.loi b{display:block;font-weight:600}.loi span{color:var(--mu)}
 .hd{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:24px}
 @media(max-width:760px){main{padding:10px 12px 40px}h1{margin-bottom:6px}.hai{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0 6px}.hai.lon{grid-template-columns:1fr;position:static}.hai.lon .kh:first-child{order:2}.tab{gap:18px}.tab button{padding:11px 0}.khuyen{grid-template-columns:1fr}.hoi{grid-template-columns:minmax(0,1fr)}.hoi .den{flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px}.hoi .den button{flex:none}.tab{gap:15px}}
 @media(pointer:coarse){.nut{padding:9px 13px}label.th{min-height:40px}input[type=range]{height:36px}input[type=range]::-webkit-slider-runnable-track{height:5px}input[type=range]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-10px}summary{padding:10px 0}}
@@ -57,19 +58,35 @@ ol,ul{margin:4px 0;padding-left:20px}li{margin:4px 0}#sd{width:100%;max-width:42
 <div class="o" id="o_nen"><div class="anh" id="boi"></div><div id="nc"></div></div>
 <div class="o" id="o_den"><div class="den" id="den"></div><div id="dc"></div></div>
 <div class="o" id="o_may"><div class="cot" id="ch2"></div></div>
-<div class="o" id="o_hd"><div class="hd"><div><h3>Cách làm từng bước</h3><ol id="cs" class="sm"></ol>
- <details class="dk"><summary>Đồ cần có</summary><ul class="sm">
+<div class="o" id="o_hd"><div class="hd"><div><h3>Cách làm từng bước</h3><ol id="cs" class="sm"></ol></div>
+ <div><canvas id="sd"></canvas><div class="mu sm">Nhìn từ trên xuống, mỗi ô 10 cm. <button class="nut dk" id="nin" onclick="print()">In</button></div></div>
+<div> <details class="dk"><summary>Đồ cần có</summary><ul class="sm">
   <li><b>Phông:</b> giấy khổ lớn, dán mép trên vào tường rồi để rủ cong xuống bàn. Đừng gấp góc.</li>
   <li><b>Đèn LED</b> chỉnh được độ sáng, CRI 95 trở lên thì màu nhựa đúng hơn.</li>
   <li><b>Tấm hắt:</b> bìa xốp trắng hoặc tờ giấy trắng dựng đứng.</li>
   <li><b>Tản sáng:</b> căng giấy can hoặc vải trắng mỏng trước đèn LED. Đừng áp sát đèn nóng.</li>
   <li><b>Tripod kẹp điện thoại.</b> Phòng tối chụp chậm, cầm tay là nhòe.</li></ul></details>
- <details class="dk"><summary>Chỉnh trên điện thoại</summary><ul class="sm">
-  <li><b>Chế độ Pro:</b> ISO thấp nhất (50–100), tốc độ hạ tới khi vừa sáng.</li>
-  <li><b>Khóa cân bằng trắng</b> khoảng 5000–5600K, đừng để tự động.</li>
-  <li><b>Lùi máy ra, dùng ống 2x–3x.</b> Muốn nhìn đồ sộ thì hạ máy ngang gối mô hình.</li>
-  <li><b>Hẹn giờ 2 giây</b> để tay không làm rung máy.</li></ul></details></div>
- <div><canvas id="sd"></canvas><div class="mu sm">Nhìn từ trên xuống, mỗi ô 10 cm. <button class="nut dk" id="nin" onclick="print()">In</button></div></div></div></div>
+ <details class="dk" open><summary>Chỉnh trên điện thoại</summary><div id="dtx"></div></details>
+ <details class="dk"><summary>Chụp theo thứ tự này</summary><ol class="sm">
+  <li><b>Lau ống kính.</b> Dấu tay làm đèn viền lóe thành quầng mờ.</li>
+  <li><b>Kẹp máy lên tripod</b>, bật lưới 3×3. Để mắt mô hình ở đường ngang phía trên.</li>
+  <li><b>Tắt</b> làm đẹp, bộ lọc, tự nhận cảnh AI và đèn flash.</li>
+  <li><b>Vào Pro</b>, bật lưu RAW nếu có, rồi đặt ISO và cân bằng trắng theo bảng trên.</li>
+  <li><b>Lấy nét</b> vào mắt hoặc đầu, phóng to màn hình xem đã nét chưa.</li>
+  <li><b>Chỉnh tốc độ sau cùng</b> tới khi chỗ sáng nhất vẫn còn thấy chi tiết.</li>
+  <li><b>Chụp 3 tấm</b>: vừa, tối hơn một nấc, sáng hơn một nấc.</li>
+  <li><b>Xem lại ở mức phóng 100%</b> trước khi dời đèn hay đổi dáng.</li></ol></details>
+ <details class="dk"><summary>Ảnh bị lỗi thì sửa sao</summary><div class="loi sm">
+  <div><b>Nhiễu hạt, bệt chi tiết</b><span>ISO cao quá. Hạ về 50–100, bù bằng tốc độ chậm hơn hoặc kéo đèn lại gần.</span></div>
+  <div><b>Nhòe cả ảnh</b><span>Máy rung. Dùng tripod và hẹn giờ. Cầm tay thì đừng chậm hơn 1/60.</span></div>
+  <div><b>Chỗ nét chỗ mờ</b><span>Máy gần quá. Lùi ra rồi dùng 2x, hoặc xoay vũ khí song song với máy.</span></div>
+  <div><b>Trắng cháy, mất nét khắc</b><span>Tăng tốc độ một nấc (1/25 lên 1/50), hoặc giảm đèn chính.</span></div>
+  <div><b>Nền đen thành xám, nhiều hạt</b><span>Máy tự kéo sáng. Tắt HDR và chế độ đêm, bù sáng −0,7, che đèn khỏi phông.</span></div>
+  <div><b>Ám vàng hoặc ám xanh</b><span>Tắt đèn phòng, khóa cân bằng trắng. Chụp thử tờ giấy trắng để so.</span></div>
+  <div><b>Có sọc ngang sáng tối</b><span>Đèn LED nhấp nháy. Dùng tốc độ 1/50, 1/25 hoặc 1/100.</span></div>
+  <div><b>Vệt chói trên giáp bóng</b><span>Xoay đèn hoặc mô hình khoảng 10 độ, che giấy can trước đèn.</span></div>
+  <div><b>Mặt mô hình tối</b><span>Đưa tấm trắng lại gần, đừng kéo sáng cả ảnh.</span></div></div></details></div>
+</div></div>
 </div></div></main>
 <script>
 'use strict';
@@ -489,7 +506,7 @@ function dsPT(){ const o=[...$('tab').children].find(b=>b.classList.contains('on
   // tong ket
   const sai=k.filter(x=>!x.ok), tot=k.filter(x=>x.ok), nut=sai.filter(x=>x.f); const w=oThe(sai.length?`Nên sửa ${sai.length} chỗ`:'Sẵn sàng chụp',sai.length?'':'Không còn chỗ nào phải sửa. Bấm máy thôi.','',sai.length?'sua'+(sai.length>1?' rong':''):''); if(sai.length){ liet(w,sai,6); if(nut.length>1){ const h=document.createElement('div'); h.className='hg'; const b=document.createElement('button'); b.textContent='Sửa hết giúp tôi'; b.onclick=()=>{ const s0=chupS(),c0=CHON,h0=CHH; let n=0; for(let i=0;i<10;i++){ const x=soat().find(x=>!x.ok&&x.f); if(!x)break; chayF(x); S._cb=canhBao(); n++; } LUI={s:s0,c:c0,h:h0,t:`Đã sửa ${n} chỗ.`}; veHet(); }; h.append(b); w.append(h); } }
   liet(oThe(`Đang ổn ${tot.length} chỗ`),tot,4); const cb=oThe('Cần chuẩn bị'); liet(cb,can().map(x=>({ok:1,x:x[0].toUpperCase()+x.slice(1)})),9);
-  oThe('Lúc bấm máy',`Ống ${ongKinh(S.may)}, máy cách ${S.may} cm, cao ${S.mayh} cm. ISO thấp nhất, khóa cân bằng trắng, hẹn giờ 2 giây.`,'Chụp 3 tấm: sáng vừa, tối hơn một chút, sáng hơn một chút.'); }
+  oThe('Lúc bấm máy',`Ống ${ongKinh(S.may)}, máy cách ${S.may} cm, cao ${S.mayh} cm. Các số còn lại xem ở bảng Chỉnh trên điện thoại.`,'Chụp 3 tấm: sáng vừa, tối hơn một chút, sáng hơn một chút.'); }
 function vePT(){ const e=$('pt'); if(!e||!S)return; e.innerHTML=''; const o0=[...$('tab').children].find(b=>b.classList.contains('on')); if(o0&&o0.dataset.k!='den')return dsPT(); const v=vaiTro(), nhieu=S.den.length>1, rieng=nhieu&&S.den.filter(d=>d.bat).length==1;
   const the=(ten,noi,so,on,tat,chon,...nut)=>{ const w=document.createElement('div'); w.className=(on?'on':'')+(tat?' tat':''); w.innerHTML=`<div><b></b></div><p></p><span class="mu"></span>`; w.querySelector('b').textContent=ten; w.children[1].textContent=noi; w.children[2].textContent=so; w.onclick=chon; if(nut.length){ const h=document.createElement('div'); h.className='hg'; nut.forEach(([t,f])=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=ev=>{ev.stopPropagation();f();}; h.append(b); }); w.append(h); } e.append(w); };
   S.den.forEach((d,i)=>{ const nut=[[d.bat?'Tắt thử':'Bật lại',()=>{d.bat=!d.bat;veHet();}]]; if(nhieu)nut.push(d.bat&&rieng?['Bật tất cả',()=>{S.den.forEach(x=>x.bat=true);veHet();}]:['Xem riêng',()=>{S.den.forEach(x=>x.bat=x===d);veHet();}]);
@@ -497,7 +514,7 @@ function vePT(){ const e=$('pt'); if(!e||!S)return; e.innerHTML=''; const o0=[..
   if(S.hat||S._bo){ const t=tam(),b=Math.abs(t.g)<12?'':Math.sin(t.g*R)>0?'phải':'trái'; the('Tấm hắt',`Dội ánh sáng của đèn ngược vào bên ${b||'trước'}, chỗ tối vẫn thấy chi tiết.`,`Cách ${t.d} cm, cao ${t.c} cm`+(S.hat?'':' · đang bỏ'),CHH,!S.hat,()=>{if(!S.hat)return;CHH=true;moTab('den');veHet();},S.hat?['Bỏ thử',()=>{S.hat=false;S._bo=true;CHH=false;veHet();}]:['Đặt lại',()=>{S.hat=true;S._bo=false;veHet();}]); } dsPT(); }
 function chuBuoc(){ $('tt').textContent=BM.ten+'.'; $('mt').textContent=BM.mt; $('cs').innerHTML=BM.b.map(x=>'<li>'+x+'</li>').join('')+S.den.map((d,i)=>`<li><b>Đèn ${i+1}, ${d.ten.toLowerCase()}</b>${d.bat?'':' (đang tắt)'}: ${phia(d.g)} (hướng ${gio(d.g)} giờ), cách ${d.d} cm trên mặt bàn, cao ${d.h} cm (đo thẳng tới ngực mô hình: ${thang(d)} cm), ${d.ngam=='xuong'?'rọi thẳng xuống':d.ngam=='nen'?'quay vào phông':'quay vào ngực mô hình'}, sáng ${d.p}%.</li>`).join('')+(S.hat?(t=>`<li><b>Tấm hắt trắng</b>: ${phia(t.g)}, cách mô hình ${t.d} cm, cao ${t.c} × rộng ${t.r} cm, mặt trắng quay vào mô hình.</li>`)(tam()):'');
   const cb=canhBao(), e=$('cb'); e.innerHTML=''; const dong=(t,nut,f)=>{ const d=document.createElement('div'); d.append(t+' '); if(f){ const b=document.createElement('button'); b.textContent=nut; b.onclick=f; d.append(b); } e.append(d); return d; };
-  cb.forEach(x=>dong('⚠ '+x.t,x.nut,x.f&&(()=>sua1(x)))); if(LUI)dong('✓ '+LUI.t,'Quay lại như cũ',luiLai).className='xong'; S._cb=cb; vePT(); }
+  cb.forEach(x=>dong('⚠ '+x.t,x.nut,x.f&&(()=>sua1(x)))); if(LUI)dong('✓ '+LUI.t,'Quay lại như cũ',luiLai).className='xong'; S._cb=cb; vePT(); dienThoai(); }
 // den / tam hat co lot vao khung hinh khong, va tu tim cho gan nhat khong lot
 const trongKhung=(c,l,le=0)=>l.some(q=>{ const z=chieu(c,q,.75,1); return z&&z[0]>-le&&z[0]<.75+le&&z[1]>-le&&z[1]<1+le; }), LUOI=[...Array(13).keys()].flatMap(a=>[...Array(13).keys()].map(b=>[(a/6-1)*1.05,(b/6-1)*1.05])); // le: chua them mep cho chac
 function lotDen(d,le=0){ if(TU(d))return ''; const p=vtDen(d), n=cv(tru(dich(d),p)), ux=cv(cheo(Math.abs(n[1])>.93?[0,0,-1]:[0,1,0],n)), uy=cheo(n,ux); let [a,b]=LOAI[d.loai][1]; if(d.loai=='que'&&d.nam)[a,b]=[b,a];
@@ -551,7 +568,25 @@ const KH={s:{nen:'Đen, xám đậm hoặc xanh đậm. Giáp trắng nổi hẳ
  g:{nen:'Xám đậm, đen, phố đêm.',den:'Đèn mềm chếch 60 độ cho mặt, một đèn sau lưng vẽ viền tóc và súng.',chup:'Máy ngang ngực, xoay người chếch 30 độ, mặt nhìn về ống kính.',tranh:'Để mặt chìm hẳn vào bóng tối. Kê tấm trắng là đỡ.'}};
 const GOCNEN={s:'len',t:'len',f:'ngang',g:'ngang'}; let GY={m:'g',a:'ngau'};
 const tenGiay=s=>{ if(s.nen2){ const q=GIAY.find(x=>x[0]==s.nen&&x[2]==s.nen2); return q?q[1].toLowerCase():'chuyển màu'; } const v=h=>{ const [x,y,z]=[1,3,5].map(i=>parseInt(h.substr(i,2),16)); return [(x+y+z)/3,(x-y)*3,(y-z)*3]; },a=v(s.nen); return GIAY.filter(x=>!x[2]).map(x=>[dai(tru(v(x[0]),a)),x[1].toLowerCase()]).sort((x,y)=>x[0]-y[0])[0][1]; };
-const ongKinh=m=>m<45?'1x':m<90?'2x':'3x';
+// tele: dien thoai co ong tele 3x that khong; ke: co tripod khong
+const DT={tele:false,ke:true}; try{ Object.assign(DT,JSON.parse(localStorage.getItem('goc_dt')||'{}')); }catch(e){}
+const ongKinh=m=>m<45?'1x':m<90||!DT.tele?'2x':'3x';
+function dienThoai(){ const e=$('dtx'); if(!e||!S)return; const bat=S.den.filter(d=>d.bat), co=k=>bat.some(d=>d.loai==k), rieng=bat.filter(d=>!TU(d)), mau=rieng.some(d=>{const m=tenMau(d.mau);return m&&m!='vàng ấm'&&m!='trắng lạnh';}), ngay=co('nang')||co('cuaso'), vang=co('tran')||co('tha');
+  const nenToi=S.boi=='giay'?sangGiay()<.2:['pho','vutru'].includes(S.boi), nenSang=S.boi=='giay'&&sangGiay()>.8, bong=bat.length&&bat.every(d=>d.ngam=='nen'), it=!rieng.length&&!ngay, L=loai1(), rb=S.mh=='robot';
+  const nang=co('nang'), toc=nang?['1/1000','1/2000']:ngay?['1/50','1/100']:bong?['1/50','1/100']:nenToi||it?['1/13','1/25']:['1/25','1/50'];
+  const wb=mau?['5000K, khóa lại','Để tự động thì máy khử mất màu đèn.']:ngay?['5500K','Khớp ánh sáng ban ngày, da và giáp trắng đúng màu.']:vang&&rieng.length?['4300K','Đang trộn đèn vàng với đèn chụp. Tắt đèn vàng thì màu sạch hơn.']:vang?['3300K','Đèn trong nhà ánh vàng. Muốn giữ vẻ ấm thì đặt 4000K.']:['5200K','Hợp đèn LED trắng. Đèn ghi bao nhiêu K thì đặt đúng số đó.'];
+  const bu=bong||nenToi?['−0,7','Nền tối làm máy tự kéo sáng, giáp dễ cháy trắng.']:nenSang?['+0,7','Nền trắng làm máy tự hạ tối, ảnh bị xám.']:L=='t'?['+0,5','Mô hình tối màu, tăng nhẹ cho thấy nét khắc.']:['0','Sáng bao nhiêu để vậy, xem ảnh rồi mới chỉnh.'];
+  const ox=ongKinh(S.may), net=S.r<.3?(rb?'Mắt hoặc camera trên đầu':'Mắt gần máy nhất'):S.r<.5?(rb?'Đầu':'Mắt'):(rb?'Đầu hoặc ngực':'Mặt');
+  const h=[['Chế độ','Pro (Chuyên nghiệp)','Bật lưu RAW nếu có, sau này kéo sáng và màu thoải mái hơn.'],
+   ['ISO',DT.ke?(nenToi||it?'100':'50'):nang?'50':'200–400',DT.ke||nang?'Càng thấp càng ít hạt, chi tiết càng rõ.':'Cầm tay phải tăng ISO, ảnh sẽ có hạt.'],
+   ['Tốc độ',DT.ke||nang?`Bắt đầu ${toc[0]}`:(ngay?toc[1]:'1/60'),DT.ke||nang?`Tối thì chậm thêm một nấc, sáng quá thì lên ${toc[1]}.`:'Chậm hơn nữa là nhòe vì tay rung. Thiếu sáng thì kéo đèn lại gần.'],
+   ['Cân bằng trắng',...wb],
+   ['Ống kính',ox+(ox=='2x'&&!DT.tele?', đừng zoom hơn':''),`Máy cách ${S.may} cm. `+(ox=='1x'?'Gần thế này dễ méo, lùi ra rồi dùng 2x.':ox=='3x'?'Dáng gọn, nền mờ đẹp.':DT.tele?'Tỉ lệ thân đúng, nền mờ nhẹ.':'Máy không có ống tele nên zoom quá 2x là phóng ảnh lên, mất nét.')],
+   ['Lấy nét',net,S.r<.3?'Chạm giữ để khóa nét. Không ăn nét thì lùi ra 5–10 cm.':'Chạm giữ để khóa nét và sáng. Ở Pro thì chỉnh tay (MF) cho chắc.'],
+   ['Độ cao máy',S.mayh+' cm',gocMay()<-2.5?'Ngang gối, ngửa nhẹ lên cho mô hình đồ sộ.':gocMay()<7?'Ngang mô hình, giữ máy thẳng đứng, không ngửa.':'Cao hơn mô hình, chúi nhẹ xuống.'],
+   ['Hẹn giờ',DT.ke?'2 giây':'Không cần',DT.ke?'Chạm tay vào là máy rung, hẹn giờ để máy đứng yên.':'Nín thở, tì khuỷu tay lên bàn, chụp liền 5 tấm rồi chọn tấm nét.']];
+  e.innerHTML='<table class="bs">'+h.map(([a,b,c])=>`<tr><td>${a}</td><td><b>${b}</b><span>${c}</span></td></tr>`).join('')+`</table><p class="sm" style="margin:8px 0"><b style="font-weight:600">Không dùng Pro?</b> <span class="mu">Chế độ Ảnh thường: chạm giữ vào mô hình để khóa, kéo bù sáng về ${bu[0]}. ${bu[1]}</span></p>`;
+  const nho=(t,k)=>ck(t,{get v(){return DT[k];},set v(x){DT[k]=x;try{localStorage.setItem('goc_dt',JSON.stringify(DT));}catch(e){}}},'v'); e.append(nho('Có tripod hoặc giá kẹp','ke'),nho('Điện thoại có ống tele 3x','tele')); }
 // ===== anh nguoi dung chup: Claude nhin anh (khi mo tren claude.ai), khong co thi tu do sang + mau =====
 const PT={url:'',kieu:null,lan:0};
 async function docAnh(f){ const lan=++PT.lan, h=$('anhcu'); h.innerHTML=''; PT.kieu=null; let bm; try{ bm=await createImageBitmap(f); }catch(e){ h.textContent='Không đọc được ảnh này. Chọn ảnh JPG hoặc PNG nhé.'; return; }
