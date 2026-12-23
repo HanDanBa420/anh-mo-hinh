@@ -224,7 +224,7 @@ def so_sanh(paths):
         y += r[0][1].height + 6
     out_dir = os.path.join(ROOT, "ket qua", "preset")
     os.makedirs(out_dir, exist_ok=True)
-    out = os.path.join(out_dir, "so_sanh_preset_douyin.jpg")
+    out = os.path.join(out_dir, "so_sanh_preset_douyin%s.jpg" % os.environ.get("DUOI_RA", ""))
     S.save(out, quality=90)
     print(out)
 

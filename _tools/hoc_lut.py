@@ -210,8 +210,8 @@ def demo(paths):
     ds = [(f"MẪU {i + 1}", d["ma"], f"{d['ma']} · {TEN_HIEN.get(d['ma'], d['ten'])}",
            f"Học từ {d['so_mau']} bài mẫu" + (f" ({d['so_video']} video)" if d["so_video"] else ""), HONG, False)
           for i, d in enumerate(ds_n)]
-    L.demo_tat_ca(paths, ten="DEMO_lut_hoc_tu_mau", ds=ds, mo_dau=f"{len(ds)} LUT HỌC TỪ ẢNH MẪU",
-                  the={0: (f"MẪU 1 – {len(ds)}", HONG, "Học từ ảnh mẫu + video mẫu đã tải")}, ten_bang="so_sanh_lut_hoc_tu_mau")
+    L.demo_tat_ca(paths, ten="DEMO_lut_hoc_tu_mau" + os.environ.get("DUOI_RA", ""), ds=ds, mo_dau=f"{len(ds)} LUT HỌC TỪ ẢNH MẪU",
+                  the={0: (f"MẪU 1 – {len(ds)}", HONG, "Học từ ảnh mẫu + video mẫu đã tải")}, ten_bang="so_sanh_lut_hoc_tu_mau" + os.environ.get("DUOI_RA", ""))
 
 
 if __name__ == "__main__":

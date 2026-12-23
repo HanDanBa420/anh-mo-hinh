@@ -65,6 +65,10 @@ def chay(loai, cmds, env_them=None, ra_dir=None, ra_file=None, ten=""):
         JOBS[jid] = job
     dirs = [ra_dir] if isinstance(ra_dir, str) else list(ra_dir or [])
 
+    def chup():                       # anh chup thu muc ket qua: chi tinh file moi / vua doi, khong lan ket qua cua viec chay ngay truoc
+        return {os.path.join(d, f): os.path.getmtime(os.path.join(d, f)) for d in dirs if os.path.isdir(d) for f in os.listdir(d)}
+    truoc = chup()
+
     def run():
         rc = 0
         try:
@@ -80,11 +84,9 @@ def chay(loai, cmds, env_them=None, ra_dir=None, ra_file=None, ten=""):
                 if rc:
                     break
             kq = [ra_file] if ra_file and os.path.isfile(ra_file) else []
-            for d in dirs:
-                if os.path.isdir(d):
-                    kq += sorted((os.path.join(d, f) for f in os.listdir(d)
-                                  if os.path.getmtime(os.path.join(d, f)) >= job["bat_dau"] - 1
-                                  and f.lower().endswith((".jpg", ".png", ".mp4", ".mp3", ".csv"))), key=os.path.getmtime)
+            sau = chup()
+            kq += sorted((f for f, t in sau.items() if truoc.get(f) != t and f.lower().endswith((".jpg", ".png", ".mp4", ".mp3", ".csv"))),
+                         key=sau.get)
             job["ket_qua"] = [tuong_doi(k) for k in kq]
             if job["trang_thai"] == "dang_chay":
                 job["trang_thai"] = "xong" if rc == 0 else "loi"
@@ -690,7 +692,8 @@ def cong_cu(d):
         cmds = [[PY, "-m", "pip", "install", "--user"] + [GOI[m] for m in th]]
     else:
         raise ValueError("Không có công cụ " + str(ten))
-    return chay(ten, cmds, ra_dir=ra, ten=d.get("ten_viec") or ten)
+    env = {"DUOI_RA": "_" + os.path.splitext(os.path.basename(fs[0]))[0][:40]} if ten in ("lr_so_sanh", "hoc_lut_demo") else None   # moi anh 1 bang, khong de len bang cu
+    return chay(ten, cmds, env_them=env, ra_dir=ra, ten=d.get("ten_viec") or ten)
 
 
 # ---------------------------------------------------------------- may chu

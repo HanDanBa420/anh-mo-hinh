@@ -1224,7 +1224,7 @@ const TOOLS={
  keo_vet:{ic:'💨',t:'Vệt chuyển động',n:'Nền kéo vệt như đang lao tới',m:'Kéo vệt chuyển động ở phía sau, mô hình giữ nét. Kết quả: ket qua\\hau ky.',ss:1,
    o:()=>thanh('o_goc','Góc vệt (độ)',-90,90,5,0,'0 = ngang, 90 = dọc')+thanh('o_dai','Độ dài vệt',0.02,0.2,0.01,0.08,''),g:()=>({goc:+$('o_goc').value,dai:+$('o_dai').value})},
  doi_nen:{ic:'🖼',t:'Đổi nền',n:'Studio, neon, khói, mờ…',m:'Tách mô hình rồi thay nền mới (lần đầu mất 1–2 phút). Kết quả: ket qua\\doi nen.',ss:1,
-   o:()=>`<label class="f"><span>Kiểu nền</span><select id="o_nen"><option value="studio">Studio sáng</option><option value="neon">Neon</option><option value="khoi">Khói</option><option value="mo">Mờ nền gốc</option><option value="toi">Tối</option><option value="mau:#20232a">Màu xám đậm</option></select></label>`,g:()=>({nen:$('o_nen').value})},
+   o:()=>`<label class="f"><span>Kiểu nền</span><select id="o_nen"><option value="studio">Studio (nền tối)</option><option value="neon">Neon</option><option value="khoi">Khói</option><option value="mo">Mờ nền gốc</option><option value="toi">Tối</option><option value="mau:#20232a">Màu xám đậm</option></select></label>`,g:()=>({nen:$('o_nen').value})},
  lam_net:{ic:'🔍',t:'Làm nét AI ×2',n:'Phóng to ảnh mờ, nhỏ',m:'Real-ESRGAN phóng to gấp đôi và làm nét (hợp ảnh nhỏ, ảnh tải về). Kết quả: ket qua\\lam net.',ss:1,
    o:()=>`<label class="f"><span>Kiểu ảnh</span><select id="o_ln"><option value="that">Ảnh chụp thật</option><option value="anime">Anime / vẽ</option><option value="tron">Trộn</option></select></label>`,g:()=>({mau:$('o_ln').value})},
  lr_so_sanh:{ic:'🎚',t:'So sánh preset Lightroom',n:'Bảng 8 preset L–S',m:'Bảng so sánh ảnh gốc + 8 preset Lightroom L–S (tối đa 2 ảnh). Kết quả: ket qua\\preset.',o:()=>'',g:()=>({})},
@@ -1483,10 +1483,10 @@ async function lamHet(dung){ const kq=$('am_kq'), nut=[$('am_go'),$('am_dung')];
   nut.forEach(b=>b.disabled=true); const luu=JSON.parse(JSON.stringify(goiDuAn())), kqCu=kq.innerHTML;
   try{
     dang('Đang chọn và xếp ảnh…'); await tuChon(); if(CHON.size<2){ ve('<div style="color:#fc6">Không đủ ảnh dùng được sau khi lọc. Bấm Chọn hết ở bước 1 rồi tự bỏ ảnh xấu.</div>'); return; }
-    const n=CHON.size, robot=laRobot(); dong.push(`<b>Ảnh:</b> dùng ${n}/${ANH.length} ảnh, đã xếp thứ tự`);
+    const n=CHON.size, robot=laRobot(), coClip=ANH.some(a=>a.clip&&CHON.has(a.file))?'ảnh + clip':'ảnh'; dong.push(`<b>Ảnh:</b> dùng ${n}/${ANH.length} ${coClip}, đã xếp thứ tự`);
     let k=AMK; if(k=='tuy'){ const truoc=localStorage.getItem('am_kieu'); k=boc((robot?['don','ngau']:['don','ngau','chill']).filter(x=>x!=truoc)); } localStorage.setItem('am_kieu',k); const K=AM_KIEU[k], ct=boc(K.ct);
     apCongThuc('s:'+ct); $('cthuc').value='s:'+ct; $('d_lut').value=''; $('d_fps').value='';
-    const dai=n>=13?20:n>=9?16:n>=6?14:12; $('d_dai').value=dai; dong.push(`<b>Kiểu:</b> ${K.ten} (${esc(CT_SAN[ct].ten)}) · <b>${dai} giây</b> vì có ${n} ảnh`);
+    const dai=n>=13?20:n>=9?16:n>=6?14:12; $('d_dai').value=dai; dong.push(`<b>Kiểu:</b> ${K.ten} (${esc(CT_SAN[ct].ten)}) · <b>${dai} giây</b> vì có ${n} ${coClip}`);
     dang('Đang chọn nhạc…'); const b=await giupNhac(k); if(!b){ ve('<div style="color:#fc6">Chưa chọn được nhạc.</div>'); return; }
     dong.push(`<b>Nhạc:</b> ${esc(b.ten||b.file)} · ${Math.round(b.bpm)} BPM${b.da_dung?' · đã dùng '+b.da_dung+' lần (hết bài mới hợp)':' · chưa dùng'}${b.lech?' · không có bài đúng nhịp của kiểu này nên lấy bài gần nhất có':''}`);
     const td=giupTieuDe($('am_ten').value,k); dong.push(`<b>Tiêu đề:</b> ${esc(td[1]?td[1]+' / ':'')}${esc(td[0])}${$('am_ten').value.trim()?'':' (máy không nhận ra tên mô hình – gõ tên vào ô trên nếu muốn đúng tên)'}`);
