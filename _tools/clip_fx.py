@@ -107,16 +107,20 @@ def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, lut_do_m
     work = os.path.dirname(os.path.abspath(dst))
     os.makedirs(work, exist_ok=True)
     base = os.path.splitext(os.path.basename(dst))[0]
-    pre = []
-    if info["hdr"]:  # HDR (HLG/PQ) cua dien thoai -> SDR
-        pre.append("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
-                   "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+    pre = [f"fps={FPS}"]            # ha ve 30 truoc khi chong rung: clip 60 khung/giay nhanh gap doi
     bars = detect_bars(src) if bo_vien else None
     if bars:
         pre.append("crop=%d:%d:%d:%d" % bars)
         iw, ih = bars[0], bars[1]
     else:
         iw, ih = info["w"], info["h"]
+    k = max(W / iw, H / ih) * 1.12  # clip 4K: thu nho truoc (chua du 12% cho chong rung), nhanh hon nhieu, khong mat net
+    if k < 0.9:
+        iw, ih = int(round(iw * k / 2)) * 2, int(round(ih * k / 2)) * 2
+        pre.append(f"scale={iw}:{ih}:flags=lanczos")
+    if info["hdr"]:  # HDR (HLG/PQ) cua dien thoai -> SDR. Trang thuong = 203 nit; mobius giu nguyen vung toi-vua, chi nen vung choi
+        pre.append("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:param=0.7:desat=0:peak=4.9,"
+                   "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
     # --- chong rung 2 buoc (vid.stab). File .trf de cung thu muc, goi bang ten tuong doi (tranh dau ':' cua o G:)
     stab = []
     if chong_rung and chong_rung != "tat":
@@ -136,7 +140,6 @@ def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, lut_do_m
         clean.append(f"unsharp=5:5:{net}:3:3:0")
     if sang or tuong_phan != 1.0 or bao_hoa != 1.0:
         clean.append(f"eq=brightness={sang}:contrast={tuong_phan}:saturation={bao_hoa}")
-    clean.append(f"fps={FPS}")
     lp = _lut_path(lut)
     lut_f = []
     if lp:

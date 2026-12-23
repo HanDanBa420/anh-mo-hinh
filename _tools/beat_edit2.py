@@ -402,6 +402,27 @@ def la_clip(fn):
     return str(fn).lower().endswith(VID_EXT)
 
 
+CLIP_DAI = 12.0      # clip quay dai hon 14 giay: chi so che 12 giay dep nhat (net, it rung)
+
+
+def cat_doan_dep(path, dst, dai=CLIP_DAI):
+    """Clip dai -> cat (khong nen lai) doan `dai` giay co diem cao nhat ra dst. Tra ve giay bat dau."""
+    import clip_fx as CF
+    t, _s, _m, sc = CF.score(path, 0.5)
+    n = int(dai / 0.5)
+    a = 0.0
+    if len(sc) > n:
+        c = np.convolve(sc, np.ones(n) / n, "valid")
+        if len(c) > 4:
+            c[0] -= 0.05; c[-1] -= 0.05            # tranh dung luc bam nut quay
+        a = float(t[int(np.argmax(c))])
+    r = CF._run([CF.ff, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{a:.2f}", "-i", path, "-t", f"{dai:.2f}",
+                 "-map", "0:v:0", "-c", "copy", dst])
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-500:])
+    return a
+
+
 def chuan_bi_clip(path, plan, log=print):
     """Tron clip voi anh (2026-12-21): so che 1 clip -> 1080x1920 (bo vien den, chong rung, bam mo hinh), KHONG lam net/khu nhieu
     (giu goc). Cache trong _work/clip_prep theo ten + gio sua + dung luong + tuy chon. Tra ve dict(path, dur, t, sc, used)."""
@@ -410,13 +431,26 @@ def chuan_bi_clip(path, plan, log=print):
     o = {"chong_rung": plan.get("chong_rung", "vua"), "khung": plan.get("khung_clip", "tu_dong"),
          "lut": plan.get("lut"), "lut_do_manh": float(plan.get("lut_do_manh", 1.0) or 1.0)}
     st = os.stat(path)
-    key = hashlib.md5(json.dumps([os.path.basename(path), int(st.st_mtime), st.st_size, o], sort_keys=True).encode("utf-8")).hexdigest()[:10]
+    key = hashlib.md5(json.dumps(["b2", os.path.basename(path), int(st.st_mtime), st.st_size, o], sort_keys=True).encode("utf-8")).hexdigest()[:10]
     work = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "clip_prep")
     os.makedirs(work, exist_ok=True)
     dst = os.path.join(work, os.path.splitext(os.path.basename(path))[0][:40] + "_" + key + ".mp4")
     if not os.path.exists(dst):
         log(f"So che clip {os.path.basename(path)} (lan dau hoi lau: chong rung + cat doc)...")
-        CF.prep(path, dst, net=0, khu_nhieu=0, log=log, **o)
+        tam = dst[:-4] + "_tam.mp4"                       # so che ra file tam roi moi doi ten: bam Dung giua chung khong de lai file hong
+        goc = path
+        dai = CF.probe(path)["dur"]
+        if dai > CLIP_DAI + 2:
+            goc = dst[:-4] + "_doan.mov"
+            a = cat_doan_dep(path, goc)
+            log(f"  clip dai {dai:.0f} giay -> lay {CLIP_DAI:.0f} giay dep nhat tu giay {a:.0f}")
+        try:
+            CF.prep(goc, tam, net=0, khu_nhieu=0, log=log, **o)
+            os.replace(tam, dst)
+        finally:
+            for x in [tam] + ([goc] if goc != path else []) + [tam[:-4] + ".trf", tam[:-4] + ".cmd"]:
+                if os.path.exists(x):
+                    os.remove(x)
     t, _sh, _mo, sc = CF.score(dst)
     sc = sc.copy()
     if len(t):
@@ -465,12 +499,19 @@ def main(plan_path):
         print(f"Doi nen: {plan['doi_nen']} (lan dau hoi lau)", flush=True)
     if net:
         print(f"Lam net AI ({net}) {len(pics)} anh (lan dau hoi lau, sau do dung lai)...", flush=True)
+    _cl = [p["file"] for p in pics if la_clip(p["file"])]
+    if len(set(_cl)) > 1 and not plan.get("xem_truoc") and not plan.get("lut"):    # so che 2 clip cung luc (LUT dung chung file tam nen lam lan luot)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(2) as ex:
+            _cb = dict(zip(dict.fromkeys(_cl), ex.map(lambda f: chuan_bi_clip(os.path.join(src, f), plan), dict.fromkeys(_cl))))
+    else:
+        _cb = {}
     clips = {}                                 # tron clip voi anh: file video trong plan["anh"] = 1 canh la clip
     for p in pics:
         if la_clip(p["file"]):
             p["khoa"] = True; p.setdefault("cx", 0.5); p.setdefault("cy", 0.35)
             if not plan.get("xem_truoc"):
-                clips[p["file"]] = chuan_bi_clip(os.path.join(src, p["file"]), plan)
+                clips[p["file"]] = _cb.get(p["file"]) or chuan_bi_clip(os.path.join(src, p["file"]), plan)
     if any(la_clip(p["file"]) for p in pics):
         print(f"Tron clip: {sum(la_clip(p['file']) for p in pics)} clip + {sum(not la_clip(p['file']) for p in pics)} anh", flush=True)
     imgs = {p["file"]: ImageOps.exif_transpose(Image.open(src_path(p["file"]))).convert("RGB") for p in pics if not la_clip(p["file"])}

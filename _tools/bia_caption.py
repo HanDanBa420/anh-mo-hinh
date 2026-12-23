@@ -71,6 +71,46 @@ MECHA = re.compile(r"gundam|gunpla|zaku|barbatos|dynames|freedom|exia|unicorn|sa
                    r"\brx\b|\bmg\b|\bhg\b|\brg\b|\bpg\b|mgex|機|ガンダム|高达|机甲", re.I)
 
 
+# Kho cau: moi video lay 3 cau (gioi thieu / hoi nguoi xem / cam xuc), tranh cau da dung o 12 video gan nhat. {t} = ten
+CAU = {
+ "vi": {
+  "mo": {"mecha": ["{t} – lên hình 📸", "{t}, soi từng góc một 🔍", "Hôm nay tới lượt {t} 🤖", "{t} dưới ánh đèn 💡", "Cho {t} lên sóng ⚡"],
+         "figure": ["{t} – lên hình 📸", "Hôm nay nhân vật chính là {t} 🌟", "{t}, mỗi góc một vẻ ✨", "Một bộ ảnh cho {t} 📷", "{t} đã sẵn sàng 🎬"]},
+  "hoi": {"mecha": ["Góc nào ngầu nhất? Comment giúp mình 👇", "Chấm {t} mấy điểm trên 10? 👇", "Bạn thích dáng đứng hay dáng chiến đấu? 👇", "Tiếp theo nên chụp con nào? 👇", "Nhìn khung nào bạn muốn lưu lại? 👇"],
+          "figure": ["Ảnh nào làm bạn dừng lướt? 👇", "Bạn chọn pose đầu hay pose cuối? 👇", "Chấm bộ này mấy điểm trên 10? 👇", "Nên chụp thêm concept gì cho em ấy? 👇", "Khung nào đáng làm hình nền nhất? 👇"]},
+  "cam": {"nhanh": ["Xem hết mới thấy cú chốt 🔥", "Bật loa lên rồi hãy xem 🔊", "Đứng yên thôi mà vẫn đầy khí thế 🔥", "Xem lại lần hai vẫn thấy chi tiết mới 👀", "Chớp mắt là lỡ một góc đẹp ⚡"],
+          "cham": ["Chậm lại vài giây thôi 🌙", "Để dành cho cuối ngày ☕", "Đeo tai nghe rồi xem nhé 🎧", "Không cần vội, cứ ngắm 🌿", "Một chút yên tĩnh giữa ngày dài 🌙"]}},
+ "zh": {
+  "mo": {"mecha": ["{t}，出镜 📸", "{t}，每个角度都看看 🔍", "今天轮到{t} 🤖", "灯光下的{t} 💡", "{t}，出击 ⚡"],
+         "figure": ["{t}，出镜 📸", "今天的主角是{t} 🌟", "{t}，每个角度都不一样 ✨", "给{t}拍一组 📷", "{t}，准备好了 🎬"]},
+  "hoi": {"mecha": ["哪个角度最帅？评论区告诉我 👇", "满分10分，打几分？👇", "喜欢站姿还是战斗姿势？👇", "下一台拍什么？👇", "哪一张想存下来？👇"],
+          "figure": ["哪一张让你停下来了？👇", "喜欢第一张还是最后一张？👇", "满分10分，打几分？👇", "下次想看什么主题？👇", "哪张适合当壁纸？👇"]},
+  "cam": {"nhanh": ["看到最后 🔥", "打开声音再看 🔊", "站着不动也很有气势 🔥", "再看一遍还有新细节 👀", "别眨眼 ⚡"],
+          "cham": ["慢下来几秒钟 🌙", "留给一天的结尾 ☕", "戴上耳机看 🎧", "不着急，慢慢看 🌿", "忙碌里的一点安静 🌙"]}}}
+
+
+def _cau_gan_day(tm, bo_qua, n=12):
+    """noi dung caption cua n video gan nhat (de khong lap lai cau)"""
+    try:
+        bq = os.path.splitext(os.path.basename(bo_qua))[0]
+        fs = [os.path.join(tm, f) for f in os.listdir(tm) if f.endswith("_caption.txt") and not f.startswith(bq)]
+        fs = sorted(fs, key=os.path.getmtime)[-n:]
+        return [open(f, encoding="utf-8", errors="ignore").read() for f in fs]
+    except OSError:
+        return []
+
+
+def _boc(kho, loai, kieu, ten, da, seed):
+    import random
+    rng = random.Random(seed)
+    ra = []
+    for k, nhom in (("mo", loai), ("hoi", loai), ("cam", kieu)):
+        ds = [c.replace("{t}", ten) for c in kho[k][nhom]]
+        rng.shuffle(ds)
+        ra.append(min(ds, key=lambda c: sum(c.split(ten)[-1] in x if c.split(ten)[-1].strip() else 0 for x in da)))   # it dung nhat
+    return ra
+
+
 def _ten_nhac(src):
     if not src:
         return ""
@@ -88,15 +128,14 @@ def caption(plan, video, nhac_src=None):
     jp = (plan.get("tieu_de_nhat") or "").strip()
     loai = c.get("loai") or ("mecha" if MECHA.search(f"{en} {jp} {plan.get('phu_de', '')}") else "figure")
     ten = en or jp or "video"
+    kieu = "cham" if (plan.get("_pc") or plan.get("phong_cach")) in ("chill", "dien_anh") else "nhanh"
+    da = _cau_gan_day(os.path.dirname(video), video)
+    seed = os.path.basename(video)
+    viet, trung = _boc(CAU["vi"], loai, kieu, ten, da, seed), _boc(CAU["zh"], loai, kieu, jp or ten, da, seed)
     if loai == "mecha":
-        viet = [f"{ten} – ráp xong là phải chụp cho đã 📸", "Góc nào ngầu nhất? Comment số cho mình nhé 👇",
-                "Đứng yên thôi mà vẫn thấy khí thế 🔥"]
-        trung = [f"{jp or ten}，拼完就要拍个够 📸", "哪个角度最帅？评论区告诉我 👇", "站着不动也很有气势 🔥"]
         tt = "#gundam #gunpla #gunplavn #mecha #mohinh #modelkit #toyphotography"
         dy = "#高达 #高达模型 #拼装模型 #模型 #模型摄影 #机甲"
     else:
-        viet = [f"{ten} ✨", "Ảnh nào làm bạn dừng lướt? 👇", "Càng nhìn càng thương 🫶"]
-        trung = [f"{jp or ten} ✨", "哪一张让你停下来了？👇", "越看越喜欢 🫶"]
         tt = "#figure #actionfigure #anime #figurephotography #toyphotography #mohinh #figurevn"
         dy = "#手办 #可动人偶 #模型摄影 #手办摄影 #二次元"
     tag_ten = "#" + re.sub(r"[^a-z0-9]", "", en.lower()) if re.search(r"[A-Za-z0-9]", en) else ""
@@ -109,7 +148,7 @@ def caption(plan, video, nhac_src=None):
 
     goc = os.path.splitext(os.path.basename(video))[0]
     nhac = _ten_nhac(nhac_src)
-    dong = [f"{ten} – caption và hashtag gợi ý" + ("" if tu_viet else " (câu theo khuôn có sẵn)"),
+    dong = [f"{ten} – caption và hashtag gợi ý" + ("" if tu_viet else " (câu máy chọn trong kho, đổi mỗi video)"),
             f"Video: {goc}.mp4  ·  Ảnh bìa: {goc}_bia.jpg", "",
             "=== TikTok (tiếng Việt) – chọn 1 câu ==="] + [f"{i}. {s}" for i, s in enumerate(viet, 1)] + [
             "", "=== Douyin (tiếng Trung) – chọn 1 câu ==="] + [f"{i}. {s}" for i, s in enumerate(trung, 1)] + [

@@ -282,12 +282,80 @@ def ds_video():
     fs.sort(key=lambda f: -os.path.getmtime(os.path.join(d, f)))
     return [{"file": f, "p": tuong_doi(os.path.join(d, f)),
              "mb": round(os.path.getsize(os.path.join(d, f)) / 1e6, 1),
+             **thong_tin_video(f),
              "bia": os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")),
              "caption": os.path.isfile(os.path.join(d, f[:-4] + "_caption.txt")),
              "du_an": os.path.isfile(os.path.join(DU_AN_VIDEO, f[:-4] + ".json")),
              "loai": "nhap" if "_NHAP" in f else ("demo" if re.search(r"^(DEMO|TEST)_|_thu(_|\.|$)|_thu_", f) else "that"),
              "khong_nhac": os.path.isfile(os.path.join(d, f[:-4] + "_khong_nhac.mp4")),
              "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:300]]
+
+
+NHAT_KY = os.path.join(ROOT, "_work", "nhat_ky_dang.json")      # {ten video: {ngay, kenh, xem, thich, giu, phong_cach, bpm, dai}}
+
+
+def doc_nhat_ky():
+    if not os.path.isfile(NHAT_KY):
+        return {}
+    return json.load(open(NHAT_KY, encoding="utf-8"))            # hong thi bao loi, khong ghi de mat so lieu
+
+
+def thong_tin_video(f):
+    """phong cach / BPM / do dai cua video, lay tu du an kem theo hoac ten file"""
+    o = {}
+    fp = os.path.join(DU_AN_VIDEO, f[:-4] + ".json")
+    if os.path.isfile(fp):
+        try:
+            j = json.load(open(fp, encoding="utf-8")); tl = j.get("tl") or {}
+            o = {"phong_cach": tl.get("phong_cach") or (j.get("form") or {}).get("d_pc") or "", "bpm": round(tl.get("bpm") or 0), "dai": round(tl.get("tong") or 0)}
+        except Exception:
+            pass
+    if o.get("phong_cach") == "tu_dong":
+        o["phong_cach"] = ""
+    if not o.get("phong_cach"):
+        m = re.search(r"(phonk|hanh_dong|cong_nghe|dien_anh|chill)", f)
+        o["phong_cach"] = m.group(1) if m else ""
+    if not o.get("dai"):
+        m = re.search(r"_(\d+)s(_|\.)", f)
+        o["dai"] = int(m.group(1)) if m else 0
+    return o
+
+
+def ghi_nhat_ky(d):
+    f = os.path.basename(d.get("file") or "")
+    if not f.lower().endswith(".mp4"):
+        return {"loi": "Thiếu tên video."}
+    with LOCK:
+        nk = doc_nhat_ky()
+        if d.get("xoa"):
+            nk.pop(f, None)
+        else:
+            so = lambda k: max(0, float(str(d.get(k) or 0).replace(",", ".")))
+            nk[f] = {**{k: v for k, v in thong_tin_video(f).items()}, "ngay": str(d.get("ngay") or "")[:10], "kenh": str(d.get("kenh") or "TikTok")[:20],
+                     "xem": int(so("xem")), "thich": int(so("thich")), "giu": min(so("giu"), 600)}
+            if d.get("phong_cach"):
+                nk[f]["phong_cach"] = str(d["phong_cach"])[:20]
+        json.dump(nk, open(NHAT_KY + ".tam", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        os.replace(NHAT_KY + ".tam", NHAT_KY)
+    return {"ok": True}
+
+
+def ds_o_dia():
+    """o dia co the sao luu (khac o chua du an), kem dung luong trong"""
+    import shutil, ctypes
+    ra = []
+    for c in "CDEFGHIJKLMNOPQRSTUVWXYZ":
+        o = c + ":\\"
+        if c == ROOT[0].upper() or ctypes.windll.kernel32.GetDriveTypeW(o) not in (2, 3) or not os.path.isdir(o):
+            continue
+        try:
+            u = shutil.disk_usage(o)
+        except OSError:
+            continue
+        dich = o + "Sao luu anh mo hinh"
+        lc = os.path.join(dich, "_sao luu lan cuoi.txt")
+        ra.append({"o": c, "trong": u.free, "dich": dich, "lan_cuoi": open(lc, encoding="utf-8").read().strip() if os.path.isfile(lc) else ""})
+    return sorted(ra, key=lambda x: (not x["lan_cuoi"], x["o"] == "C", -x["trong"]))
 
 
 def ds_lut():
@@ -717,6 +785,11 @@ class H(BaseHTTPRequestHandler):
                 self._json(json.load(open(fp, encoding="utf-8")))
             elif u.path == "/api/video":
                 self._json(ds_video())
+            elif u.path == "/api/nhat_ky":
+                self._json({"ds": doc_nhat_ky()})
+            elif u.path == "/api/sao_luu":
+                import sao_luu
+                self._json({"o": ds_o_dia(), "nhom": [{"ma": k, "ten": v[0], "mo_ta": v[2], "mac_dinh": v[3]} for k, v in sao_luu.NHOM.items()]})
             elif u.path == "/api/lyric_ra":
                 self._json(json.load(open(os.path.join(ROOT, "_work", "lyric_ra.json"), encoding="utf-8")))
             elif u.path == "/api/song_nhac":
@@ -821,6 +894,15 @@ class H(BaseHTTPRequestHandler):
                 self._json(json.loads(m.group(1)))
             elif u.path == "/api/du_an_luu":
                 self._json(luu_du_an(d.get("ten") or "du an", d.get("du_lieu") or {}))
+            elif u.path == "/api/nhat_ky":
+                self._json(ghi_nhat_ky(d))
+            elif u.path == "/api/sao_luu":
+                import sao_luu
+                o = next((x for x in ds_o_dia() if x["o"] == d.get("o")), None)
+                nh = [k for k in (d.get("nhom") or []) if k in sao_luu.NHOM]
+                if not o or not nh:
+                    return self._json({"loi": "Chọn ổ đĩa và ít nhất 1 mục."}, 400)
+                self._json({"id": chay("sao_luu", [PY, os.path.join(TOOLS, "sao_luu.py"), o["dich"], "--nhom", ",".join(nh)], ten="Sao lưu ra ổ " + o["o"])})
             elif u.path == "/api/xoa_video":
                 fp = trong_root(os.path.join(ROOT, d.get("p", "")))
                 if not fp or not fp.lower().endswith(".mp4") or os.path.normcase(os.path.dirname(os.path.abspath(fp))) != os.path.normcase(os.path.abspath(DIRS["video"])):

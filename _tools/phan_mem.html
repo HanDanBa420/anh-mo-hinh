@@ -541,6 +541,9 @@ body.co_dock #viec{bottom:72px}
       <h2>🛠 Bảo trì</h2>
       <div class="khg">
         <div class="tool"><b>🩺 Tự kiểm tra phần mềm</b><span class="mu">Thử từng thẻ trên chính Python của máy này, báo thẻ nào chạy được, thiếu gói nào. Không sửa gì.</span><span class="khi">Khi nào: thẻ nào đó báo lỗi, hoặc vừa cài sang máy mới.</span><button class="b s" style="margin-top:6px" onclick="ccDon('tu_kiem_tra','Tự kiểm tra phần mềm')">Chạy</button></div>
+        <div class="tool"><b>💽 Sao lưu ra ổ khác</b><span class="mu">Chép ảnh, nhạc, video, dự án sang ổ khác. Chỉ chép file mới hoặc đã đổi, không xóa gì.</span><span class="khi">Khi nào: mỗi tuần 1 lần. GitHub chỉ giữ công cụ, không giữ ảnh và video.</span>
+          <div id="sl_ds" style="margin-top:6px"></div>
+          <div style="display:flex;gap:6px;margin-top:6px"><button class="b s" onclick="xemSaoLuu()">Chọn ổ và mục</button><button class="b s p" id="sl_go" style="display:none" onclick="chaySaoLuu()">Sao lưu ngay</button></div></div>
         <div class="tool"><b>🧹 Dọn bộ nhớ tạm</b><span class="mu">Xem dung lượng file tạm (tạo lại được) và đưa vào Thùng rác – khôi phục được từ Thùng rác.</span><span class="khi">Khi nào: ổ đĩa sắp đầy.</span>
           <div id="bn_ds" style="margin-top:6px"></div>
           <div style="display:flex;gap:6px;margin-top:6px"><button class="b s" onclick="xemBoNho()">Xem dung lượng</button><button class="b s" onclick="donBoNho()">Dọn mục đã tích</button></div></div>
@@ -555,6 +558,7 @@ body.co_dock #viec{bottom:72px}
   <div class="pathbar"><button class="b" onclick="taiVideo()">Tải lại</button><button class="b" onclick="moThuMuc('ket qua/video')">Mở thư mục</button>
     <div class="chips" id="k_loc" style="margin-left:8px"><span class="chip on" data-k="">Tất cả</span><span class="chip" data-k="that">🎬 Bản thật</span><span class="chip" data-k="nhap">⚡ Nháp</span><span class="chip" data-k="demo">🧪 Demo / thử</span></div>
     <span class="mu small" id="k_dem"></span></div>
+  <div class="card" id="k_nk" style="margin-bottom:12px;display:none"></div>
   <div class="vlist" id="k_list"></div>
 </section>
 </main>
@@ -1341,6 +1345,9 @@ async function ccDon(k,t){ const r=await api('/api/cong_cu',{cong_cu:k,ten_viec:
 async function kiemTra(){ const r=await api('/api/cong_cu',{cong_cu:'kiem_tra',video:$('k_vid').value}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Kiểm tra TikTok: '+ten($('k_vid').value),'khac_kq');}
 async function demoChuyen(){ if(ACHON.length<2)return alert('Chọn 2 ảnh ở thẻ Chỉnh ảnh trước.'); const r=await api('/api/cong_cu',{cong_cu:'demo_chuyen',anh:ACHON.slice(0,2),tuy_chon:{chi:$('k_chuyen').value}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Demo chuyển cảnh','khac_kq');}
 const MB=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB';
+async function xemSaoLuu(){ const r=await api('/api/sao_luu'); if(r.loi)return alert(r.loi); if(!r.o.length)return $('sl_ds').innerHTML='<span class="mu small">Không thấy ổ đĩa nào khác. Cắm ổ cứng ngoài hoặc USB rồi bấm lại.</span>';
+  $('sl_ds').innerHTML='<select id="sl_o">'+r.o.map(o=>`<option value="${o.o}">Ổ ${o.o}: còn trống ${MB(o.trong)}${o.lan_cuoi?' · sao lưu lần cuối '+esc(o.lan_cuoi):''}</option>`).join('')+'</select>'+r.nhom.map(n=>`<label class="small" style="display:flex;gap:6px;align-items:flex-start;margin:4px 0"><input type="checkbox" data-sl="${n.ma}" ${n.mac_dinh?'checked':''}><span><b>${esc(n.ten)}</b><span class="mu">${esc(n.mo_ta)}</span></span></label>`).join('')+'<div class="mu small">Lưu vào thư mục "Sao luu anh mo hinh" trên ổ đó.</div>'; $('sl_go').style.display='';}
+async function chaySaoLuu(){ const r=await api('/api/sao_luu',{o:$('sl_o').value,nhom:[...document.querySelectorAll('[data-sl]:checked')].map(e=>e.dataset.sl)}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Sao lưu ra ổ '+$('sl_o').value,'khac_kq');}
 async function xemBoNho(){ $('bn_ds').innerHTML='<span class="mu">Đang đo…</span>'; const r=await api('/api/bo_nho'); if(r.loi)return $('bn_ds').textContent=r.loi;
   $('bn_ds').innerHTML=r.map(n=>`<label class="small" style="display:flex;gap:6px;align-items:flex-start;margin:3px 0" title="${esc(n.vi_du.join(', '))}">
     <input type="checkbox" data-bn="${n.key}" ${n.mac_dinh&&n.so?'checked':''} ${n.so?'':'disabled'}><span><b>${esc(n.ten)}</b> – ${n.so} tệp, ${MB(n.byte)}<br><span class="mu">${esc(n.mo_ta)}</span></span></label>`).join('')
@@ -1354,25 +1361,42 @@ async function dungClip(){ const r=await api('/api/cong_cu',{cong_cu:'dung_clip'
 
 // ================= KET QUA
 let KLOC='';
-async function taiVideo(){ let vs=await api('/api/video'); if(!Array.isArray(vs))return; const tong=vs.length;
+// ---- nhat ky dang: nguoi dung tu nhap so lieu, may so phong cach
+let NKY={}; const TEN_PCN={phonk:'Phonk',hanh_dong:'Hành động',cong_nghe:'Công nghệ',dien_anh:'Điện ảnh',chill:'Chill',cu:'Dồn dập v7','':'Không rõ'};
+const soV=n=>Math.round(n).toLocaleString('vi-VN');
+function veNhatKy(){ const ds=Object.values(NKY), el=$('k_nk'); el.style.display=ds.length?'block':'none'; if(!ds.length)return;
+  const co=ds.filter(x=>x.xem>0), gom=(f)=>{const g={}; co.forEach(x=>{const k=f(x); (g[k]=g[k]||[]).push(x);}); return Object.entries(g).map(([k,v])=>{ const s=v.map(x=>x.xem).sort((a,b)=>a-b), gi=v.filter(x=>x.giu>0&&x.dai>0);
+      return {k,n:v.length,giua:s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2,thich:v.reduce((a,x)=>a+x.thich,0)/v.reduce((a,x)=>a+x.xem,0)*100,giu:gi.length?gi.reduce((a,x)=>a+Math.min(1.5,x.giu/x.dai),0)/gi.length*100:null}; }).sort((a,b)=>b.giua-a.giua);};
+  const bang=(t,r)=>`<div style="flex:1 1 320px"><b class="small">${t}</b><table class="small" style="width:100%;border-collapse:collapse;margin-top:4px"><tr class="mu" style="text-align:left"><th></th><th>Số video</th><th>Lượt xem (giữa)</th><th>Thích</th><th>Xem được</th></tr>${r.map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td><b>${soV(x.giua)}</b></td><td>${x.thich.toFixed(1)}%</td><td>${x.giu==null?'–':Math.round(x.giu)+'%'}</td></tr>`).join('')}</table></div>`;
+  const pc=gom(x=>TEN_PCN[x.phong_cach]||x.phong_cach||'Không rõ'), du=pc.filter(x=>x.n>=3&&x.k!='Không rõ');
+  let nx='Nhập thêm số liệu để so sánh. Cần ít nhất 3 video cho mỗi phong cách, ít hơn thì chênh lệch chủ yếu do may rủi.';
+  if(du.length>1){ const a=du[0],b=du[1]; nx=a.giua>b.giua*1.3?`<b>${esc(a.k)}</b> đang nhiều lượt xem nhất: ${soV(a.giua)} so với ${soV(b.giua)} của ${esc(b.k)}. Số video còn ít, coi như gợi ý thôi.`:'Các phong cách chưa chênh nhau rõ, cứ làm đều.'; }
+  const gi=co.filter(x=>x.giu>0&&x.dai>0); if(gi.length>=3){ const tb=gi.reduce((a,x)=>a+x.giu/x.dai,0)/gi.length; if(tb<0.5)nx+=' Người xem trung bình chưa tới nửa video: thử làm ngắn hơn hoặc mở đầu bằng ảnh mạnh hơn.'; }
+  el.innerHTML=`<h2>📈 Nhật ký đăng <span class="mu">${ds.length} video</span></h2>`+(co.length?`<div style="display:flex;gap:18px;flex-wrap:wrap">${bang('Theo phong cách',pc)}${bang('Theo độ dài',gom(x=>!x.dai?'Không rõ':x.dai<=15?'Tới 15 giây':x.dai<=20?'16–20 giây':'Trên 20 giây'))}</div>`:'')+`<div class="mu small" style="margin-top:8px">${nx}</div>`;}
+function formDang(v,c){ const o=c.querySelector('.fdang'); if(o.innerHTML){o.innerHTML='';return;} const n=NKY[v.file]||{}, d=new Date(), hn=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10), pc=n.phong_cach??v.phong_cach??'';
+  const i=(k,t,x,ph)=>`<label class="f"><span>${t}</span><input data-k="${k}" type="${k=='ngay'?'date':'number'}" min="0" step="any" value="${esc(String(x||''))}" placeholder="${ph||''}"></label>`;
+  o.innerHTML=`<div class="two" style="margin-top:6px">${i('ngay','Ngày đăng',n.ngay||hn)}<label class="f"><span>Kênh</span><select data-k="kenh">${['TikTok','Douyin','Khác'].map(k=>`<option ${n.kenh==k?'selected':''}>${k}</option>`).join('')}</select></label>${i('xem','Lượt xem',n.xem,'để trống, nhập sau')}${i('thich','Lượt thích',n.thich)}${i('giu','Xem trung bình (giây)',n.giu,'trong Phân tích')}<label class="f"><span>Phong cách</span><select data-k="phong_cach">${Object.entries(TEN_PCN).map(([k,t])=>`<option value="${k}" ${k==pc?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <button class="b s p" data-l="1">Lưu</button> ${NKY[v.file]?'<button class="b s" data-l="x">Bỏ khỏi nhật ký</button>':''}`;
+  o.querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{ const g={file:v.file,xoa:b.dataset.l=='x'}; o.querySelectorAll('[data-k]').forEach(e=>g[e.dataset.k]=e.value); const r=await api('/api/nhat_ky',g); if(r.loi)return alert(r.loi); taiVideo(); });}
+async function taiVideo(){ let vs=await api('/api/video'); if(!Array.isArray(vs))return; const nk=await api('/api/nhat_ky'); NKY=nk.ds||{}; if(nk.loi)alert('Không đọc được nhật ký đăng: '+nk.loi); veNhatKy(); const tong=vs.length;
   vs=vs.filter(v=>!KLOC||v.loai==KLOC); $('k_dem').textContent=vs.length+' / '+tong+' video';
   const g=p=>p.replace(/\.mp4$/,'');
   $('k_list').innerHTML=vs.map((v,i)=>`<div class="card" data-i="${i}"><video preload="none" controls src="${tep(v.p)}" ${v.bia?`poster="${nho(g(v.p)+'_bia.jpg',360)}"`:''}></video>
-    <div class="small" style="margin-top:6px;word-break:break-all" title="${esc(v.file)}"><b>${esc(v.file.replace(/\.mp4$/,'').replace(/_/g,' '))}</b></div><div class="mu small">${v.luc} · ${v.mb} MB</div>
+    <div class="small" style="margin-top:6px;word-break:break-all" title="${esc(v.file)}"><b>${esc(v.file.replace(/\.mp4$/,'').replace(/_/g,' '))}</b></div><div class="mu small">${v.luc} · ${v.mb} MB${NKY[v.file]?` · <span style="color:#7fd48a">✔ ${esc(NKY[v.file].kenh)}${NKY[v.file].xem?' '+soV(NKY[v.file].xem)+' lượt xem':' đã đăng'}</span>`:''}</div>
     <div class="act">${v.du_an?'<button class="b s p" data-a="sua" title="Mở lại đúng ảnh, nhạc, cài đặt và dòng thời gian đã dựng ra video này ở thẻ Dựng video">✏ Sửa tiếp</button>':''}<button class="b s" data-a="mo" title="Mở thư mục chứa video">📂 Mở</button>
       ${v.caption?'<button class="b s" data-a="tiktok" title="Chép 1 câu caption TikTok + hashtag để dán">📋 Caption TikTok</button><button class="b s" data-a="douyin" title="Chép câu Douyin + hashtag">📋 Douyin</button>':''}
       ${v.bia?`<a class="b s" href="${tep(g(v.p)+'_bia.jpg')}" target="_blank" title="Ảnh bìa">🖼 Bìa</a>`:''}
-      ${v.khong_nhac?`<a class="b s" href="${tep(g(v.p)+'_khong_nhac.mp4')}" target="_blank" title="Bản không nhạc – để gắn nhạc trong app TikTok">🔇 Không nhạc</a>`:''}<button class="b s" data-a="xoa" title="Đưa video + bìa, caption, bản không nhạc vào Thùng rác">🗑</button></div>
-    <div class="mu small kqm"></div></div>`).join('')||'<span class="mu">Chưa có video.</span>';
+      ${v.khong_nhac?`<a class="b s" href="${tep(g(v.p)+'_khong_nhac.mp4')}" target="_blank" title="Bản không nhạc – để gắn nhạc trong app TikTok">🔇 Không nhạc</a>`:''}${v.loai=='that'?`<button class="b s" data-a="dang" title="Ghi ngày đăng, lượt xem để so phong cách nào được xem nhiều">📈 ${NKY[v.file]?'Số liệu':'Đã đăng'}</button>`:''}<button class="b s" data-a="xoa" title="Đưa video + bìa, caption, bản không nhạc vào Thùng rác">🗑</button></div>
+    <div class="mu small kqm"></div><div class="fdang"></div></div>`).join('')||'<span class="mu">Chưa có video.</span>';
   $('k_list').querySelectorAll('.card').forEach(c=>{ const v=vs[+c.dataset.i];
-    c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.a; if(a=='mo')return moThuMuc(v.p);
+    c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.a; if(a=='mo')return moThuMuc(v.p); if(a=='dang')return formDang(v,c);
       if(a=='xoa'){ if(!confirm('Đưa vào Thùng rác:\n'+v.file+'\n(kèm ảnh bìa, caption, bản không nhạc / bản nhẹ nếu có)\n\nKhôi phục được từ Thùng rác. Tiếp tục?'))return;
         const r=await api('/api/xoa_video',{p:v.p}); if(r.loi)return alert(r.loi); return taiVideo(); }
       if(a=='sua'){ const j=await api('/api/du_an_video?p='+encodeURIComponent(v.p)); if(j.loi)return alert(j.loi); moTab('dung'); await apDuAn(j); moBuoc(TL?4:1,true); return; }
-      const tx=await fetch(tep(g(v.p)+'_caption.txt')).then(r=>r.text()).catch(()=>''); const ch=chonCaption(tx,a);
-      const ok=await chepChu(ch); c.querySelector('.kqm').textContent=ok?'Đã chép: '+ch.split('\n')[0].slice(0,60)+'…':'Không chép được – mở file _caption.txt để chép tay.'; });});}
-function chonCaption(tx,loai){ const k=loai=='tiktok'?'TikTok':'Douyin';
-  const kh=tx.split(/\n(?====)/).find(x=>x.startsWith('=== '+k))||''; const cau=(kh.match(/^1\.\s*(.+)$/m)||[])[1]||'';
+      const tx=await fetch(tep(g(v.p)+'_caption.txt')).then(r=>r.text()).catch(()=>''); const lan=b.lan=(b.lan||0)+1, ch=chonCaption(tx,a,lan);
+      const ok=await chepChu(ch); c.querySelector('.kqm').textContent=ok?'Đã chép: '+ch.split('\n')[0].slice(0,60)+' (bấm nữa = câu khác)':'Không chép được – mở file _caption.txt để chép tay.'; });});}
+function chonCaption(tx,loai,lan){ const k=loai=='tiktok'?'TikTok':'Douyin';
+  const kh=tx.split(/\n(?====)/).find(x=>x.startsWith('=== '+k))||''; const cs=[...kh.matchAll(/^\d+\.\s*(.+)$/gm)].map(m=>m[1]), cau=cs.length?cs[((lan||1)-1)%cs.length]:'';
   const ht=(tx.match(new RegExp('^'+k+':\\s*(.+)$','m'))||[])[1]||''; return (cau+'\n\n'+ht).trim();}
 async function chepChu(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ok=document.execCommand('copy')}catch(_){} a.remove(); return ok; } }
 
@@ -1389,7 +1413,7 @@ function theoDoi(id,tenv,kqbox,cb){ const el=document.createElement('div'); el.c
     const td=[...j.log.matchAll(/TIEN_DO (\d+)\/(\d+)/g)].pop();
     if(j.trang_thai=='dang_chay'){ if(td){ const a=+td[1],b=+td[2],now=Date.now(); if(!p0)p0=[a,now]; pg.style.display='block'; pg.firstChild.style.width=(a/b*100).toFixed(1)+'%';
         const rate=(a-p0[0])/Math.max(1,(now-p0[1])/1000), con=rate>0?Math.round((b-a)/rate):null;
-        pgt.textContent=`Đang xuất video ${Math.round(a/b*100)}%`+(con!=null?` · còn khoảng ${con<60?con+' giây':Math.round(con/60)+' phút'}`:'')+` · đã chạy ${Math.round((now-t0)/1000)} giây`; }
+        pgt.textContent=`${j.loai=='sao_luu'?'Đang chép':'Đang xuất video'} ${Math.round(a/b*100)}%`+(con!=null?` · còn khoảng ${con<60?con+' giây':Math.round(con/60)+' phút'}`:'')+` · đã chạy ${Math.round((now-t0)/1000)} giây`; }
       else pgt.textContent=(j.loai=='dung'?'Đang chuẩn bị (đọc ảnh, dò mặt, sơ chế clip, phân tích nhạc)…':'Đang chạy…')+` ${Math.round((Date.now()-t0)/1000)} giây`; }
     if(j.trang_thai!='dang_chay'){ clearInterval(t); el.classList.add(j.trang_thai=='xong'?'xong':'loi');
       bd.style.display='none'; pg.style.display='none'; pgt.textContent=j.trang_thai=='xong'?`Xong sau ${Math.round((Date.now()-t0)/1000)} giây`:'';
