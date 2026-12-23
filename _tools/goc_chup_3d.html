@@ -6,7 +6,7 @@
 header{padding:14px 18px 4px}h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 8px}.mu{color:var(--mu)}.sm{font-size:12.5px}
 .so{display:flex;gap:6px;align-items:center;padding:8px 18px 0}.so button.on{border-color:var(--ac)}.ps{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px}
 .ps button{flex:1 1 150px;text-align:left;background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:8px 11px;cursor:pointer;font:inherit}
-.ps button b{display:block}.ps button span{font-size:12px;color:var(--mu)}.ps button.on{border-color:var(--ac);background:var(--pn2)}
+.ps button{flex:1 1 180px;max-width:300px}.ps button b{display:block}.ps button span{font-size:12px;color:var(--mu)}.ps button.on{border-color:var(--ac);background:var(--pn2)}
 .hai{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,340px);gap:12px;padding:0 18px}
 .card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px}
 .kh{position:relative;padding:0;overflow:hidden}.kh canvas{display:block;width:100%}.kh .ly{position:absolute;inset:0;height:100%;pointer-events:none}
@@ -22,6 +22,7 @@ ol,ul{margin:4px 0;padding-left:20px}li{margin:4px 0}#cb{color:#ffc15a}#sd{width
 </style></head><body>
 <header><h1>📐 Góc chụp mô hình 3D</h1><div class="mu sm">Chọn một thế đèn. Kéo nền để xoay, cuộn để phóng, <b>kéo thẳng cây đèn</b> để dời nó. Khung bên phải là ảnh máy sẽ chụp ra.</div></header>
 <div class="so dk" id="so"><span class="mu sm">Tôi có:</span></div>
+<div class="so dk" id="nhom" style="flex-wrap:wrap"></div>
 <div class="ps" id="ps"></div>
 <div class="hai">
  <div class="card kh"><canvas id="xa"></canvas><canvas class="ly" id="xal"></canvas><span class="nh">Bố trí trên bàn</span></div>
@@ -95,11 +96,75 @@ const THE2=[LAY('mot',{}),LAY('figure',{}),
  LAY('haimau',{n:'Kiểu cyber, đúng 2 đèn',mt:'Một bên xanh, một bên đỏ cam. Kéo cả hai hơi về phía trước để mặt không bị tối.',
   den:[den('Đèn xanh',-72,28,20,85,{mau:'#2f7dff'}),den('Đèn đỏ',72,28,20,85,{mau:'#ff4a2a'})],
   b:['Hai đèn màu hai bên hông, hơi chếch về phía trước.','Đèn không đổi màu được thì dán giấy bóng kính màu trước đèn LED.','Bật từng đèn để xem hai màu không trộn hết vào nhau ở giữa mặt.','Khóa cân bằng trắng 5000K, để tự động thì máy sẽ khử mất màu.']})];
-[THE1,THE2].forEach(a=>a.forEach((t,i)=>t.ten=(i+1)+'. '+t.ten.replace(/^\d+\. /,'')));
+// ===== them the den (2026-12-23). s = ghi de len canh: xoay, phongsang...; mayk = do cao may / cao mo hinh =====
+THE1.push(
+ {k:'sach1',nh:'sang',ten:'Nền trắng sạch',n:'Kiểu ảnh hộp, ảnh bán hàng',nen:'#f1f2f4',mh:'robot',hat:1,mt:'Đèn có tản treo cao gần như ngay trên đầu, hơi chếch về trước. Bóng gọn dưới chân, nhìn rõ mọi chi tiết.',
+  den:[den('Đèn trên cao',-12,18,48,100,{loai:'mem'})],
+  b:['Dùng giấy trắng làm phông, uốn cong chỗ gặp mặt bàn để không có đường gấp.','Đưa đèn lên cao, úp xuống khoảng 45–60 độ.','Tăng sáng trên điện thoại một chút, vì máy hay chụp nền trắng thành xám.']},
+ {k:'nang1',nh:'sang',ten:'Nắng cửa sổ',n:'Bóng sắc, ấm áp',nen:'#d9c7a6',mh:'figure',mt:'Đèn nhỏ, để trần và đặt xa cho bóng đổ sắc cạnh như nắng chiếu qua cửa sổ.',
+  den:[den('Đèn làm nắng',-55,44,40,100,{loai:'pin',mau:'#ffd9a0'})],
+  b:['Dùng đèn nhỏ, KHÔNG bọc tản. Đèn càng nhỏ và càng xa thì bóng càng sắc.','Chọn ánh sáng vàng, hoặc dán giấy bóng kính vàng nhạt.','Cắt bìa hình khung cửa sổ hay tán lá để trước đèn, bóng sẽ in lên phông.']},
+ {k:'chieu1',nh:'sang',ten:'Hoàng hôn',n:'Đèn thấp, bóng đổ dài',nen:'#b5a08c',mh:'robot',mt:'Đèn vàng cam đặt thấp ngang hông. Bóng đổ dài sang bên như mặt trời sắp lặn.',
+  den:[den('Đèn chiều',-78,36,14,100,{loai:'ban',mau:'#ffc48c'})],
+  b:['Hạ đèn thấp ngang bụng mô hình, đặt sang hẳn một bên.','Lùi đèn ra xa thì bóng dài và đều hơn.','Khóa cân bằng trắng 5000K để giữ màu cam.']},
+ {k:'cheo1',nh:'toi',ten:'Chéo 45 độ',n:'Khối rõ, kiểu chân dung cổ điển',nen:'#2a2c32',mh:'robot',mt:'Một đèn trần chếch 45 độ và cao hơn đầu. Nửa mặt tối vẫn còn một mảng sáng nhỏ.',
+  den:[den('Đèn chính',-45,28,40,100,{loai:'ban'})],
+  b:['Đặt đèn chếch 45 độ bên trái, cao hơn đầu rồi chúc xuống.','Nhìn mặt mô hình: bên tối còn một mảng sáng nhỏ là đúng chỗ.','Muốn dịu hơn thì thêm tấm trắng bên phải.']},
+ {k:'nua1',nh:'toi',ten:'Nửa sáng nửa tối',n:'Gắt, bí ẩn',nen:'#0b0b0d',mh:'robot',mica:1,mt:'Đèn que đặt ngang vai, đúng bên hông. Một nửa sáng rõ, nửa kia chìm vào đen.',
+  den:[den('Đèn hông',-88,24,18,100,{})],
+  b:['Tắt hết đèn phòng, lót giấy đen.','Đặt đèn ngang hông, cao bằng ngực.','Xoay mô hình chứ đừng dời đèn, tới khi vệt sáng cắt đúng giữa mặt.']},
+ {k:'figtoi1',nh:'toi',ten:'Figure nền tối',n:'Maid trầm, sang',nen:'#1d1e24',mh:'figure',hat:1,mt:'Đèn có tản đặt bên hông trên nền tối. Da vẫn mịn mà không khí trầm hơn nền trắng.',
+  den:[den('Đèn chính',-62,32,32,100,{loai:'mem'})],
+  b:['Lót giấy xám đậm hoặc đen.','Đặt đèn có tản sang bên, đừng để chiếu thẳng vào phông.','Kê tấm trắng sát bên tối cho tóc và váy đen không mất chi tiết.']},
+ {k:'toc1',nh:'toi',ten:'Viền từ trên sau',n:'Viền tóc, viền vai',nen:'#0b0b0d',mh:'figure',hat:1,mt:'Đèn que nằm ngang phía sau, cao hơn đầu. Tóc và vai có viền sáng, tấm trắng phía trước hắt nhẹ lên mặt.',
+  den:[den('Đèn sau trên',165,20,40,100,{nam:true})],
+  b:['Treo đèn nằm ngang phía sau, cao vừa khỏi khung hình.','Chiếu chếch xuống tóc, đừng để đèn chiếu thẳng vào ống kính.','Mặt sẽ khá tối. Kê tấm trắng sát lại, hoặc tăng sáng khi chỉnh ảnh.']},
+ {k:'duoi1',nh:'toi',ten:'Hắt từ dưới lên',n:'Phản diện, đáng sợ',nen:'#101116',mh:'robot',mayk:.3,mt:'Đèn đặt sát bàn chiếu ngược lên. Bóng lộn ngược trên mặt nên nhìn rất dữ.',
+  den:[den('Đèn dưới',-38,23,3,100,{loai:'ban'})],
+  b:['Đặt đèn sát mặt bàn phía trước, vừa ngoài khung hình.','Hạ máy ngang gối mô hình, hơi hất lên.','Hợp Zaku, Sazabi, Barbatos. Figure mặt hiền thì đừng dùng.']},
+ {k:'do1',nh:'mau',ten:'Đỏ một màu',n:'Căng, chiến đấu',nen:'#141014',mh:'robot',mica:1,hat:1,mt:'Chỉ một đèn đỏ bên hông. Đơn giản mà rất nặng không khí.',
+  den:[den('Đèn đỏ',-68,26,20,100,{mau:'#ff2a22'})],
+  b:['Đèn đổi màu thì chọn đỏ, đèn trắng thì dán giấy bóng kính đỏ.','Giảm sáng trên điện thoại, vì màu đỏ rất dễ bị bệt.','Mô hình trắng hợp nhất. Mô hình đỏ sẽ mất chi tiết.']},
+ {k:'trang1',nh:'mau',ten:'Đêm trăng',n:'Xanh lạnh, yên tĩnh',nen:'#141b2c',mh:'figure',hat:1,mt:'Đèn xanh nhạt từ trên cao, hơi lùi về sau như ánh trăng.',
+  den:[den('Đèn trăng',-112,26,38,100,{mau:'#7fa8ff'})],
+  b:['Đặt đèn cao, hơi lùi về sau lưng.','Chọn xanh nhạt thôi, xanh đậm quá sẽ thành neon.','Kê tấm trắng phía trước để vẫn thấy mặt.']});
+THE2.push(
+ {k:'deu2',nh:'sang',ten:'Hai bên đều sáng',n:'Rõ mọi chi tiết, dễ nhất',nen:'#eceef1',mh:'robot',mt:'Hai đèn có tản đặt đối xứng hai bên. Gần như không có bóng, hợp để khoe chi tiết và màu sơn.',
+  den:[den('Đèn trái',-45,36,34,100,{loai:'mem'}),den('Đèn phải',45,36,34,70,{loai:'mem'})],
+  b:['Đặt hai đèn đối xứng, cao hơn đầu.','Để một bên yếu hơn khoảng một phần ba, bằng nhau thì ảnh bị phẳng.','Căng giấy can trước cả hai đèn.']},
+ {k:'quang2',nh:'sang',ten:'Quầng sáng sau lưng',n:'Mô hình tách hẳn khỏi nền',nen:'#7d838d',mh:'robot',mt:'Đèn chính lo mô hình, đèn nhỏ giấu sau lưng chiếu vào phông thành quầng sáng.',
+  den:[den('Đèn chính',-45,34,36,100,{loai:'mem'}),den('Đèn phông',178,6,11,45,{loai:'pin',ngam:'nen'})],
+  b:['Chỉnh đèn chính trước cho ưng.','Giấu đèn nhỏ sau lưng, quay vào phông. Mô hình phải che hết nó.','Quầng sáng gắt quá thì kéo mô hình ra xa phông.']},
+ {k:'nang2',nh:'sang',ten:'Nắng chiều cho figure',n:'Ấm, có viền tóc vàng',nen:'#d8c3a5',mh:'figure',hat:1,mt:'Đèn vàng phía sau làm nắng rọi lên tóc, đèn có tản phía trước giữ da sáng mịn.',
+  den:[den('Đèn chính',-35,36,32,60,{loai:'mem'}),den('Đèn nắng',140,26,34,100,{loai:'ban',mau:'#ffb765'})],
+  b:['Đặt đèn vàng phía sau bên phải, cao hơn đầu.','Đèn trước để trắng và yếu hơn.','Khóa cân bằng trắng khoảng 5000K để giữ sắc vàng.']},
+ {k:'cheo2',nh:'toi',ten:'Chéo trước – sau',n:'Đa dụng nhất với 2 đèn',nen:'#24262c',mh:'robot',mica:1,mt:'Một đèn chếch trước bên trái, một đèn chếch sau bên phải, nằm trên một đường chéo qua mô hình.',
+  den:[den('Đèn trước',-45,30,34,90,{loai:'ban'}),den('Đèn sau',135,25,22,80,{gom:true})],
+  b:['Đèn trước chếch 45 độ, cao hơn đầu.','Đèn sau đặt đúng phía đối diện, vẽ viền cho bên tối.','Bật đèn trước chỉnh xong mới bật đèn sau.']},
+ {k:'kep2',nh:'toi',ten:'Chỉ còn đường viền',n:'Úp mở, thấy mỗi dáng',nen:'#08080a',mh:'robot',mica:1,mt:'Hai đèn que lùi hẳn ra sau. Mặt trước gần như đen, chỉ còn hai đường viền sáng.',
+  den:[den('Viền trái',-140,25,18,90,{gom:true}),den('Viền phải',140,25,18,90,{gom:true})],
+  b:['Hai đèn lùi hẳn ra sau, ngoài khung hình.','Gắn lưới tổ ong hoặc che bìa đen để ánh sáng không lọt vào ống kính.','Giảm sáng trên điện thoại cho nền đen hẳn.']},
+ {k:'dinh2',nh:'toi',ten:'Đỉnh + dưới',n:'Uy lực, như trong hangar',nen:'#1b1d22',mh:'robot',mayk:.3,mt:'Đèn que nằm ngang trên đầu là chính, đèn nhỏ sát bàn hắt nhẹ từ dưới lên cho chân không bị chìm.',
+  den:[den('Đèn đỉnh',0,8,37,100,{nam:true}),den('Đèn dưới',-42,30,6,30,{loai:'ban'})],
+  b:['Treo đèn que nằm ngang trên đầu, nhích về trước tới khi thấy mắt.','Đèn dưới chỉ bật thật nhẹ, mạnh quá thì thành phản diện.','Hạ máy ngang gối mô hình để nhìn đồ sộ.']},
+ {k:'camxanh2',nh:'mau',ten:'Cam – xanh điện ảnh',n:'Màu phim, hợp mọi mô hình',nen:'#14181f',mh:'robot',mica:1,mt:'Ánh cam ấm phía trước, ánh xanh lạnh phía sau. Hai màu đối nhau nên mô hình nổi khối.',
+  den:[den('Đèn cam',-50,30,28,90,{mau:'#ffd0a4'}),den('Đèn xanh',130,24,20,100,{mau:'#2f9dff'})],
+  b:['Đèn trước màu cam nhạt, đừng cam đậm kẻo sai màu mô hình.','Đèn sau màu xanh, làm viền.','Khóa cân bằng trắng khoảng 5000K.']},
+ {k:'hong2',nh:'mau',ten:'Hồng – xanh cho figure',n:'Dễ thương, kiểu idol',nen:'#2b2238',mh:'figure',mt:'Hồng một bên, xanh nhạt một bên, cả hai hơi chếch về trước cho mặt đủ sáng.',
+  den:[den('Đèn hồng',-55,30,28,100,{mau:'#ff8cc0'}),den('Đèn xanh',70,28,24,85,{mau:'#6f9cff'})],
+  b:['Chọn màu nhạt thôi, da sẽ đỡ bị bệt.','Đèn hồng đặt gần mặt hơn, vì hồng hợp màu da.','Mặt bị chia đôi màu gắt quá thì kéo hai đèn ra trước.']},
+ {k:'lua2',nh:'mau',ten:'Lửa dưới chân',n:'Chiến trường, cháy nổ',nen:'#12141a',mh:'robot',mica:1,mayk:.35,mt:'Đèn cam đỏ sát bàn như lửa hắt lên, đèn xanh lạnh phía sau làm khói đêm.',
+  den:[den('Đèn lửa',-45,30,6,100,{loai:'ban',mau:'#ff9a58'}),den('Viền lạnh',122,24,22,100,{mau:'#6fa4ff'})],
+  b:['Đèn cam đặt sát bàn, vừa ngoài khung hình.','Đèn xanh phía sau, cao ngang đầu.','Xé bông gòn để quanh chân, ánh cam hắt vào nhìn như khói lửa.']},
+ {k:'nenmau2',nh:'mau',ten:'Phông màu',n:'Đổi màu nền không cần mua giấy',nen:'#c9ccd2',mh:'figure',mt:'Một đèn màu chỉ chiếu phông, một đèn trắng có tản chiếu mô hình. Nền có màu mà da vẫn đúng màu.',
+  den:[den('Đèn chính',-40,27,32,100,{loai:'mem'}),den('Đèn phông màu',112,30,22,85,{ngam:'nen',gom:true,mau:'#7a5cff'})],
+  b:['Dùng phông xám hoặc trắng, đèn màu chiếu vào sẽ ra màu đó.','Kéo mô hình ra xa phông để màu không ám lên người.','Đèn trắng chếch hẳn về mô hình, lọt vào phông thì màu bị nhạt.'],s:{phong:42}});
+const NHOM={sang:'Nền sáng, dễ nhìn',toi:'Nền tối, ngầu',mau:'Đèn màu',up:'Ảnh úp mở'}, NHC={mot:'sang',figure:'sang',mem1:'sang',nguoc:'toi',dinh1:'toi',vien1:'toi',den2:'toi',haimau:'mau',bong:'up',bong1:'up',kep2:'up'};
+[THE1,THE2,THE].forEach(a=>{ a.forEach(t=>t.nh=NHC[t.k]||t.nh); const o=Object.keys(NHOM); a.sort((x,y)=>o.indexOf(x.nh)-o.indexOf(y.nh)); a.forEach((t,i)=>t.ten=(i+1)+'. '+t.ten.replace(/^\d+\. /,'')); });
 const BO={1:THE1,2:THE2,3:THE}; let SO=2;
 let S, CHON=0, BM=null;
 function dat(k){ const t=BO[SO].find(x=>x.k==k)||BO[SO][0]; BM=t; CHON=0; S={cao:S?S.cao:18,mh:t.mh,nen:t.nen,phong:32,xoay:-22,may:60,mayh:9,phongsang:0,ev:0,hat:!!t.hat,mica:!!t.mica,den:t.den.map(d=>({...d}))};
-  const kk=S.cao/18; S.den.forEach(d=>{ d.d=Math.round(d.d*Math.max(.8,kk)); d.h=Math.round(d.h*kk); }); S.mayh=Math.round(S.cao*.5); S.phong=Math.min(80,Math.round(32*Math.max(1,kk*.9))); S.may=Math.max(60,Math.round(S.cao*2.4)); S.den.forEach(d=>{d.d=Math.min(80,d.d);d.h=Math.min(80,d.h);}); veHet(); }
+  const kk=S.cao/18; S.den.forEach(d=>{ d.d=Math.round(d.d*Math.max(.8,kk)); d.h=Math.round(d.h*kk); }); S.mayh=Math.round(S.cao*(t.mayk||.5)); S.phong=Math.min(80,Math.round(((t.s||{}).phong||32)*Math.max(1,kk*.9))); S.may=Math.max(60,Math.round(S.cao*2.4)); S.den.forEach(d=>{d.d=Math.min(80,d.d);d.h=Math.min(80,d.h);}); veHet(); }
 const vtDen=d=>V(Math.sin(d.g*R)*d.d,d.h,Math.cos(d.g*R)*d.d);
 const dich=d=>d.ngam=='nen'?V(0,S.cao*.62,-S.phong):V(0,S.cao*.58,0);
 // ===== canh: danh sach hinh don gian =====
@@ -245,8 +310,12 @@ xe.onpointermove=e=>{ if(!tay.has(e.pointerId)){ xe.style.cursor=tim(e)>=0?'move
   if(keo.i>=0){ const d=S.den[keo.i],q=matPhang(e,d.h); if(q){ const p=cong(q,keo.l); d.d=Math.round(Math.min(80,Math.max(3,Math.hypot(p[0],p[2])))); d.g=Math.round(Math.atan2(p[0],p[2])/R); doi(); } } else { NH.a-=(n[0]-o[0])*.35; NH.e=Math.min(88,Math.max(3,NH.e+(n[1]-o[1])*.3)); K.xa.n=0; veNhan(); } };
 xe.onpointerup=xe.onpointercancel=e=>{ tay.delete(e.pointerId); if(keo&&keo.i>=0)dieuKhien(); if(!tay.size)keo=null; };
 xe.addEventListener('wheel',e=>{ e.preventDefault(); NH.d=Math.min(420,Math.max(50,NH.d*(e.deltaY>0?1.08:.93))); K.xa.n=0; veNhan(); },{passive:false});
-function vePs(){ $('ps').innerHTML=BO[SO].map(t=>`<button data-k="${t.k}"><b>${t.ten}</b><span>${t.n}</span></button>`).join(''); [...$('ps').children].forEach(b=>b.onclick=()=>dat(b.dataset.k)); }
-[[1,'1 đèn'],[2,'2 đèn'],[3,'3 đèn trở lên']].forEach(([n,t])=>{ const b=document.createElement('button'); b.className='nut'+(n==SO?' on':''); b.textContent=t; b.onclick=()=>{ SO=n; [...$('so').querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x==b)); vePs(); dat(BO[n][0].k); }; $('so').append(b); }); vePs();
+let NKIEU='sang';
+function vePs(){ const co=Object.keys(NHOM).filter(h=>BO[SO].some(t=>t.nh==h)); if(!co.includes(NKIEU))NKIEU=co[0];
+  $('nhom').innerHTML='<span class="mu sm">Kiểu:</span>'+co.map(h=>`<button class="nut${h==NKIEU?' on':''}" data-h="${h}">${NHOM[h]} (${BO[SO].filter(t=>t.nh==h).length})</button>`).join('');
+  [...$('nhom').querySelectorAll('button')].forEach(b=>b.onclick=()=>{ NKIEU=b.dataset.h; vePs(); dat(BO[SO].find(t=>t.nh==NKIEU).k); });
+  $('ps').innerHTML=BO[SO].filter(t=>t.nh==NKIEU).map(t=>`<button data-k="${t.k}"><b>${t.ten}</b><span>${t.n}</span></button>`).join(''); [...$('ps').children].forEach(b=>b.onclick=()=>dat(b.dataset.k)); }
+[[1,'1 đèn'],[2,'2 đèn'],[3,'3 đèn trở lên']].forEach(([n,t])=>{ const b=document.createElement('button'); b.className='nut'+(n==SO?' on':''); b.textContent=t; b.onclick=()=>{ SO=n; [...$('so').querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x==b)); vePs(); dat(BO[n].find(t=>t.nh==NKIEU).k); }; $('so').append(b); }); vePs();
 try{ if(!gl||!okF)throw Error('Máy này không hỗ trợ WebGL2.'); khoiTao(); coLai(); dat('mot'); coLai(); { let w=0; new ResizeObserver(()=>{ const n=document.querySelector('.hai').clientWidth; if(n!=w){ w=n; coLai(); lam(); ve(1); } }).observe(document.querySelector('.hai')); } khung(); }
 catch(e){ document.querySelector('.hai').innerHTML='<div class="card">Không vẽ được 3D: '+String(e.message).slice(0,900)+'</div>'; console.error(e); }
 </script></body></html>
