@@ -128,4 +128,5 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 
 ## Góc chụp 3D (2026-12-23, người dùng: "tôi đang muốn setup góc chụp ảnh, dựng thử cách đặt đèn")
 - `_tools/goc_chup_3d.html` (1 file, không cần mạng/thư viện; nhấp đúp mở được, hoặc Công cụ khác → 📐): dò tia bằng WebGL2, đèn là mặt phát sáng thật nên bóng mềm/cứng theo cỡ đèn, có hắt sáng. 6 thế trong `THE` (một đèn + tấm hắt, figure mềm, nền đen viền sáng, ngược sáng + đỉnh, bóng đen, hai màu), học từ `huong dan/2 chup anh - anh sang` (bộ 双棒灯灯位, 单棒灯八灯位, 黑背/白背). Đơn vị cm; đèn = góc quanh mô hình (0 = phía máy, 90 = phải, 180 = sau), khoảng cách, độ cao. Đổi chiều cao mô hình thì đèn tự giãn theo. Độ sáng ảnh tự cân nên chỉ so tỉ lệ giữa các đèn, không phải thông số máy thật.
+- Nút "Tôi có: 1 / 2 / 3 đèn" (`BO` = `THE1`, `THE2`, `THE`; mặc định 2 vì người dùng nói có 1–2 đèn, chưa rõ loại). Bản 2 đèn của nền đen và hai màu đã xếp lại cho đủ sáng mặt.
 - Người dùng ngại đăng clip (nói 2026-12-23): đừng nhắc đăng bài, nhập lượt xem.
