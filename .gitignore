@@ -15,6 +15,7 @@
 !/_tools/*.md
 !/_tools/*.txt
 !/_tools/*.html
+!/_tools/*.js
 !/_tools/_du_phong/
 
 # LUT mau
