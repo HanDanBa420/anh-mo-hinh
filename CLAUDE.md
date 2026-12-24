@@ -78,6 +78,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Sau khi dựng, bộ dựng tự chạy `_tools/kiem_tra.py` (ffmpeg-skill): kiểm tra chuẩn TikTok, chuẩn hóa độ to về -14 LUFS nếu lệch > 1 LU hoặc đỉnh > -1 dBTP, xuất bản `_khong_nhac` và bản `_nhe` (khi > 30 MB). Tắt bằng `"kiem_tra": false`.
 - Ảnh bìa + caption (2026-12-17): bộ dựng tự xuất `<video>_bia.jpg` (kiểu 2: khung đầu đã sáng + tiêu đề + viền, dải tối mềm dưới chữ khi nền sáng) và `<video>_caption.txt` (3 câu TikTok tiếng Việt, 3 câu Douyin tiếng Trung, hashtag, ghi chú nhạc) bằng `_tools/bia_caption.py`. Khi Claude dựng thì tự viết câu theo nội dung video vào plan `"caption": {"tiktok": [...], "douyin": [...]}`; tắt bằng `"anh_bia": false` / `"caption": false`.
 - Sau khi dựng: xem lại vị trí mặt máy dò trên từng ảnh (chấm tay `khoa` nếu sai), trích khung hình kiểm tra, gửi bản nhẹ, báo ngắn gọn.
+- Ổ C hay đầy (2026-12-24): mẫu AI tách nền (`birefnet-general`, `isnet-anime`) đã dời sang `_tools/models/u2net`; `C:\Users\teo`\.u2net` chỉ còn là junction trỏ tới đó, đừng xóa. Thử trang web bằng Edge xong thì xóa hồ sơ trình duyệt thử trong thư mục tạm (từng chiếm 1,2 GB).
 
 ## Lưu lịch sử (git)
 - Thư mục là kho git (nhánh `main`). `.gitignore` chỉ giữ công cụ (`_tools/*.py`, `.bat`), `CLAUDE.md`, LUT `preset/*.cube`, plan `_work/plan_*.json`, `chat claude/`; KHÔNG lưu ảnh, video, nhạc, mẫu AI.
