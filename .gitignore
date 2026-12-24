@@ -16,6 +16,7 @@
 !/_tools/*.txt
 !/_tools/*.html
 !/_tools/*.js
+!/_tools/goc_chup_dt_nen.json
 !/_tools/_du_phong/
 
 # LUT mau

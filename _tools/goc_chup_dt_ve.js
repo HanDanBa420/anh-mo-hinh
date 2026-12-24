@@ -21,11 +21,14 @@ function toDem(L,c,W,H,iz,id,jx,jy,lat){ const {p,f,x,y}=c,sc=H/2/c.fv,v=L.v; iz
       for(let r=ya;r<=yb;r++){ const yc=r+.5; let l=1e9,h=-1e9; for(let e=0;e<3;e++){ const ax=e==0?x0:e==1?x1:x2,ay=e==0?y0:e==1?y1:y2,bx=e==0?x1:e==1?x2:x0,by=e==0?y1:e==1?y2:y0; if(ay<=yc!=by<=yc){ const t=ax+(yc-ay)/(by-ay)*(bx-ax); if(t<l)l=t; if(t>h)h=t; } }
         const xa=Math.max(0,Math.ceil(l-.5)),xb=Math.min(W-1,Math.floor(h-.5)); let z=z0+gx*(xa+.5-x0)+gy*(yc-y0),o=r*W+xa; for(let q=xa;q<=xb;q++,o++,z+=gx)if(z>iz[o]){ iz[o]=z; if(id)id[o]=m; } } } } }
 // ---- chuan bi canh: luoi + den ----
+const BODO=[]; let NEN={};
+CHONEN.then(()=>{ NEN={}; MS=null; K.xa.n=K.ch.n=0; });
+function anhNen(){ const t=tranh(S.boi); if(NEN.t==t)return NEN.a; const c=document.createElement('canvas'); c.width=520; c.height=320; const g=c.getContext('2d'); g.drawImage(t,0,0,520,320); const d=g.getImageData(0,0,520,320).data,a=new Float32Array(520*320*3); for(let i=0,j=0;i<d.length;i+=4){ a[j++]=Math.pow(d[i]/255,2.2);a[j++]=Math.pow(d[i+1]/255,2.2);a[j++]=Math.pow(d[i+2]/255,2.2); } NEN={t,a}; return a; }
 function chuanBi(){ const nf=C0.nf, het=luoi(0,P.length), nguoi=luoi(0,nf), D=C0.ds.map(d=>{ const o=LOAI[d.loai][2],A=d._s[0]*d._s[1]*4,k=d.p*14*(o.he||1)/A*(d.mau=='#ffffff'||TU(d)?1:2); return {q:d,p:d._p,x:d._x,y:d._y,n:d._n,s:d._s,tr:o.tron||0,A:A*(o.tron==2?.59:o.tron?.785:1),L:nhan(mau(d.mau),k),g:Math.max(d.gom?9:0,o.gom||0)}; });
   const roi=(p,n)=>{ const e=[0,0,0]; D.forEach(d=>{ const w=tru(d.p,p),l=dai(w),u=nhan(w,1/l),cs=cham(n,u),cl=-cham(u,d.n); if(cs>0&&cl>0){ const t=Math.min(cs*cl*d.A/(l*l)*Math.pow(cl,d.g)*(d.g+2)*.5,60); e[0]+=d.L[0]*t;e[1]+=d.L[1]*t;e[2]+=d.L[2]*t; } }); return e; };
   if(S.hat){ const t=tam(),n=cv(tru([0,S.cao*.5,0],t.p)); const e=roi(t.p,n); D.push({p:t.p,x:cv(cheo([0,1,0],n)),y:[0,1,0],n,s:[t.r/2,t.c/2],tr:0,A:t.r*t.c,L:nhan(e,.92/N_PI),g:0,hat:1}); }
-  const san=S.boi=='giay'?mau(S.nen):mau(BOI[S.boi].ban||'#7a5a3e'), e0=roi([0,.2,S.cao*.4],[0,1,0]); let anh=null; if(LATRANH()){ const c=document.createElement('canvas'); c.width=520; c.height=320; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(tranh(S.boi),0,0,520,320); const d=g.getImageData(0,0,520,320).data; anh=new Float32Array(520*320*3); for(let i=0,j=0;i<d.length;i+=4){ anh[j++]=Math.pow(d[i]/255,2.2);anh[j++]=Math.pow(d[i+1]/255,2.2);anh[j++]=Math.pow(d[i+2]/255,2.2); } }
-  MS={het,nguoi,D,nay:[0,1,2].map(i=>san[i]*e0[i]/N_PI),anh,Cg:mau(S.nen2||S.nen),Ch:S.cao*1.6,Eb:S.nensang/100*.6,bo:D.concat([0]).map(()=>new Float32Array(150*150))}; }
+  const san=S.boi=='giay'?mau(S.nen):mau(BOI[S.boi].ban||'#7a5a3e'), e0=roi([0,.2,S.cao*.4],[0,1,0]); const anh=LATRANH()?anhNen():null;
+  MS={het,nguoi,D,nay:[0,1,2].map(i=>san[i]*e0[i]/N_PI),anh,Cg:mau(S.nen2||S.nen),Ch:S.cao*1.6,Eb:S.nensang/100*.6,bo:D.concat([0]).map((_,i)=>BODO[i]||(BODO[i]=new Float32Array(150*150)))}; }
 const RAI=(i,b)=>{ let f=1,r=0; while(i>0){ f/=b; r+=f*(i%b); i=Math.floor(i/b); } return r; };
 function banDo(o,p,tam0){ const M=150,f=cv(tru(tam0,p)),x=cv(cheo(f,Math.abs(f[1])>.95?[0,0,1]:[0,1,0])),y=cheo(x,f),R0=C0.ban*1.15,d=dai(tru(tam0,p)),c={p,f,x,y,fv:d>R0*1.15?R0/Math.sqrt(d*d-R0*R0):1.6}; toDem(MS.nguoi,c,M,M,o,null,0,0); return c; }
 // ---- 1 luot: chay tung khuc de khong khung man hinh ----
@@ -53,7 +56,7 @@ function* luot(R,c,nen,k){ const {w:W,h:H,iz,id,a}=R,M=MS,n=R.n,L=M.het,mic=S.mi
 const LUT=new Uint8ClampedArray(4097); for(let i=0;i<=4096;i++){ const x=i/512,y=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); LUT[i]=Math.round(255*Math.pow(Math.min(1,Math.max(0,y)),1/2.2)); }
 function xuat(R,k,g,w,h){ const s=R.ex*(k=='ch'?Math.pow(2,S.ev):1)/R.n*512,a=R.a,d=R.im.data; for(let i=0,j=0;j<a.length;i+=4,j+=3){ d[i]=LUT[Math.min(4096,a[j]*s|0)];d[i+1]=LUT[Math.min(4096,a[j+1]*s|0)];d[i+2]=LUT[Math.min(4096,a[j+2]*s|0)];d[i+3]=255; } R.c.getContext('2d').putImageData(R.im,0,0); g.imageSmoothingQuality='high'; g.drawImage(R.c,0,0,w,h); }
 // ---- noi vao trang ----
-const MAY={}, LUOT=20; let CHAY=null, YEN=0;
+const MAY={}, LUOT=NHE?6:20; let CHAY=null, YEN=0;
 const camK=k=>k=='xa'?camXa():camCh(), nenK=k=>nhan(k=='xa'?cong([.045,.048,.055],nhan(mau(BOI[S.boi].am||'#fff7ee'),S.phongsang/100*.1)):nhan(mau(BOI[S.boi].am||'#fff7ee'),S.phongsang/100*.2),1);
 napCanh=function(){ C0=dungCanh(); MS=null; }; khoiTao=doSang=function(){}; lam=function(){ K.xa.n=K.ch.n=0; };
 hien=function(k){ const R=MAY[k+K[k].w]; if(R&&R.n)xuat(R,k,K[k].el.getContext('2d'),K[k].w,K[k].h); };
@@ -64,9 +67,18 @@ const chayHet=(R,k)=>{ if(!MS)chuanBi(); for(const _ of luot(R,camK(k),nenK(k),k
 ve=function(m){ const k=XEM,o=K[k]; if(!S||!o.w)return; if(o.n==0){ CHAY=null; const R=may(k,true); R.n=0; chayHet(R,k); xuat(R,k,o.el.getContext('2d'),o.w,o.h); o.n=1; YEN=performance.now(); if(!(m>1))return; }
   if(o.n>=LUOT||(!(m>1)&&(keo||performance.now()-YEN<180)))return; const R=may(k); if(o.n==1&&!CHAY)R.n=0;
   const t0=performance.now(); do{ if(!CHAY)CHAY=luot(R,camK(k),nenK(k),k); if(!MS)chuanBi(); if(CHAY.next().done){ CHAY=null; o.n=R.n+1; xuat(R,k,o.el.getContext('2d'),o.w,o.h); } }while(o.n<LUOT&&performance.now()-t0<(m>1?m*200:11)); };
-veTam=function(){ if(CHAY||K[XEM].n<4)return; let q; while(HT.length){ const i=HT.findIndex(z=>z.c.offsetParent&&z.c.getBoundingClientRect().top<innerHeight*1.6); if(i<0){ HT.splice(0,HT.length,...HT.filter(z=>z.c.isConnected)); return; } q=HT.splice(i,1)[0]; if(AN[q.k]){ q.c.getContext('2d').drawImage(AN[q.k],0,0); q=null; continue; } break; } if(!q)return;
+veTam=function(){ if(!NENOK)return; if(HT.length>16)HT.splice(0,HT.length,...HT.filter(z=>z.c.isConnected)); if(CHAY||K[XEM].n<4)return; let q; while(HT.length){ const i=HT.findIndex(z=>z.c.offsetParent&&z.c.getBoundingClientRect().top<innerHeight*1.6); if(i<0){ HT.splice(0,HT.length,...HT.filter(z=>z.c.isConnected)); return; } q=HT.splice(i,1)[0]; if(AN[q.k]){ q.c.getContext('2d').drawImage(AN[q.k],0,0); q=null; continue; } break; } if(!q)return;
   const cu=S; S=taoS(q.t,{cao:18,...q.o}); neKhung(); napCanh(); const R=MAY.tam||(MAY.tam=new May(150,200)); R.n=0; for(let i=0;i<4;i++)chayHet(R,'ch'); const a=document.createElement('canvas'); a.width=165; a.height=220; xuat(R,'ch',a.getContext('2d'),165,220); AN[q.k]=a; q.c.getContext('2d').drawImage(a,0,0); S=cu; napCanh(); };
 khung=function(){ requestAnimationFrame(khung); if(document.hidden||!S)return; ve(1); if(!keo)veTam(); };
-coLai=function(){ const to=$('kch').classList.contains('toan'), W=document.querySelector('.hai').clientWidth; if(!W)return; const H=Math.round(Math.min(W*1.02,innerHeight*.39)), cw=to?Math.min(innerWidth*.98,innerHeight*.92*.75):H*.75, sx=Math.min(1.5,devicePixelRatio||1); $('kch').firstElementChild.style.width=Math.round(cw)+'px'; $('ch').style.aspectRatio=3/4; co('ch',Math.round(cw*sx/2)*2,Math.round(cw*sx*4/6)*2); if(!to){ $('xa').style.aspectRatio=W/H; co('xa',Math.round(W*sx/2)*2,Math.round(H*sx/2)*2); } if(S){ if(XEM=='xa')veNhan(); soDo(); } };
+coLai=function(){ const to=$('kch').classList.contains('toan'), W=document.querySelector('.hai').clientWidth; if(!W)return; const H=Math.round(Math.min(W*1.02,innerHeight*.39)), cw=to?Math.min(innerWidth*.98,innerHeight*.92*.75):H*.75, sx=Math.min(1.5,DPR); $('kch').firstElementChild.style.width=Math.round(cw)+'px'; $('ch').style.aspectRatio=3/4; co('ch',Math.round(cw*sx/2)*2,Math.round(cw*sx*4/6)*2); if(!to){ $('xa').style.aspectRatio=W/H; co('xa',Math.round(W*sx/2)*2,Math.round(H*sx/2)*2); } if(S){ if(XEM=='xa')veNhan(); soDo(); } };
+{ const cu=soDo; soDo=function(){ if($('sd').offsetParent)cu(); }; }
 { const cu=veNhan; veNhan=function(){ if(XEM=='xa')cu(); }; }
 function doiXem(k){ XEM=k; CHAY=null; document.querySelector('.hai').dataset.x=k; [...$('xem').children].forEach(b=>b.classList.toggle('on',b.dataset.k==k)); K[k].n=0; if(k=='xa')veNhan(); ve(1); }
+// ngon tay nhich nhieu lan trong 1 khung hinh thi chi tinh 1 lan, may cham thi tinh thua hon
+{ const cu=xe.onpointermove, tha=xe.onpointerup, an=xe.onpointerdown; let cho=new Map(), hen=0, ton=0, cuoi=0;
+  const chay=()=>{ hen=0; if(performance.now()-cuoi<Math.min(200,ton*1.5)){ hen=requestAnimationFrame(chay); return; } const t=performance.now(); for(const e of cho.values())cu.call(xe,e); cho.clear(); if(XEM=='xa')ve(1); cuoi=performance.now(); ton=cuoi-t; };
+  xe.onpointermove=e=>{ if(!tay.has(e.pointerId))return; cho.set(e.pointerId,e); if(!hen)hen=requestAnimationFrame(chay); };
+  xe.onpointerdown=e=>{ ghiNK('chạm hình'); an.call(xe,e); if(keo&&(keo.i>=0||keo.h))ghiNK('kéo đèn'); };
+  xe.onpointerup=xe.onpointercancel=e=>{ const c=cho.get(e.pointerId); if(c){ cu.call(xe,c); cho.delete(e.pointerId); } tha.call(xe,e); ghiNK('thả tay'); }; }
+if(NK.truoc&&NK.truoc.length){ const e=document.createElement('div'); e.id='nk'; e.style.cssText='background:#3a2a12;color:#ffd58a;border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:13px;line-height:1.45'; e.textContent='Lần trước trang bị dừng đột ngột, giờ đang chạy bản nhẹ hơn. Chụp màn hình dòng này gửi Claude: '+NK.truoc.join(' > ')+' | '+innerWidth+'x'+innerHeight+' x'+devicePixelRatio+' | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['?'])[0]); document.querySelector('.dau').after(e); }
+ghiNK('mở trang');
