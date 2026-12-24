@@ -1,0 +1,110 @@
+# -*- coding: utf-8 -*-
+"""Goi _tools/goc_chup_dt.html thanh app Android: python _tools/tao_apk.py -> ket qua/app/goc_chup.apk
+Bo cong cu o _tools/_android (jdk, bt = build-tools, pf = platform; khong luu git).
+KHOA KY o _tools/_android/khoa: MAT la ban moi khong cai de len ban cu duoc (phai go app, mat bo tri da luu)."""
+import os, sys, glob, shutil, subprocess, secrets, zipfile, time
+T = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(T); A = os.path.join(T, "_android")
+mot = lambda p: (glob.glob(os.path.join(A, p)) or sys.exit("Thieu " + p))[0]
+JDK = mot("jdk/*/bin"); BT = mot("bt/*"); JAR = mot("pf/*/android.jar")
+java, javac, keytool = [os.path.join(JDK, x + ".exe") for x in ("java", "javac", "keytool")]
+W = os.path.join(A, "dung"); RA = os.path.join(GOC, "ket qua", "app"); KHOA = os.path.join(A, "khoa")
+
+def chay(*c, **k):
+    r = subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", **k)
+    if r.returncode: sys.exit("LOI %s\n%s" % (os.path.basename(c[0]), r.stdout[-3000:]))
+    return r.stdout
+
+def ghi(p, s):
+    p = os.path.join(W, p); os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w", encoding="utf-8", newline="\n").write(s)
+
+MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.gocchup.mohinh">
+<queries><intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent></queries>
+<application android:label="Góc chụp" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="true">
+<activity android:name=".Man" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+</activity></application></manifest>"""
+STYLE = """<?xml version="1.0" encoding="utf-8"?><resources><color name="nen">#17171a</color>
+<style name="App" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/nen</item><item name="android:statusBarColor">@color/nen</item><item name="android:navigationBarColor">@color/nen</item></style></resources>"""
+ICON = """<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/nen"/><foreground android:drawable="@mipmap/hinh"/></adaptive-icon>"""
+JAVA = r"""package local.gocchup.mohinh;
+import android.app.Activity; import android.content.*; import android.net.Uri; import android.os.Bundle; import android.provider.MediaStore;
+import android.webkit.*; import android.widget.Toast;
+public class Man extends Activity {
+  private WebView w; private ValueCallback<Uri[]> cho; private Uri anh;
+  @Override protected void onCreate(Bundle b) { super.onCreate(b); if (b != null) anh = b.getParcelable("anh"); mo(); }
+  private void mo() {
+    w = new WebView(this); w.setBackgroundColor(0xff17171a); w.setOverScrollMode(WebView.OVER_SCROLL_NEVER); setContentView(w);
+    WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100); s.setAllowContentAccess(true);
+    w.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+        v.destroy(); if (v == w) { traLoi(null); Toast.makeText(Man.this, "Trang vừa bị dừng, đang mở lại", Toast.LENGTH_LONG).show(); mo(); } return true; }
+    });
+    w.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> c, FileChooserParams p) {
+        traLoi(null); cho = c;
+        Intent chon = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        Intent hop = Intent.createChooser(chon, "Chụp hoặc chọn ảnh");
+        try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, "goc_chup_" + System.currentTimeMillis() + ".jpg"); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+          anh = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, t);
+          Intent chup = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, anh).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+          chup.setClipData(ClipData.newRawUri("", anh)); hop.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{chup});
+        } catch (Exception e) { anh = null; }
+        try { startActivityForResult(hop, 1); } catch (ActivityNotFoundException e) { boAnh(); traLoi(null); }
+        return true; }
+    });
+    w.loadUrl("file:///android_asset/index.html");
+  }
+  private void traLoi(Uri[] u) { if (cho != null) { cho.onReceiveValue(u); cho = null; } }
+  private void boAnh() { if (anh != null) try { getContentResolver().delete(anh, null, null); } catch (Exception e) { } anh = null; }
+  @Override protected void onActivityResult(int ma, int kq, Intent d) {
+    if (ma != 1) { super.onActivityResult(ma, kq, d); return; }
+    if (kq == RESULT_OK && d != null && d.getData() != null && !d.getData().equals(anh)) { boAnh(); traLoi(new Uri[]{d.getData()}); }
+    else if (kq == RESULT_OK && anh != null) { Uri u = anh; anh = null; traLoi(new Uri[]{u}); }
+    else { boAnh(); traLoi(null); } }
+  @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putParcelable("anh", anh); }
+  @Override protected void onPause() { super.onPause(); w.onPause(); }
+  @Override protected void onResume() { super.onResume(); w.onResume(); }
+  @Override public void onBackPressed() {
+    w.evaluateJavascript("(()=>{ if(document.getElementById('kch').classList.contains('toan')){ phongTo(); return 1; } return 0; })()", r -> { if (!"1".equals(r)) moveTaskToBack(true); }); }
+}
+"""
+
+def icon():
+    from PIL import Image, ImageDraw
+    n = 432; im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); d = ImageDraw.Draw(im); do = (255, 90, 79, 255); f = 9.0
+    P = lambda x, y: (n / 2 + (x - 12) * f, n / 2 + (y - 12) * f); w = 20
+    v = [P(3, 8), P(7, 8), P(9, 5), P(15, 5), P(17, 8), P(21, 8), P(21, 19), P(3, 19)]
+    d.line(v + v[:2], fill=do, width=w, joint="curve"); a, b = P(12 - 3.9, 13 - 3.9), P(12 + 3.9, 13 + 3.9); d.ellipse(a + b, outline=do, width=w)
+    os.makedirs(os.path.join(W, "res/mipmap-xxxhdpi"), exist_ok=True); im.save(os.path.join(W, "res/mipmap-xxxhdpi/hinh.png"))
+
+def main():
+    print(chay(sys.executable, os.path.join(T, "tao_ban_dt.py"), env=dict(os.environ, PYTHONIOENCODING="utf-8")).strip())
+    if os.path.isdir(W): shutil.rmtree(W)
+    ghi("AndroidManifest.xml", MANIFEST); ghi("res/values/s.xml", STYLE); ghi("res/mipmap-anydpi-v26/icon.xml", ICON); ghi("src/Man.java", JAVA); icon()
+    h = open(os.path.join(T, "goc_chup_dt.html"), encoding="utf-8").read()
+    a = '<button class="nut dk" id="nin" onclick="print()">'; assert h.count(a) == 1   # app khong in duoc
+    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")))
+    p = lambda *x: os.path.join(W, *x)
+    chay(os.path.join(BT, "aapt2.exe"), "compile", "--dir", p("res"), "-o", p("res.zip"))
+    ma = int(time.time() // 60 - 29000000); ten = time.strftime("%Y.%m.%d")
+    chay(os.path.join(BT, "aapt2.exe"), "link", "-o", p("a.apk"), "-I", JAR, "--manifest", p("AndroidManifest.xml"), "-A", p("assets"), "--min-sdk-version", "29", "--target-sdk-version", "34", "--version-code", str(ma), "--version-name", ten, p("res.zip"))
+    os.makedirs(p("lop")); os.makedirs(p("dex"))
+    chay(javac, "-encoding", "UTF-8", "-source", "11", "-target", "11", "-classpath", JAR, "-d", p("lop"), p("src", "Man.java"))
+    chay(java, "-cp", os.path.join(BT, "lib", "d8.jar"), "com.android.tools.r8.D8", "--release", "--min-api", "29", "--lib", JAR, "--output", p("dex"), *glob.glob(p("lop", "local", "gocchup", "mohinh", "*.class")))
+    with zipfile.ZipFile(p("a.apk"), "a", zipfile.ZIP_DEFLATED) as z: z.write(p("dex", "classes.dex"), "classes.dex")
+    chay(os.path.join(BT, "zipalign.exe"), "-f", "4", p("a.apk"), p("b.apk"))
+    ks, mk = os.path.join(KHOA, "goc_chup.p12"), os.path.join(KHOA, "mat_khau.txt")
+    if not os.path.exists(ks):
+        os.makedirs(KHOA, exist_ok=True); open(mk, "w").write(secrets.token_hex(16))
+        chay(keytool, "-genkeypair", "-keystore", ks, "-storetype", "PKCS12", "-storepass:file", mk, "-alias", "gc", "-keyalg", "RSA", "-keysize", "2048", "-validity", "18000", "-dname", "CN=Goc chup mo hinh")
+    os.makedirs(RA, exist_ok=True); ra = os.path.join(RA, "goc_chup.apk"); ky = os.path.join(BT, "lib", "apksigner.jar")
+    chay(java, "-jar", ky, "sign", "--ks", ks, "--ks-pass", "file:" + mk, "--out", ra, p("b.apk"))
+    print(chay(java, "-jar", ky, "verify", "--verbose", ra).strip()[:300])
+    print(chay(os.path.join(BT, "aapt2.exe"), "dump", "badging", ra)[:900])
+    if os.path.exists(ra + ".idsig"): os.remove(ra + ".idsig")
+    print("XONG", ra, os.path.getsize(ra) // 1024, "KB")
+
+main()
