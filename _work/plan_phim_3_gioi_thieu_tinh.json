@@ -1,0 +1,85 @@
+{
+ "tieu_de": "TACTICAL MAID",
+ "tieu_de_nhat": "戦術メイド",
+ "tai_khoan": "",
+ "ra": "DEMO_cinematic_3_gioi_thieu_tinh",
+ "anh_sang": "toi",
+ "nhac": "7580682639435205385",
+ "bung": 8.79,
+ "het": 10,
+ "ten_cuoi": 3,
+ "canh": [
+  {
+   "anh": "anh lam edit/osQPzdAp7DBIPIjatAAbqiT1GAWwniEaAONA7~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": -16,
+   "di": "phai",
+   "luc": 0.8,
+   "tam": [
+    0.55,
+    0.27,
+    0.46
+   ]
+  },
+  {
+   "anh": "anh lam edit/ocAA0hEQIAgrs3AfUOFNHvA2Wt1bfAATDC59Ar~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": -12,
+   "di": "nang",
+   "luc": 0.9,
+   "tam": [
+    0.3,
+    0.24,
+    0.46
+   ],
+   "mo": 0.5
+  },
+  {
+   "anh": "anh lam edit/ocnNSqPxiIswAMaAP7AdiAp4jDWOAIbEQaBA1~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": -8,
+   "di": "trai",
+   "luc": 0.9,
+   "tam": [
+    0.42,
+    0.6,
+    0.46
+   ],
+   "mo": 0.5
+  },
+  {
+   "anh": "anh lam edit/owBvkDvz7bAABIoRCYvAa5AWPiMD2iAEBqPJ3~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "tu": -4,
+   "di": "tien",
+   "luc": 0.8,
+   "tam": [
+    0.47,
+    0.45,
+    0.55
+   ],
+   "mo": 0.5
+  },
+  {
+   "anh": "anh lam edit/ocAA0hEQIAgrs3AfUOFNHvA2Wt1bfAATDC59Ar~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 0,
+   "di": "lui",
+   "luc": 1,
+   "lo_dan": true
+  }
+ ],
+ "phu_de": [
+  {
+   "chu": "Khẩu súng luôn sạch bóng.",
+   "tu": -11.4,
+   "den": -8.4
+  },
+  {
+   "chu": "Tạp dề chưa một vết bẩn.",
+   "tu": -7.4,
+   "den": -4.4
+  },
+  {
+   "chu": "Và một việc nhà còn dang dở.",
+   "tu": -3.4,
+   "den": -0.4
+  }
+ ],
+ "kieu_anh": "tinh"
+}

@@ -2,7 +2,7 @@
 """DUNG KIEU PHIM (cinematic) tu anh chup: may quay di that trong canh (lop tach cua anh_3d), anh sang + mau phim chung ca clip,
 nhac co doan lang roi bung, phu de vai cau, ten phim hien lai o cuoi. Khong vien den tren duoi, khong chop, khong lac.
   python phim.py <plan.json> [--nhap] [--khung ra.jpg]      (--khung: to anh giua moi canh, khong dung video)
-Plan: {"ra","tieu_de","tieu_de_nhat","tai_khoan","anh_sang":"trailer|am|toi","nhac","bung": giay nhac bung,
+Plan: {"kieu_anh": "tinh" (mac dinh, giu nguyen tam anh) | "3d" (tach lop), "ra","tieu_de","tieu_de_nhat","tai_khoan","anh_sang":"trailer|am|toi","nhac","bung": giay nhac bung,
   "canh":[{"anh","tu": phach so voi luc bung (am = truoc),"tam":[x,y,rong] 0..1,"di":"tien|lui|trai|phai|nang","luc":1,"mo": giay hoa tan vao,"lo_dan": true}],
   "het": phach ket thuc, "phu_de":[{"chu","tu","den"}], "ten_cuoi": phach hien ten phim | null, "toi_truoc_bung": true}"""
 import os, sys, json, types
@@ -40,6 +40,27 @@ class Canh(A3.Canh):
         while luc > .15 and max(s.lo(s.cam(di, x, luc)) for x in (0, .5, 1)) > .02: luc *= .9
         return luc
 
+# anh tinh: sang giua, sang ria, ban kinh vung sang (theo be rong khung), gamma, mau, LUT + do manh
+TINH = {"trailer": (.90, .26, .95, 1.45, (.93, .99, 1.05), "G", .55), "am": (.98, .50, 1.10, 1.20, (1.05, .97, .86), "D", .25),
+        "toi": (.68, .045, .56, 1.55, (.94, .98, 1.05), "I", .35), "lo": (1.0, .24, 1.05, 1.45, (.95, .99, 1.05), "I", .35)}
+class CanhTinh:
+    """giu nguyen tam anh (khong tach mo hinh, khong ve nen): chi chinh sang + mau ca tam, zoom cham quanh mat"""
+    def __init__(s, path, tam=None, sang="trailer"):
+        import chu_the as CT
+        I = V.doc(path, 1800); s.h, s.w = h, w = I.shape[:2]; s.can = bool(tam); d = CT.diem_zoom(path); b = (CT.find(path) or {}).get("bbox")
+        if tam: x, y, r = tam; s.cw = min(r * w, w, h * W / H); s.cx, s.cy = x * w, y * h; s.dx, s.dy = s.cx, s.cy
+        else: s.cw = min(w, h * W / H); s.cx = ((b[0] + b[2]) / 2 if b else .5) * w; s.cy = h / 2; s.dx, s.dy = (d[0] * w, d[1] * h) if d else (s.cx, h * .3)
+        s.ch = s.cw * H / W; s.cx = float(np.clip(s.cx, s.cw / 2, w - s.cw / 2)); s.cy = float(np.clip(s.cy, s.ch / 2, h - s.ch / 2)); s.dx = float(np.clip(s.dx, s.cx - s.cw / 2, s.cx + s.cw / 2))
+        a, z, bk, gm, mau, l, lm = TINH[sang]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); gy = s.cy if tam else .55 * s.dy + .45 * s.cy
+        g = np.exp(-(((xx - s.cx) / (bk * s.cw)) ** 2 + ((yy - gy) / (bk * s.cw * 1.45)) ** 2)); g = z + (a - z) * g
+        s.I = LUT.apply(np.clip((I.astype(np.float32) / 255) ** gm * g[..., None] * np.float32(mau) * 255, 0, 255).astype(np.uint8), l, lm)
+    def cam(s, di, u, luc, nhanh=False):
+        e = 1 - (1 - u) ** 2.2 if nhanh else .55 * u + .45 * em(u); return 1 + .10 * luc * (1 - e if di in ("lui", "trai") else e)       # khong lia, khong nang: chi zoom vao / ra
+    def vua(s, di, luc): return min(luc, 1.2)
+    def ve(s, k):
+        q = W / s.cw * k; x0, y0 = s.dx - (s.dx - s.cx + s.cw / 2) / k, s.dy - (s.dy - s.cy + s.ch / 2) / k       # diem mat dung yen tren khung
+        return cv2.warpAffine(s.I, np.float32([[q, 0, -x0 * q], [0, q, -y0 * q]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
 def goc_toi():
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r = ((xx - W / 2) / (W * .72)) ** 2 + ((yy - H * .46) / (H * .66)) ** 2
     return (1 - .42 * np.clip(r, 0, 1.4) ** 1.5)[..., None].clip(.35, 1)
@@ -63,7 +84,7 @@ def main():
     for i, q in enumerate(Q):
         print("Dung canh %d/%d" % (i + 1, len(Q)), flush=True); p = q["anh"] if os.path.isabs(q["anh"]) else os.path.join(GOC, q["anh"]); ds = []
         for sg in ([P["anh_sang"]] + (["lo"] if q.get("lo_dan") else [])):
-            kh = (p, str(q.get("tam")), sg); kho[kh] = kho.get(kh) or Canh(p, q.get("tam"), q.get("sang", sg) if sg != "lo" else sg); ds.append(kho[kh])
+            kh = (p, str(q.get("tam")), sg); kho[kh] = kho.get(kh) or (Canh if P.get("kieu_anh") == "3d" else CanhTinh)(p, q.get("tam"), q.get("sang", sg) if sg != "lo" else sg); ds.append(kho[kh])
         C.append((ds, q.get("di", "tien"), ds[0].vua(q.get("di", "tien"), float(q.get("luc", 1)))))
     GT = goc_toi(); PD = [(gi(x["tu"]), gi(x["den"]), *lop_phu_de(x["chu"])) for x in P.get("phu_de", [])]
     tc = gi(P["ten_cuoi"]) if P.get("ten_cuoi") is not None else 1e9; rt, at = TC.render("nhat_anh", P["tieu_de"].upper(), P.get("tieu_de_nhat", ""))
