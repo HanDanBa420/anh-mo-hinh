@@ -183,7 +183,7 @@ def bo_nho():
 
 def ban_may():
     """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
-    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py") if os.path.isfile(os.path.join(TOOLS, f))]
+    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py") if os.path.isfile(os.path.join(TOOLS, f))]
 
 
 BAN_CHAY = ban_may()
@@ -264,6 +264,11 @@ def ds_nhac():
     except Exception:
         nhip = {}
     rows = []
+    try:
+        import loi_bai
+        co_loi = {k: len(v.get("cau") or []) for k, v in loi_bai.doc().items()}
+    except Exception:
+        co_loi = {}
     for f in sorted(co):
         if not f.lower().endswith((".mp3", ".m4a", ".wav", ".mp4")):
             continue
@@ -282,7 +287,7 @@ def ds_nhac():
                      "loai": r.get("loai", "") or ("loi_noi" if "LỜI NÓI" in f else ""), "id": m.group(1) if m else "",
                      "da_dung": da_dung.get(m.group(1), 0) if m else 0,
                      "moi": os.path.getmtime(os.path.join(DIRS["nhac"], f)),
-                     "nhip": (nhip.get(f) or {}).get("muc", ""), "trung": (nhip.get(f) or {}).get("trung")})
+                     "nhip": (nhip.get(f) or {}).get("muc", ""), "trung": (nhip.get(f) or {}).get("trung"), "ly": co_loi.get(loi_bai.khoa(f), 0) if co_loi else 0})
     return rows
 
 
@@ -853,7 +858,10 @@ class H(BaseHTTPRequestHandler):
                 import sao_luu
                 self._json({"o": ds_o_dia(), "nhom": [{"ma": k, "ten": v[0], "mo_ta": v[2], "mac_dinh": v[3]} for k, v in sao_luu.NHOM.items()]})
             elif u.path == "/api/lyric_ra":
-                self._json(json.load(open(os.path.join(ROOT, "_work", "lyric_ra.json"), encoding="utf-8")))
+                self._json(json.load(open(os.path.join(ROOT, "_work", "lyric_ra_bai.json" if q.get("bai") else "lyric_ra.json"), encoding="utf-8")))
+            elif u.path == "/api/loi_bai":
+                import loi_bai
+                self._json(loi_bai.lay(q.get("f", "")))
             elif u.path == "/api/song_nhac":
                 self._json(song_nhac(unquote(q.get("f", "")), float(q.get("dai", 20) or 20)))
             elif u.path == "/api/bo_nho":
@@ -929,14 +937,22 @@ class H(BaseHTTPRequestHandler):
                 jid = chay("dung", [PY, os.path.join(TOOLS, "beat_edit2.py"), plan], ra_file=ra,
                            ten="Dựng video: " + (d.get("tieu_de") or "MY GUNPLA"))
                 self._json({"id": jid, "plan": tuong_doi(plan)})
+            elif u.path == "/api/loi_bai":
+                import loi_bai
+                if not os.path.isfile(os.path.join(DIRS["nhac"], os.path.basename(d.get("f") or ""))):
+                    return self._json({"loi": "Không thấy bài này trong thư mục nhạc."}, 400)
+                self._json(loi_bai.luu(d["f"], d.get("cau"), d.get("loi_dan"), d.get("doan")))
             elif u.path == "/api/lyric_nghe":
                 fp = os.path.join(DIRS["nhac"], os.path.basename(d.get("nhac") or ""))
                 if not os.path.isfile(fp):
                     return self._json({"loi": "Chưa chọn bài nhạc."}, 400)
                 w = os.path.join(ROOT, "_work")
-                open(os.path.join(w, "lyric_loi.txt"), "w", encoding="utf-8").write(d.get("loi") or "")
-                cmd = [PY, os.path.join(TOOLS, "lyric.py"), "nghe", fp, os.path.join(w, "lyric_ra.json"), "--tu", "%.3f" % float(d.get("tu") or 0),
-                       "--dai", "%.3f" % float(d.get("dai") or 20), "--loi", os.path.join(w, "lyric_loi.txt")]
+                duoi = "_bai" if d.get("ca_bai") else ""      # ca bai (the Nhac) va 1 doan (the Dung video) ghi 2 file rieng
+                f_loi, f_ra = os.path.join(w, "lyric_loi%s.txt" % duoi), os.path.join(w, "lyric_ra%s.json" % duoi)
+                open(f_loi, "w", encoding="utf-8").write(d.get("loi") or "")
+                cmd = [PY, os.path.join(TOOLS, "lyric.py"), "nghe", fp, f_ra, "--loi", f_loi]
+                if not duoi:
+                    cmd += ["--tu", "%.3f" % float(d.get("tu") or 0), "--dai", "%.3f" % float(d.get("dai") or 20)]
                 if d.get("tieng") in ("en", "ja", "vi", "zh", "ko"):
                     cmd += ["--tieng", d["tieng"]]
                 self._json({"id": chay("lyric", cmd, ten="Canh giờ lyric")})

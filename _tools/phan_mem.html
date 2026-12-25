@@ -203,6 +203,7 @@ body.co_dock #viec{bottom:72px}
 .fr .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .tb{display:flex;gap:3px;flex:none}
 .fr .tb img{width:34px;height:46px;object-fit:cover;border-radius:3px;background:#000}
+#o_ds .lyr.nay{background:rgba(255,80,60,.16);border-radius:6px}#o_ds .lyr{padding:2px 4px;margin-top:3px}#m_loi{z-index:42;color-scheme:dark}
 #t_bst .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}#t_bst .bk{background:var(--pn);border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid transparent}#t_bst .bk:hover{border-color:var(--mu)}#t_bst .bk img,#t_bst .bk .tr{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#0c0c0e}#t_bst .bk div{padding:9px 11px}#t_bst .bk b{display:block}
 .b_tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.b_tt label,.b_tt textarea,.b_tt input{width:100%;box-sizing:border-box}.b_an{columns:4 190px;column-gap:8px}.b_an img{width:100%;display:block;margin:0 0 8px;border-radius:7px;cursor:zoom-in}
 #b_xem{position:fixed;inset:0;background:#08080a;z-index:60;display:none;align-items:center;justify-content:center}#b_xem.on{display:flex}#b_xem img,#b_xem video{max-width:100vw;max-height:100vh;object-fit:contain}#b_xem .b_dk{position:absolute;bottom:18px;left:0;right:0;display:flex;gap:8px;justify-content:center;transition:opacity .4s}#b_xem.an .b_dk{opacity:0}#b_xem.an{cursor:none}
@@ -399,6 +400,7 @@ body.co_dock #viec{bottom:72px}
       <span class="chip on" id="n_boloi">Bỏ bài có lời nói</span>
       <span class="chip" id="n_du">Đủ dài cho video (≥ độ dài đã đặt)</span>
       <span class="chip" id="n_chac" title="Bỏ bài nhịp khó bắt và bài đo ra quá chậm (cắt sẽ thưa)">Nhịp chắc (dễ cắt)</span>
+      <span class="chip" id="n_ly" title="Chỉ hiện bài đã lấy lời">🎤 Có lyric</span>
       <span class="chip" id="n_yt" title="Chỉ hiện bài đã gắn sao">⭐ Yêu thích</span>
     </div>
     <div id="n_moi" class="warn" style="display:none;margin-top:10px"></div>
@@ -586,6 +588,21 @@ body.co_dock #viec{bottom:72px}
     <button class="b" onclick="$('m_tm').classList.remove('on')">Hủy</button><button class="b p" id="m_tm_ok" onclick="chotThuMuc(TMP)">Chọn thư mục đang mở</button></div>
 </div></div>
 <div id="bao_ban" style="display:none;position:fixed;top:0;left:0;right:0;z-index:70;background:#8a1418;color:#fff;padding:9px 16px;justify-content:center;gap:14px;align-items:center;box-shadow:0 2px 12px rgba(0,0,0,.5)"></div>
+<div class="modal" id="m_loi"><div class="card" style="width:min(1060px,95vw);height:90vh;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:10px"><h2 id="o_ten" style="margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h2><span class="mu small" id="o_luu"></span><button class="b p" id="o_dung">Dùng bài này</button><button class="b s" onclick="dongLoi()">Đóng</button></div>
+  <div style="display:flex;gap:10px;align-items:center;margin:10px 0"><button class="b" id="o_phat" style="width:44px">▶</button><input type="range" id="o_tua" min="0" max="1" step="0.01" value="0" style="flex:1"><span class="mu small" id="o_gio" style="width:92px;text-align:right"></span></div>
+  <div id="o_chay" style="text-align:center;font-size:24px;font-weight:700;min-height:62px;display:flex;flex-direction:column;justify-content:center;background:#0c0d0f;border-radius:8px;padding:6px 12px;margin-bottom:10px"></div>
+  <div style="display:flex;gap:14px;flex:1;min-height:0">
+    <div style="width:310px;flex:none;overflow:auto;padding-right:4px">
+      <label class="f"><span>Lời bài hát (mỗi câu một dòng)</span><textarea id="o_loi" rows="9" placeholder="Có lời thì dán vào đây rồi bấm Lấy lời: chữ đúng 100%, máy chỉ canh giờ.&#10;&#10;Để trống: máy tự nghe rồi ghi lời, có thể sai vài chữ."></textarea></label>
+      <label class="f"><span>Tiếng hát</span><select id="o_tieng"><option value="">Tự nhận</option><option value="en">Anh</option><option value="ja">Nhật</option><option value="vi">Việt</option><option value="zh">Trung</option><option value="ko">Hàn</option></select></label>
+      <button class="b p" id="o_nghe" style="width:100%">🎤 Lấy lời cả bài</button><p class="mu small" id="o_mo" style="margin:6px 0 12px"></p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b s" id="o_file" title="File có sẵn giờ">📄 Mở .lrc / .srt</button><input type="file" id="o_f" accept=".lrc,.srt,.txt" style="display:none"><button class="b s" data-x="lrc">⬇ Lưu .lrc</button><button class="b s" data-x="srt">⬇ Lưu .srt</button></div>
+      <h3 style="margin:16px 0 4px">Chữ lệch nhạc?</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b s" data-d="-0.1">Sớm hơn 0,1s</button><button class="b s" data-d="0.1">Muộn hơn 0,1s</button><button class="b s" data-d="-0.5">Sớm 0,5s</button><button class="b s" data-d="0.5">Muộn 0,5s</button></div>
+      <h3 style="margin:16px 0 4px">Canh giờ bằng tay</h3><p class="mu small" style="margin:0 0 6px">Nhạc chạy, tới câu nào thì bấm phím <b>Cách</b> đúng lúc bắt đầu hát. <b>Enter</b> để tắt chữ ở đoạn không hát.</p><button class="b s" id="o_tay">Bắt đầu canh tay</button>
+    </div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column"><div style="display:flex;gap:6px;align-items:center"><b id="o_dem"></b><span style="flex:1"></span><button class="b s" id="o_lui" title="Ctrl+Z">↶ Hoàn tác</button><button class="b s" id="o_them">＋ Thêm câu ở đây</button><button class="b s" id="o_xoa">Xóa hết</button></div><div id="o_ds" style="overflow:auto;flex:1;margin-top:4px"></div></div>
+  </div></div></div>
 <div class="modal" id="m_bst"><div class="card" style="width:min(1000px,94vw)">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="b_mt"></h2><button class="b s" onclick="$('m_bst').classList.remove('on')">Đóng</button></div>
   <div id="b_mo"></div></div></div>
@@ -995,7 +1012,7 @@ async function apDuAn(j){ TM.d=j.thu_muc; $('d_tm').textContent=j.thu_muc; await
   for(const [id,v] of Object.entries(j.form||{})){const e=$(id); if(!e)continue; if(e.type=='checkbox')e.checked=v; else e.value=(id=='d_cd'&&v=='zoom')?'':v;}
   moTaChon(); $('ly_xt_o').innerHTML=$('td_xt_o').innerHTML=''; doiCo();
   if(typeof batNN=='function')batNN(); veAnhDung();
-  LY=j.ly||[]; LYF=j.ly_f||null; if(!('d_ly_k' in (j.form||{})))$('d_ly_loi').value='';
+  napLY.bo=Date.now(); napLY.f=null; LY=j.ly||[]; LYF=j.ly_f||null; if(!('d_ly_k' in (j.form||{})))$('d_ly_loi').value='';
   ND=null; await taiDoan(); if(j.doan&&ND){ND.st=j.doan.st;ND.tu=j.doan.tu;veDoan();} clearTimeout(nutNhac.t);
   if(j.tl&&!mat.length){ TL=j.tl; SEL=Math.min(SEL,TL.canh.length-1); HT=[];LL=[];nutHT(); $('tl_card').style.display='block'; veTL(); veED(); }
   else { TL=null; $('tl_card').style.display='none'; }
@@ -1014,7 +1031,7 @@ const mauBpm=b=>!b?'#777':b<115?'#7fc8ff':b<135?'#ffd166':'#ff7b6b';
 const goiY=b=>!b?'':b<115?'chill / điện ảnh':b<135?'hành động / công nghệ':'phonk / công nghệ';
 function veNhac(){ const t=$('n_tim').value.toLowerCase(), dai=+$('d_dai').value||20, on=id=>$(id).classList.contains('on');
   let ds=NHAC.filter(r=>r.file.toLowerCase().includes(t)&&(NK=='tat'||(NK=='cham'&&r.bpm&&r.bpm<115)||(NK=='vua'&&r.bpm>=115&&r.bpm<135)||(NK=='nhanh'&&r.bpm>=135))
-    &&(!on('n_chua')||!r.da_dung)&&(!on('n_boloi')||r.loai!='loi_noi')&&(!on('n_du')||r.dai>=dai+1)&&(!on('n_chac')||(r.nhip!='kho'&&r.nhip!='cham'))&&(!on('n_yt')||YT.has(r.file)));
+    &&(!on('n_chua')||!r.da_dung)&&(!on('n_boloi')||r.loai!='loi_noi')&&(!on('n_du')||r.dai>=dai+1)&&(!on('n_chac')||(r.nhip!='kho'&&r.nhip!='cham'))&&(!on('n_yt')||YT.has(r.file))&&(!on('n_ly')||r.ly));
   const sx=$('n_sx').value; ds.sort((a,b)=>sx=='moi'?b.moi-a.moi:sx=='bpm'?a.bpm-b.bpm:sx=='-bpm'?b.bpm-a.bpm:sx=='dai'?a.dai-b.dai:sx=='-dai'?b.dai-a.dai:(a.ten+a.tac_gia).localeCompare(b.ten+b.tac_gia));
   $('n_dem').textContent=ds.length+' / '+NHAC.length+' bài'+(YT.size?' · ⭐ '+YT.size:'');
   const chua=NHAC.filter(r=>!r.bpm||!r.dai||!r.nhip);
@@ -1027,9 +1044,9 @@ function veNhac(){ const t=$('n_tim').value.toLowerCase(), dai=+$('d_dai').value
       <div class="meta"><span class="bpm" style="background:${mauBpm(r.bpm)}">${r.bpm?Math.round(r.bpm)+' BPM':'? BPM'}</span><span class="tag">${r.dai?Math.round(r.dai)+'s':'?'}</span>
         ${r.bpm?`<span class="tag">${goiY(r.bpm)}</span>`:''}${r.loai=='loi_noi'?'<span class="tag dd">có lời nói</span>':''}${r.nhip=='kho'?`<span class="tag dd" title="Chỉ ${Math.round((r.trung||0)*100)}% điểm nhịp có tiếng trống rõ – cắt dễ lệch">⚠ nhịp khó bắt</span>`:r.nhip=='cham'?'<span class="tag dd" title="Máy đo ra nhịp chậm (thường là đo nửa nhịp) – video sẽ cắt thưa">⚠ đo ra chậm, cắt thưa</span>':r.nhip=='chac'?'<span class="tag">nhịp chắc</span>':''}${r.da_dung?`<span class="tag dd">đã dùng ${r.da_dung} lần</span>`:''}</div>
       <div class="prog"><b style="width:${NCUR==r.file&&NAU.duration?NAU.currentTime/NAU.duration*100:0}%"></b></div></div>
-    <button class="b s dg">Dùng</button></div>`).join('');
+    <div style="display:flex;flex-direction:column;gap:5px;flex:none"><button class="b s dg">Dùng</button><button class="b s ly" title="${r.ly?'Đã có '+r.ly+' câu, bấm để xem và sửa':'Lấy lời bài hát'}" ${r.ly?'style="color:#7fd48a"':''}>🎤 Lyric</button></div></div>`).join('');
   $('n_list').querySelectorAll('.mc').forEach(e=>{ const r=NHAC[+e.dataset.i];
-    e.querySelector('.pl').onclick=()=>ngheBai(r.file); e.querySelector('.dg').onclick=()=>dungBai(r);
+    e.querySelector('.pl').onclick=()=>ngheBai(r.file); e.querySelector('.dg').onclick=()=>dungBai(r); e.querySelector('.ly').onclick=()=>moLoi(r);
     e.querySelector('.yt').onclick=()=>{ YT.has(r.file)?YT.delete(r.file):YT.add(r.file); localStorage.setItem('nhac_yt',JSON.stringify([...YT])); veNhac(); };
     e.querySelector('.prog').onclick=ev=>tuaBai(ev,r.file);});}
 function ngheBai(f){ if(NCUR==f&&!NAU.paused){NAU.pause();veNhac();return;} if(NCUR!=f){NAU.src=tep('nhac/'+f);NCUR=f;} AU.pause(); NAU.play().then(veNhac);}
@@ -1044,12 +1061,16 @@ const trongDoan=c=>!ND||(c.het>ND.st&&c.t0<ND.st+ND.dai);
 function guiLY(){ const k=$('d_ly_k').value; if(!k||!ND||LYF!=ND.file)return null; const cau=LY.filter(c=>c.chu.trim()&&c.het>c.t0&&trongDoan(c)); return cau.length?{kieu:k,cau,co:+$('d_ly_co').value/100}:null; }
 function veLY(){ const co=!!ND; $('d_ly_can').style.display=co?'none':''; $('d_ly_box').style.display=co?'':'none';
   if(co&&LY.length&&LYF&&LYF!=ND.file){ LY=[]; LYF=null; }       // doi bai -> gio cu khong con dung
+  if(co&&!LY.length&&napLY.f!=ND.file){ const f=napLY.f=ND.file; if(Date.now()-(napLY.bo||0)>6000)napLY(f); }       // bai da lay loi o the Nhac -> nap san
   const n=(guiLY()||{cau:[]}).cau.length; $('d_ly_dem').textContent=n?`· ${n} câu`:''; $('d_ly_gc').style.display=LY.length?'':'none'; $('ly_xt_h').style.display=n?'':'none'; if(!n)$('ly_xt_o').innerHTML='';
   $('d_ly_ds').innerHTML=LY.map((c,i)=>`<div class="lyr ${trongDoan(c)?'':'ngoai'}" data-i="${i}" title="${trongDoan(c)?'':'Nằm ngoài đoạn nhạc đang chọn – không hiện'}"><button class="b s" data-a="nghe" title="Nghe từ câu này">▶</button><input type="number" step="0.1" data-k="t0" title="Giây bắt đầu (trong bài)" value="${(+c.t0).toFixed(2)}"><input type="number" step="0.1" data-k="het" title="Giây tắt" value="${(+c.het).toFixed(2)}"><input type="text" data-k="chu" value="${esc(c.chu).replace(/"/g,'&quot;')}"><select data-k="kieu" title="Kiểu riêng cho câu này"><option value="">chung</option><option value="bung">01</option><option value="doc">03</option><option value="dai">04</option></select><button class="b s" data-a="xoa" title="Bỏ câu này">✕</button></div>`).join('');
   $('d_ly_ds').querySelectorAll('.lyr').forEach(e=>{ const i=+e.dataset.i,c=LY[i]; e.querySelector('select').value=c.kieu||'';
-    e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ const k=x.dataset.k; if(k=='t0'){const l=+x.value-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+x.value; if(c.het<=c.t0)c.het=c.t0+1;} else c[k]=k=='het'?+x.value:x.value; LY.sort((a,b)=>a.t0-b.t0); veLY(); });
+    e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ const k=x.dataset.k; if(k=='t0'){const l=+x.value-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+x.value; if(c.het<=c.t0)c.het=c.t0+1;} else c[k]=k=='het'?+x.value:x.value; LY.sort((a,b)=>a.t0-b.t0); veLY(); luuLY(); });
     e.querySelector('[data-a=nghe]').onclick=()=>{ if(NCUR!=ND.file){NAU.src=tep('nhac/'+ND.file);NCUR=ND.file;} AU.pause(); const go=()=>{NAU.currentTime=Math.max(0,c.t0-0.3);NAU.play();}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true}); };
-    e.querySelector('[data-a=xoa]').onclick=()=>{LY.splice(i,1);veLY();}; }); }
+    e.querySelector('[data-a=xoa]').onclick=()=>{LY.splice(i,1);veLY();luuLY();}; }); }
+async function napLY(f){ const o=await api('/api/loi_bai?f='+encodeURIComponent(f)); if(o.loi===undefined||!o.cau||!o.cau.length||!ND||ND.file!=f||LY.length)return; LY=o.cau; LYF=f; veLY(); }
+// sua o buoc 2 thi luu nguoc ve loi cua bai, chi thay phan nam trong doan nhac dang chon
+function luuLY(){ if(!ND||LYF!=ND.file)return; clearTimeout(luuLY.t); const d={f:LYF,cau:LY,doan:[ND.st,ND.st+ND.dai]}; luuLY.t=setTimeout(async()=>{ const o=await api('/api/loi_bai',d); const r=NHAC.find(x=>x.file==d.f); if(r&&o.cau)r.ly=o.cau.length; },700); }
 // co chu: keo thanh -> doi so % va ve lai khung xem thu neu dang mo
 function doiCo(){ $('ly_cov').textContent=$('d_ly_co').value+'%'; $('td_cov').textContent=$('d_td_co').value+'%';
   clearTimeout(doiCo.t); doiCo.t=setTimeout(()=>{ for(const k of ['ly','td'])if($(k+'_xt_o').innerHTML&&doiCo[k]!=$('d_'+k+'_co').value)xemChu(k); },450); }
@@ -1066,15 +1087,15 @@ async function ngheLY(){ if(!ND)return; if(LY.length&&!confirm('Canh giờ lại
   const file=ND.file,b=$('d_ly_nut'); b.disabled=true; b.textContent='Đang nghe… (khoảng 20–40 giây)';
   const xong=()=>{b.disabled=false;b.textContent='✨ Tự canh giờ';};
   const r=await api('/api/lyric_nghe',{nhac:file,tu:ND.st,dai:ND.dai,loi:$('d_ly_loi').value,tieng:$('d_ly_t').value}); if(r.loi){xong();return alert(r.loi);}
-  theoDoi(r.id,'Canh giờ lyric',null,async j=>{ xong(); if(j.trang_thai!='xong')return; document.querySelectorAll('#viec .job.xong').forEach(e=>{if(e.querySelector('.hd b').textContent=='Canh giờ lyric')e.remove();}); const o=await api('/api/lyric_ra'); if(o.loi)return alert(o.loi); if(!ND||ND.file!=file)return; LY=o.cau; LYF=file; if(!$('d_ly_k').value)$('d_ly_k').value='bung'; veLY(); }); }
+  theoDoi(r.id,'Canh giờ lyric',null,async j=>{ xong(); if(j.trang_thai!='xong')return; document.querySelectorAll('#viec .job.xong').forEach(e=>{if(e.querySelector('.hd b').textContent=='Canh giờ lyric')e.remove();}); const o=await api('/api/lyric_ra'); if(o.loi)return alert(o.loi); if(!ND||ND.file!=file)return; LY=o.cau; LYF=file; if(!$('d_ly_k').value)$('d_ly_k').value='bung'; veLY(); luuLY(); }); }
 // ---- chon doan nhac: song am + khung doan dai = do dai video, keo de doi giay bat dau (bam phach 1)
-let ND=null, NDKEO=null;
+let ND=null, NDKEO=null, LYST=null;
 async function taiDoan(){ const v=$('d_nhac').value.trim(); if(!v||$('d_nn').checked){ND=null;$('d_doan').style.display='none';veDoan.k='';veLY();return;}
   if(!NHAC.length)await taiNhac(); const r=NHAC.find(x=>x.id==v||x.file==v)||NHAC.find(x=>x.file.includes(v)); if(!r){ND=null;$('d_doan').style.display='none';veDoan.k='';veLY();return;}
   const dai=+$('d_dai').value||20; const cu=ND&&ND.file==r.file?ND:null;
   $('d_doan').style.display='block'; $('d_doan_ch').textContent='đang đọc bài…';
   const s=await api('/api/song_nhac?f='+encodeURIComponent(r.file)+'&dai='+dai); if(s.loi){$('d_doan_ch').textContent=s.loi;return;}
-  ND=Object.assign(s,{file:r.file,dai,st:cu&&!cu.tu?Math.min(cu.st,Math.max(0,s.dur-dai)):s.tot,tu:!cu||cu.tu}); veDoan();}
+  ND=Object.assign(s,{file:r.file,dai,st:cu&&!cu.tu?Math.min(cu.st,Math.max(0,s.dur-dai)):s.tot,tu:!cu||cu.tu}); if(LYST&&LYST.f==r.file){ const t=LYST.t-1.6, ps=ND.beat.filter((b,i)=>ND.phach1[i]&&b<=t+.05); ND.st=Math.max(0,Math.min(ps.length?ps[ps.length-1]:Math.max(0,t),Math.max(0,ND.dur-dai))); ND.tu=false; } LYST=null; veDoan();}
 function veDoan(){ if(!ND)return; const kl=ND.file+ND.st+'/'+ND.dai; if(veDoan.k!=kl){veDoan.k=kl; veLY();} const cv=$('d_doan_cv'),w=cv.clientWidth||600; cv.width=w; const g=cv.getContext('2d'),h=cv.height,X=t=>t/ND.dur*w;
   g.clearRect(0,0,w,h); const n=ND.env.length;
   ND.beat.forEach((b,i)=>{if(ND.phach1[i]){g.fillStyle='rgba(255,255,255,.10)';g.fillRect(X(b),0,1,h);}});
@@ -1367,6 +1388,38 @@ async function chayCC(){ if(!ACHON.length&&!(CC=='xoay_360'&&$('o_vid').value))r
     const st=ten(dau).replace(/\.[^.]+$/,'').slice(0,30); const kq=j.ket_qua.find(x=>/\.(jpg|png)$/i.test(x)&&ten(x).startsWith(st)&&!/_mat_na|_xem|_phan_tich|_so_sanh/.test(x))||null;
     if(TOOLS[cc].ss&&kq&&cc==CC&&ACHON[0]==dau){ const im=await taiAnh(tep(kq)+'&v='+Date.now()); if(im){ AN.sau=im; AN.kq=kq; AN.chia=0.5; AN.net=[]; $('a_lai').style.display=''; $('a_mo').style.display=''; veCA(); $('a_cv').scrollIntoView({behavior:'smooth',block:'center'}); } } });}
 window.addEventListener('resize',()=>{ if($('t_anh').classList.contains('on'))veCA(); if($('t_raw').classList.contains('on'))veR(); });
+
+// ================= LOI BAI HAT (the Nhac): lay loi ca bai, nghe chay chu, canh tay, luu theo bai
+const LB={r:null,cau:[],nay:-2,tay:null,cu:[],hen:null,ban:null}; const gl=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+async function moLoi(r){ LB.r=r; LB.cu=[]; LB.tay=null; LB.nay=-2; $('o_ten').textContent='🎤 '+(r.ten||r.file); $('o_ten').title=r.file; $('o_luu').textContent=''; const o=await api('/api/loi_bai?f='+encodeURIComponent(r.file)); if(!o.cau)return alert(o.loi); LB.cau=o.cau; $('o_loi').value=o.loi||''; $('m_loi').classList.add('on'); if(NCUR!=r.file){ NAU.pause(); NAU.src=tep('nhac/'+r.file); NCUR=r.file; }
+  nutLoi(); veLoi(); clearInterval(LB.hen); LB.hen=setInterval(chayLoi,60); }
+function dongLoi(){ clearInterval(LB.hen); ketTay(); NAU.pause(); $('m_loi').classList.remove('on'); veNhac(); }
+function nutLoi(){ const b=$('o_nghe'), ban=LB.ban; b.disabled=!!ban; b.textContent=ban?'Đang nghe…':'🎤 Lấy lời cả bài'; const s=Math.round(((LB.r&&LB.r.dai)||60)*.5+10); $('o_mo').textContent=ban&&ban!=LB.r.file?'Đang lấy lời cho bài khác, xong mới làm bài này được.':ban?'Cứ để đó, đóng cửa sổ này cũng được, xong tự lưu.':'Chạy ngay trên máy, bài này khoảng '+(s<90?s+' giây':Math.round(s/60)+' phút')+'. Bài không có tiếng hát thì sẽ báo không nghe thấy lời.'; }
+function luuLoi(ngay){ const r=LB.r,d={f:r.file,cau:LB.cau,loi_dan:$('o_loi').value}; clearTimeout(luuLoi.t); $('o_luu').textContent='Đang lưu…'; luuLoi.t=setTimeout(async()=>{ const o=await api('/api/loi_bai',d); if(o.cau){ r.ly=o.cau.length; if(LB.r==r)$('o_luu').textContent='Đã lưu'; if(LYF==r.file||(ND&&ND.file==r.file)){ LY=o.cau.map(c=>({...c})); LYF=r.file; veLY(); } } else $('o_luu').textContent='Chưa lưu được: '+o.loi; },ngay?0:500); }
+const nhoLoi=()=>{ LB.cu.push(JSON.stringify(LB.cau)); if(LB.cu.length>60)LB.cu.shift(); }; function luiLoi(){ const c=LB.cu.pop(); if(c){ LB.cau=JSON.parse(c); veLoi(); luuLoi(); } }
+function veLoi(){ const ds=$('o_ds'); LB.nay=-2; $('o_dem').textContent=LB.cau.length?LB.cau.length+' câu':''; ds.innerHTML=LB.cau.map((c,i)=>`<div class="lyr" data-i="${i}"><button class="b s" data-a="nghe" title="Nghe từ câu này">▶</button><input type="number" step="0.1" data-k="t0" title="Giây bắt đầu" value="${c.t0<9000?(+c.t0).toFixed(2):''}"><input type="number" step="0.1" data-k="het" title="Giây tắt" value="${c.het<9000?(+c.het).toFixed(2):''}"><input type="text" data-k="chu" value="${esc(c.chu).replace(/"/g,'&quot;')}"><button class="b s" data-a="tu" title="Dựng video bắt đầu ngay trước câu này">🎬</button><button class="b s" data-a="gop" title="Gộp với câu sau">⤵</button><button class="b s" data-a="xoa" title="Bỏ câu này">✕</button></div>`).join('')||'<p class="mu">Chưa có lời. Dán lời hoặc để trống rồi bấm <b>Lấy lời cả bài</b>.</p>';
+  ds.querySelectorAll('.lyr').forEach(e=>{ const i=+e.dataset.i,c=LB.cau[i]; e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ nhoLoi(); const k=x.dataset.k; if(k=='chu')c.chu=x.value; else if(k=='het')c.het=Math.max(+x.value,c.t0+.1); else doiGio(c,+x.value-c.t0,true); LB.cau.sort((a,b)=>a.t0-b.t0); veLoi(); luuLoi(); });
+    e.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a=='nghe'){ NAU.currentTime=Math.max(0,c.t0-.3); NAU.play(); return; } if(a=='tu'){ dongLoi(); LYST={f:LB.r.file,t:c.t0}; dungBai(LB.r); setTimeout(()=>moBuoc(2,true),300); return; } nhoLoi(); if(a=='xoa')LB.cau.splice(i,1); else { const n=LB.cau[i+1]; if(!n)return; const lien=/[\u3040-\u30ff\u4e00-\u9fff]$/.test(c.chu)?'':' '; c.chu=(c.chu+lien+n.chu).trim(); c.gio=c.gio&&n.gio?c.gio.concat(n.gio):undefined; c.het=n.het; LB.cau.splice(i+1,1); } veLoi(); luuLoi(); }); }); }
+function doiGio(c,l,rieng){ if(c.gio)c.gio=c.gio.map(g=>+Math.max(0,g+l).toFixed(2)); c.t0=+Math.max(0,c.t0+l).toFixed(2); if(!rieng)c.het=+(c.het+l).toFixed(2); if(c.het<=c.t0)c.het=+(c.t0+1).toFixed(2); }
+function chayLoi(){ const t=NAU.currentTime,d=NAU.duration||(LB.r&&LB.r.dai)||1; $('o_phat').textContent=NAU.paused?'▶':'❚❚'; if(!LB.keo)$('o_tua').value=t/d; $('o_gio').textContent=gl(t)+' / '+gl(d);
+  if(LB.tay){ const c=LB.cau[LB.tay.i], p=LB.cau[LB.tay.i-1]; const k='t'+LB.tay.i; if(LB.nay!==k){ LB.nay=k; $('o_chay').innerHTML=c?`<div class="mu" style="font-size:14px;font-weight:400">${p?esc(p.chu):'Chuẩn bị'}</div><div style="color:#ffb36b">Bấm Cách khi hát: ${esc(c.chu)}</div>`:'Hết câu'; sangCau(LB.tay.i); } if(!c||NAU.ended)ketTay(true); return; }
+  let i=-1; LB.cau.forEach((c,j)=>{ if(c.t0<=t+.02&&c.het>t)i=j; }); const c=LB.cau[i]; if(i!==LB.nay){ LB.nay=i; sangCau(i); }
+  const n=LB.cau.find(x=>x.t0>t); let h=''; if(c){ const w=/[\u3040-\u30ff\u4e00-\u9fff]/.test(c.chu)?null:c.chu.split(/\s+/); h=w&&c.gio&&c.gio.length==w.length?w.map((x,j)=>`<span style="color:${c.gio[j]<=t+.02?'#fff':'#666'}">${esc(x)}</span>`).join(' '):esc(c.chu); }
+  const ht=`<div>${h||'&nbsp;'}</div><div class="mu" style="font-size:14px;font-weight:400">${n?esc(n.chu):'&nbsp;'}</div>`; if(LB.ht!==ht){ LB.ht=ht; $('o_chay').innerHTML=ht; } }
+function sangCau(i){ $('o_ds').querySelectorAll('.nay').forEach(e=>e.classList.remove('nay')); const e=$('o_ds').querySelector(`.lyr[data-i="${i}"]`); if(e){ e.classList.add('nay'); if(!$('o_ds').contains(document.activeElement))e.scrollIntoView({block:'nearest'}); } }
+function batTay(){ if(LB.tay)return ketTay(true); const d=$('o_loi').value.split(/\n/).map(x=>x.replace(/\[[^\]]*\]/g,'').trim()).filter(Boolean); if(!LB.cau.length&&!d.length)return alert('Dán lời vào ô bên trái trước, mỗi câu một dòng.'); nhoLoi(); if(!LB.cau.length){ LB.cau=d.map((chu,i)=>({chu,t0:9000+i*2,het:9001.9+i*2})); veLoi(); }
+  const t=NAU.currentTime, i=t>1?Math.max(0,LB.cau.findIndex(c=>c.het>t)):0; LB.tay={i}; LB.nay=-2; LB.ht=''; $('o_tay').textContent='Xong, dừng canh tay'; document.activeElement&&document.activeElement.blur(); if(i==0)NAU.currentTime=0; NAU.play(); }
+function ketTay(luu){ if(!LB.tay)return; LB.tay=null; LB.nay=-2; LB.ht=''; $('o_tay').textContent='Bắt đầu canh tay'; NAU.pause(); LB.cau=LB.cau.filter(c=>c.t0<9000); LB.cau.sort((a,b)=>a.t0-b.t0); veLoi(); if(luu!==undefined||LB.cau.length)luuLoi(true); }
+function goTay(enter){ const t=+Math.max(0,NAU.currentTime-.08).toFixed(2), T=LB.tay, p=LB.cau[T.i-1], c=LB.cau[T.i]; if(p&&(enter||p.het>t))p.het=Math.max(t,p.t0+.1); if(enter||!c)return; const dai=c.t0>=9000?4:Math.max(1,c.het-c.t0); delete c.gio; c.t0=t; c.het=+(t+dai).toFixed(2); T.i++; if(T.i>=LB.cau.length)setTimeout(()=>LB.tay&&ketTay(true),900); }
+async function layLoi(){ const r=LB.r; if(LB.cau.length&&!confirm('Lấy lại lời sẽ thay các câu đang có. Tiếp tục?'))return; const k=await api('/api/lyric_nghe',{nhac:r.file,ca_bai:1,loi:$('o_loi').value,tieng:$('o_tieng').value}); if(k.loi)return alert(k.loi); const dan=$('o_loi').value; LB.ban=r.file; nutLoi();
+  theoDoi(k.id,'Lấy lời: '+(r.ten||r.file).slice(0,30),null,async j=>{ LB.ban=null; if(LB.r)nutLoi(); if(j.trang_thai!='xong')return; const o=await api('/api/lyric_ra?bai=1'); if(!o.cau)return alert(o.loi); if(LB.r==r&&$('m_loi').classList.contains('on')){ nhoLoi(); LB.cau=o.cau; veLoi(); luuLoi(true); } else { const x=await api('/api/loi_bai',{f:r.file,cau:o.cau,loi_dan:dan}); if(x.cau){ r.ly=x.cau.length; veNhac(); } } }); }
+function xuatLoi(k){ if(!LB.cau.length)return alert('Bài này chưa có lời.'); const p=(n,l=2)=>String(n).padStart(l,'0'), L=t=>`[${p(Math.floor(t/60))}:${(t%60).toFixed(2).padStart(5,'0')}]`, S=t=>{ const m=Math.round(t*1000); return `${p(Math.floor(m/36e5))}:${p(Math.floor(m/6e4)%60)}:${p(Math.floor(m/1000)%60)},${p(m%1000,3)}`; };
+  const s=k=='lrc'?LB.cau.map((c,i)=>{ const n=LB.cau[i+1]; return L(c.t0)+c.chu+(!n||n.t0-c.het>.3?'\n'+L(c.het):''); }).join('\n'):LB.cau.map((c,i)=>`${i+1}\n${S(c.t0)} --> ${S(c.het)}\n${c.chu}\n`).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'})); a.download=(LB.r.ten||LB.r.file).replace(/[<>:"/\\|?*]+/g,' ').trim()+'.'+k; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+{ $('n_ly').onclick=()=>{ $('n_ly').classList.toggle('on'); veNhac(); }; $('o_nghe').onclick=layLoi; $('o_tay').onclick=batTay; $('o_lui').onclick=luiLoi; $('o_phat').onclick=()=>NAU.paused?NAU.play():NAU.pause(); $('o_dung').onclick=()=>{ dongLoi(); dungBai(LB.r); }; $('o_file').onclick=()=>$('o_f').click(); $('o_f').onchange=async e=>{ const f=e.target.files[0]; if(!f)return; $('o_loi').value=await f.text(); e.target.value=''; layLoi(); }; $('o_loi').onchange=()=>luuLoi();
+  $('o_tua').onpointerdown=()=>LB.keo=1; $('o_tua').onchange=()=>LB.keo=0; $('o_tua').oninput=()=>{ if(NAU.duration)NAU.currentTime=+$('o_tua').value*NAU.duration; }; $('o_xoa').onclick=()=>{ if(!LB.cau.length||!confirm('Xóa hết các câu của bài này?'))return; nhoLoi(); LB.cau=[]; veLoi(); luuLoi(); };
+  $('o_them').onclick=()=>{ nhoLoi(); const t=+NAU.currentTime.toFixed(2); LB.cau.push({chu:'',t0:t,het:+(t+2).toFixed(2)}); LB.cau.sort((a,b)=>a.t0-b.t0); veLoi(); const i=LB.cau.findIndex(c=>c.t0==t&&!c.chu); $('o_ds').querySelector(`.lyr[data-i="${i}"] input[type=text]`).focus(); };
+  document.querySelectorAll('#m_loi [data-d]').forEach(b=>b.onclick=()=>{ if(!LB.cau.length)return; nhoLoi(); LB.cau.forEach(c=>doiGio(c,+b.dataset.d)); veLoi(); luuLoi(); }); document.querySelectorAll('#m_loi [data-x]').forEach(b=>b.onclick=()=>xuatLoi(b.dataset.x));
+  addEventListener('keydown',e=>{ if(!$('m_loi').classList.contains('on'))return; const go=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!='range'; if(LB.tay&&(e.key==' '||e.key=='Enter')){ if(!e.repeat)goTay(e.key=='Enter'); } else if(e.key=='Escape')dongLoi(); else if(go)return; else if(e.key==' ')$('o_phat').onclick(); else if(e.ctrlKey&&e.key.toLowerCase()=='z')luiLoi(); else if(e.key=='ArrowLeft'||e.key=='ArrowRight')NAU.currentTime=Math.max(0,NAU.currentTime+(e.key=='ArrowLeft'?-3:3)); else return; e.preventDefault(); e.stopImmediatePropagation(); },true); }
 
 // ================= BO SUU TAP
 const BS={ds:[],t:null,x:null,i:0,hen:null,chon:new Set()}; const bsL=async d=>{ const r=await api('/api/bst',d); if(r&&r.loi){ alert(r.loi); return null; } return r; };

@@ -48,6 +48,8 @@ def nghe(path, tu=0.0, dai=None, tieng=None):
                                condition_on_previous_text=False, vad_filter=False, temperature=[0.0, 0.4])
         out, d = [], 0.0
         for i, s in enumerate(segs):
+            if dai is None or dai > 45:                       # nghe ca bai: bao tien do
+                print("TIEN_DO %d/%d" % (min(s.end, len(au) / 16000), len(au) / 16000), flush=True)
             if s.no_speech_prob > 0.8 and s.avg_logprob < -1.0:
                 continue
             for w in s.words or []:
@@ -62,7 +64,8 @@ def nghe(path, tu=0.0, dai=None, tieng=None):
                     out.append({"chu": chu, "t0": round(max(0.0, t0), 3), "t1": round(t1, 3), "doan": i})
         if d > diem:
             tot, diem = out, d
-        if len(tot) >= 0.6 * (dai or len(au) / 16000):       # du chu roi, khoi nghe lai
+        s_ = dai or len(au) / 16000
+        if len(tot) >= (0.6 if s_ <= 45 else 0.25) * s_:       # du chu roi, khoi nghe lai
             break
     return tot
 
