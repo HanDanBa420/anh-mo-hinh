@@ -5,7 +5,7 @@ D = os.path.dirname(os.path.abspath(__file__)); doc = lambda f: open(os.path.joi
 css = s[s.index("<style>") + 7:s.index("</style>")]; luat = re.search(r'<script id="luat">([\s\S]*?)</script>', s).group(1); ma = s[s.rindex("<script>") + 8:s.rindex("</script>")]
 def lay(a, b): i = ma.index(a); return ma[i:ma.index(b, i)]
 dau = lay("const $=x=>", "/* do anh:"); dau = re.sub(r",nho=\(p,w=640\)=>.*?;\n", ";\n", dau)
-the, tran, het = lay("const veThe=", "/* chi so chot"), lay("const luuVan=", "async function vaoTang"), lay("let LOI=''", "\ndau();")
+the, tran, het = lay("const veThe=", "/* chi so chot"), lay("const luuVan=", "async function vaoTang"), lay("let LOI=''", "\n/* mo thang tep")
 g = j.replace("/*NOI*/", dau + the + tran + het); g = g.replace("$('luat_').onclick=()=>alert(", "$('luat_').onclick=()=>bao("); a, b = g.split("/* doi thu khong co anh", 1); g = a + "/* doi thu khong co anh" + b.replace("localStorage", "LS")
 assert "alert(" not in g and "prompt(" not in g and "/api/" not in g and "function vaoTang" in g
 css += """h2{font-size:20px;margin:26px 0 2px}label{display:block}input[type=text]{font:16px "Segoe UI",sans-serif;width:100%;margin-top:6px;padding:11px;border-radius:10px;border:1px solid var(--ln);background:#101114;color:var(--tx)}button{min-height:44px}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
