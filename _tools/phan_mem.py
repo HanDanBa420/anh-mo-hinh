@@ -139,6 +139,7 @@ NHOM_DON = [
     ("thu_cu", "Đồ thử nghiệm cũ", "Ảnh, video, dữ liệu Claude tạo ra lúc thử công cụ, giờ không công cụ nào dùng nữa.",
      ["_work/" + x for x in ("sr_test", "prep_test", "raw_test", "test_clips", "text_test", "hoc_hau_ky", "o_maid", "rx_out", "tach_nen_khong_khe", "tach_nen_truoc",
                              "anh_dong_professional", "anh_dong_toc_bay_chop_mat", "anh_dong_toc_cam_chop_mat")], ("_work", r".*\.(npy|jpg|png|mp4|wav)$"), True),
+    ("anh_3d", "Nền đã vẽ bù của Ảnh 3D", "Dựng lại cùng ảnh sẽ chậm thêm khoảng 10 giây.", ["_work/anh_3d"], None, True),
     ("net", "Ảnh đã làm nét AI", "Chỉ cần khi dựng có làm nét AI; tạo lại khi cần (khá lâu).", ["_work/net"], None, True),
     ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen"], None, False),
     ("sao_luu", "Bản sao lưu công cụ cũ", "Bản chép tay trước mỗi lần sửa; lịch sử vẫn còn đủ trong git.", [],
@@ -727,6 +728,14 @@ def cong_cu(d):
             raise ValueError("Chọn ít nhất 2 ảnh" + (" lấy nét khác chỗ" if ten == "ghep_net" else ": ảnh số 1 là ảnh chuẩn, các ảnh sau được chỉnh theo"))
         cmds = [[PY, T(ten + ".py")] + fs + (["--manh", str(float(tc.get("manh", 0.8)))] if ten == "dong_tong" else [])]
         ra = [os.path.join(KQ, "ghep net" if ten == "ghep_net" else "chinh anh")]
+    elif ten == "anh_3d":
+        lp = os.path.join(ROOT, "_work", "anh_3d_ds.txt")
+        with open(lp, "w", encoding="utf-8") as h:
+            h.write("\n".join(fs[:12]))
+        k = tc.get("kieu") if tc.get("kieu") in ("luot", "tien", "gian", "nang", "chu", "den") else "tu_dong"
+        cmds = [[PY, T("anh_3d.py"), "@" + lp, "--kieu", k, "--luc", str(min(max(float(tc.get("luc") or 1), .3), 1.6)), "--chu=" + str(tc.get("chu", ""))[:24], "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")),
+                 "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai") or 15), 6), 40))] + (["--nhap"] if tc.get("nhap") else [])]
+        ra = [DIRS["video"]]
     elif ten == "dung_hinh":
         if len(fs) < 6:
             raise ValueError("Cần ít nhất 6 tấm, nên từ 40 tấm trở lên")
