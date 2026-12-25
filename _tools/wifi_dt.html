@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xưởng edit mô hình</title>
+<style>body{margin:0;background:#17171a;color:#ededf0;font:15px/1.5 system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:14px}h1{font-size:19px;margin:4px 0 8px}</style></head><body><main><h1>Xưởng edit mô hình</h1><div id="o"></div><p id="app"></p></main>
+<script>/*MA*/
+const m=(location.hash.match(/m=(\d{6})/)||[])[1]; history.replaceState(null,'','/'); if(m&&/Android/.test(navigator.userAgent)&&!MTINH.g){ const a=document.createElement('a'); a.href='gocchup://ghep?h='+location.host+'&m='+m; a.textContent='Ghép với app Góc chụp thay cho trình duyệt'; a.style.color='#8fb4ff'; const b=document.createElement('button'); b.className='mtb'; b.textContent='Ghép với trình duyệt này'; b.onclick=()=>{ b.remove(); app.remove(); MTINH.ve(o,{m}); }; o.append(b); app.append(a); } else MTINH.ve(o,m?{m}:null);
+</script></body></html>

@@ -218,6 +218,7 @@ body.co_dock #viec{bottom:72px}
     <button data-t="kq">Kết quả</button>
   </nav>
   <span style="flex:1"></span>
+  <button class="b s" id="wf_nut" onclick="moWifi()" title="Gửi ảnh từ điện thoại vào máy tính, xem video trên điện thoại">📱 Nối điện thoại</button>
   <div class="small" style="display:flex;gap:6px;align-items:center;white-space:nowrap" title="Âm lượng nghe nhạc / xem video trong phần mềm (không đổi âm lượng video xuất ra)">
     <button class="b s" id="al_tat" onclick="tatTieng()" style="min-width:34px">🔊</button>
     <input type="range" id="al" min="0" max="100" step="1" value="80" style="width:110px" oninput="datAmLuong(+this.value)"><span id="al_so" class="mu" style="width:34px">80%</span></div>
@@ -577,6 +578,9 @@ body.co_dock #viec{bottom:72px}
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span class="mu">Bấm thư mục để mở bên trong · bấm <b>Chọn</b> (hoặc nhấp đúp) để dùng luôn</span><span style="flex:1"></span>
     <button class="b" onclick="$('m_tm').classList.remove('on')">Hủy</button><button class="b p" id="m_tm_ok" onclick="chotThuMuc(TMP)">Chọn thư mục đang mở</button></div>
 </div></div>
+<div class="modal" id="m_wifi"><div class="card" style="width:min(640px,94vw)">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>📱 Nối điện thoại</h2><button class="b s" onclick="dongWifi()">Đóng</button></div>
+  <div id="wf_o"></div></div></div>
 <div class="modal" id="m_nhac"><div class="card" style="width:min(1100px,94vw)" id="m_nhac_c">
   <h2 style="display:flex;align-items:center;gap:8px">Chọn nhạc <span class="mu small">– bấm ▶ để nghe, bấm <b>Dùng</b> để chọn bài · Esc để đóng</span><span style="flex:1"></span><button class="b s" onclick="dongChonNhac()">Đóng</button></h2>
 </div></div>
@@ -1348,6 +1352,22 @@ async function chayCC(){ if(!ACHON.length&&!(CC=='xoay_360'&&$('o_vid').value))r
     const st=ten(dau).replace(/\.[^.]+$/,'').slice(0,30); const kq=j.ket_qua.find(x=>/\.(jpg|png)$/i.test(x)&&ten(x).startsWith(st)&&!/_mat_na|_xem|_phan_tich|_so_sanh/.test(x))||null;
     if(TOOLS[cc].ss&&kq&&cc==CC&&ACHON[0]==dau){ const im=await taiAnh(tep(kq)+'&v='+Date.now()); if(im){ AN.sau=im; AN.kq=kq; AN.chia=0.5; AN.net=[]; $('a_lai').style.display=''; $('a_mo').style.display=''; veCA(); $('a_cv').scrollIntoView({behavior:'smooth',block:'center'}); } } });}
 window.addEventListener('resize',()=>{ if($('t_anh').classList.contains('on'))veCA(); if($('t_raw').classList.contains('on'))veR(); });
+
+// ================= NOI DIEN THOAI QUA WI-FI
+const WF={thay:null,hen:null}; const wfLenh=async d=>{ const r=await api('/api/wifi',d); if(r.loi){ alert(r.loi); return; } veWifi(r); };
+function moWifi(){ $('m_wifi').classList.add('on'); $('wf_o').innerHTML='<p class="mu">Đang xem mạng…</p>'; napWifi(); } function dongWifi(){ $('m_wifi').classList.remove('on'); WF.kieu=''; henWifi(); }
+async function napWifi(){ let r; try{ r=await api('/api/wifi'); }catch(e){ return henWifi(); } if(!r||r.loi)return; veWifi(r); }
+function henWifi(b){ clearTimeout(WF.hen); if(b!==undefined)WF.bat=b; if(WF.bat)WF.hen=setTimeout(napWifi,$('m_wifi').classList.contains('on')?2500:6000); }
+function veWifi(r){ $('wf_nut').textContent=r.bat?'📱 Đang nối điện thoại':'📱 Nối điện thoại'; $('wf_nut').style.borderColor=r.bat?'#53d67f':'';
+  const moi=r.nhan.filter(x=>WF.thay!==null&&x.luc>WF.thay); if(moi.length){ const e=document.createElement('div'); e.className='job'; const tm=[...new Set(moi.map(x=>x.p.replace(/\/[^/]*$/,'')))]; e.innerHTML=`<div class="hd"><b class="small">📱 Nhận ${moi.length} tệp từ điện thoại</b><button class="b s">×</button></div><div class="small mu">Vào thư mục ${esc(tm.join(', '))}. Bấm Tải lại ở lưới ảnh để thấy.</div>`; e.querySelector('button').onclick=()=>e.remove(); $('viec').prepend(e); } WF.thay=r.nhan.length?r.nhan[r.nhan.length-1].luc:0;
+  henWifi(r.bat); if(!$('m_wifi').classList.contains('on'))return; const k=JSON.stringify([r.bat,r.ma,r.ip,r.may,r.nhan.length,!!r.thay,r.tu_bat]); if(k==WF.kieu)return; WF.kieu=k;
+  const may=r.may.length?`<h3 style="margin:14px 0 4px">Điện thoại đã ghép</h3>`+r.may.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span>${esc(m.ten)} <span class="mu small">ghép ${new Date(m.luc*1000).toLocaleDateString('vi-VN')}</span></span><button class="b s" onclick="wfLenh({viec:'bo_may',id:'${m.id}'})">Bỏ ghép</button></div>`).join(''):'';
+  const tu=`<label class="small" style="display:block;margin:10px 0"><input type="checkbox" ${r.tu_bat?'checked':''} onchange="wfLenh({viec:'tu_bat',gia_tri:this.checked})"> Tự bật mỗi khi mở phần mềm</label>`;
+  $('wf_o').innerHTML=!r.bat?`<p class="mu">Chụp xong gửi ảnh thẳng vào <code>anh lam edit</code>, khỏi cắm dây. Xem và tải video đã dựng ngay trên điện thoại. Điện thoại và máy tính phải chung Wi-Fi nhà.</p><button class="b p" onclick="wfLenh({viec:'bat'})">Bật nối điện thoại</button><p class="mu small">Lần đầu Windows hỏi về tường lửa: tích <b>Private networks</b> rồi bấm Allow access. Đừng bật ở Wi-Fi quán xá hay nơi công cộng.</p>${tu}${may}`
+  :`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">${r.qr?`<img src="${r.qr}" alt="Mã QR" style="width:210px;height:210px;border-radius:8px;background:#fff;image-rendering:pixelated">`:''}<div style="flex:1;min-width:230px"><p>Quét mã này bằng camera điện thoại.</p><p class="mu small" style="margin:8px 0 2px">Hoặc trong app Góc chụp, mục Gửi sang máy tính, nhập:</p><div>Địa chỉ <b style="font-size:17px">${r.dia_chi}</b></div><div>Mã <b style="font-size:26px;letter-spacing:3px">${r.ma}</b> <button class="b s" onclick="wfLenh({viec:'doi_ma'})">Đổi mã</button></div>${r.ds_ip.length>1?`<label class="small mu" style="display:block;margin-top:8px">Không vào được thì thử mạng khác <select onchange="wfLenh({viec:'bat',ip:this.value})">${r.ds_ip.map(x=>`<option ${x==r.ip?'selected':''}>${x}</option>`).join('')}</select></label>`:''}</div></div>
+    <p class="small ${r.thay?'':'mu'}">${r.nhan.length?`Đã nhận ${r.nhan.length} tệp trong lần mở này.`:r.thay?'Điện thoại đã vào được.':'Chưa thấy điện thoại nào. Nếu điện thoại báo không vào được: kiểm tra cùng Wi-Fi, và trong Windows cho Python qua tường lửa ở mạng Private.'}</p>
+    <button class="b" onclick="wfLenh({viec:'tat'})">Tắt</button>${tu}${may}`; }
+setTimeout(napWifi,1500);
 
 // ================= CONG CU KHAC
 async function taiKhac(){ const vs=await api('/api/video'); if(Array.isArray(vs))$('k_vid').innerHTML=vs.map(v=>`<option value="${esc(v.p)}">${esc(v.file)}</option>`).join('');

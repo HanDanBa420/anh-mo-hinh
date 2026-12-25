@@ -764,7 +764,15 @@ class H(BaseHTTPRequestHandler):
             except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
                 pass
 
+    def _nha(self):
+        """chi nhan yeu cau tu chinh trang phan mem nay, khong nhan tu trang web la mo cung trinh duyet"""
+        ok = ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+        o = self.headers.get("Origin")
+        return self.headers.get("Host") in ok and (not o or o in ["http://" + x for x in ok])
+
     def do_GET(self):
+        if not self._nha():
+            return self._json({"loi": "không được phép"}, 403)
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
@@ -808,6 +816,9 @@ class H(BaseHTTPRequestHandler):
                 if not os.path.isfile(fp):
                     return self._json({"loi": "Video này dựng trước khi có tính năng Sửa tiếp, nên không còn dự án đi kèm."}, 404)
                 self._json(json.load(open(fp, encoding="utf-8")))
+            elif u.path == "/api/wifi":
+                import wifi_dt
+                self._json(wifi_dt.trang_thai())
             elif u.path == "/api/video":
                 self._json(ds_video())
             elif u.path == "/api/nhat_ky":
@@ -871,11 +882,17 @@ class H(BaseHTTPRequestHandler):
             self._json({"loi": str(e)}, 500)
 
     def do_POST(self):
+        if not self._nha():
+            self.close_connection = True
+            return self._json({"loi": "không được phép"}, 403)
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
         try:
-            if u.path == "/api/dung":
+            if u.path == "/api/wifi":
+                import wifi_dt
+                self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/dung":
                 plan, ra = tao_plan(d)
                 if isinstance(d.get("du_an"), dict):
                     os.makedirs(DU_AN_VIDEO, exist_ok=True)
@@ -1058,6 +1075,12 @@ def main():
     if th:
         print("Thieu goi:", ", ".join(th), "-> bam nut 'Cai goi thieu' tren trang, hoac chay:")
         print('  "%s" -m pip install --user %s' % (PY, " ".join(GOI[m] for m in th)))
+    try:
+        import wifi_dt
+        if wifi_dt.doc().get("tu_bat"):
+            wifi_dt.bat()
+    except Exception as e:
+        print("Khong tu bat duoc noi dien thoai:", e)
     if "--khong_mo" not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     srv.serve_forever()
