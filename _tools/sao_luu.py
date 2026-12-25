@@ -10,8 +10,8 @@ import os, sys, shutil, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NHOM = {   # ma: (ten, thu muc / file, mo ta, mac dinh)
-    "goc": ("Ảnh, clip của bạn + dự án", ["anh lam edit", "clip lam edit", "_work", "preset", "chat claude", "CLAUDE.md"],
-            "Ảnh gốc, dự án đã lưu, chấm mặt, nhật ký đăng, LUT. Bỏ qua file tạm.", True),
+    "goc": ("Ảnh, clip của bạn + dự án", ["anh lam edit", "clip lam edit", "bo suu tap", "_work", "preset", "chat claude", "CLAUDE.md"],
+            "Ảnh gốc, album bộ sưu tập, dự án đã lưu, chấm mặt, nhật ký đăng, LUT. Bỏ qua file tạm.", True),
     "nhac": ("Nhạc", ["nhac"], "Toàn bộ bài trong thư mục nhạc.", True),
     "ket_qua": ("Kết quả", ["ket qua"], "Video, ảnh đã xuất.", True),
     "mau": ("Ảnh, video mẫu + hướng dẫn", ["mau", "mau video", "huong dan"], "Đồ tải về để học.", True),

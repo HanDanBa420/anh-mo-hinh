@@ -58,7 +58,7 @@ textarea{min-height:56px;resize:vertical}
 video{max-width:100%;border-radius:8px;background:#000}
 .small{font-size:12px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:40}
-.modal.on{display:flex}
+.modal.on{display:flex}#m_tm{z-index:45}
 .modal .card{max-width:min(1100px,94vw);max-height:92vh;overflow:auto}
 #tl_wrap{overflow-x:auto;background:var(--pn2);border-radius:8px;padding:8px 0 4px;position:relative}
 #tl{position:relative;height:164px}
@@ -203,6 +203,9 @@ body.co_dock #viec{bottom:72px}
 .fr .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .tb{display:flex;gap:3px;flex:none}
 .fr .tb img{width:34px;height:46px;object-fit:cover;border-radius:3px;background:#000}
+#t_bst .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}#t_bst .bk{background:var(--pn);border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid transparent}#t_bst .bk:hover{border-color:var(--mu)}#t_bst .bk img,#t_bst .bk .tr{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#0c0c0e}#t_bst .bk div{padding:9px 11px}#t_bst .bk b{display:block}
+.b_tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.b_tt label,.b_tt textarea,.b_tt input{width:100%;box-sizing:border-box}.b_an{columns:4 190px;column-gap:8px}.b_an img{width:100%;display:block;margin:0 0 8px;border-radius:7px;cursor:zoom-in}
+#b_xem{position:fixed;inset:0;background:#08080a;z-index:60;display:none;align-items:center;justify-content:center}#b_xem.on{display:flex}#b_xem img,#b_xem video{max-width:100vw;max-height:100vh;object-fit:contain}#b_xem .b_dk{position:absolute;bottom:18px;left:0;right:0;display:flex;gap:8px;justify-content:center;transition:opacity .4s}#b_xem.an .b_dk{opacity:0}#b_xem.an{cursor:none}
 </style>
 </head>
 <body>
@@ -216,6 +219,7 @@ body.co_dock #viec{bottom:72px}
     <button data-t="anh">Chỉnh ảnh</button>
     <button data-t="khac">Công cụ khác</button>
     <button data-t="kq">Kết quả</button>
+    <button data-t="bst">Bộ sưu tập</button>
   </nav>
   <span style="flex:1"></span>
   <button class="b s" id="wf_nut" onclick="moWifi()" title="Gửi ảnh từ điện thoại vào máy tính, xem video trên điện thoại">📱 Nối điện thoại</button>
@@ -557,6 +561,7 @@ body.co_dock #viec{bottom:72px}
 </section>
 
 <!-- ================= KET QUA ================= -->
+<section class="tab" id="t_bst"><div id="b_o"></div></section>
 <section class="tab" id="t_kq">
   <div class="pathbar"><button class="b" onclick="taiVideo()">Tải lại</button><button class="b" onclick="moThuMuc('ket qua/video')">Mở thư mục</button>
     <div class="chips" id="k_loc" style="margin-left:8px"><span class="chip on" data-k="">Tất cả</span><span class="chip" data-k="that">🎬 Bản thật</span><span class="chip" data-k="nhap">⚡ Nháp</span><span class="chip" data-k="demo">🧪 Demo / thử</span></div>
@@ -578,6 +583,10 @@ body.co_dock #viec{bottom:72px}
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span class="mu">Bấm thư mục để mở bên trong · bấm <b>Chọn</b> (hoặc nhấp đúp) để dùng luôn</span><span style="flex:1"></span>
     <button class="b" onclick="$('m_tm').classList.remove('on')">Hủy</button><button class="b p" id="m_tm_ok" onclick="chotThuMuc(TMP)">Chọn thư mục đang mở</button></div>
 </div></div>
+<div class="modal" id="m_bst"><div class="card" style="width:min(1000px,94vw)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="b_mt"></h2><button class="b s" onclick="$('m_bst').classList.remove('on')">Đóng</button></div>
+  <div id="b_mo"></div></div></div>
+<div id="b_xem"><img alt=""><video controls></video><div class="b_dk"><button class="b" data-k="-1">‹</button><button class="b" data-k="chieu">▶ Trình chiếu</button><button class="b" data-k="bia">Đặt làm bìa</button><button class="b" data-k="bo">Bỏ khỏi album</button><button class="b" data-k="dong">Đóng</button><button class="b" data-k="1">›</button></div></div>
 <div class="modal" id="m_wifi"><div class="card" style="width:min(640px,94vw)">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2>📱 Nối điện thoại</h2><button class="b s" onclick="dongWifi()">Đóng</button></div>
   <div id="wf_o"></div></div></div>
@@ -615,7 +624,7 @@ const fmt=t=>(+t).toFixed(2)+'s';
 
 function moTab(t){ $('dock').style.display=t=='dung'?'flex':'none'; document.body.classList.toggle('co_dock',t=='dung');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id=='t_'+t));
-  if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='raw'){ if(!RAW.length)taiRaw(); else setTimeout(veR,30); } if(t=='anh'&&ACC.length)setTimeout(veCA,30);
+  if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='bst')veBST(); if(t=='raw'){ if(!RAW.length)taiRaw(); else setTimeout(veR,30); } if(t=='anh'&&ACC.length)setTimeout(veCA,30);
   if(t=='tach'){ if(!TACH.length)taiTach(); else setTimeout(()=>{doCo();veXV()},30); } if(t=='anh'&&!ACC.length)taiAnhCC(); if(t=='khac')taiKhac();}
 $('nav').onclick=e=>{if(e.target.dataset.t)moTab(e.target.dataset.t)};
 
@@ -629,8 +638,8 @@ setTimeout(moTaChon,0);   // mo ta chi tiet 2 o chon (goi sau khi ca trang da na
 // nho @ tai khoan cho lan sau (thuong khong doi)
 $('d_tk').value=localStorage.getItem('tai_khoan')||''; $('d_tk').addEventListener('change',()=>localStorage.setItem('tai_khoan',$('d_tk').value.trim()));
 
-const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit',a:'anh lam edit',c:'clip lam edit'}; let TMK=null,TMP='',TMDS=null;
-const TM_TEN={d:'ảnh để dựng video',r:'file RAW',x:'ảnh để tách nền / xóa vật',a:'ảnh để chỉnh',c:'clip quay'};
+const TM={d:'anh lam edit',r:'anh lam edit',x:'anh lam edit',a:'anh lam edit',c:'clip lam edit',b:'anh lam edit'}; let TMK=null,TMP='',TMDS=null;
+const TM_TEN={d:'ảnh để dựng video',r:'file RAW',x:'ảnh để tách nền / xóa vật',a:'ảnh để chỉnh',c:'clip quay',b:'ảnh thêm vào album'};
 const LOI_TAT=[['Ảnh làm edit','anh lam edit'],['Clip làm edit','clip lam edit'],['Mẫu · mecha','mau/1 mecha - gundam'],['Mẫu · figure','mau/2 figure - nhan vat'],
   ['Kết quả · RAW','ket qua/raw'],['Kết quả · tách nền','ket qua/tach nen'],['Kết quả · xóa vật','ket qua/xoa vat'],['Kết quả · chỉnh ảnh','ket qua/chinh anh'],['Gốc dự án','']];
 const ganDay=()=>{try{return JSON.parse(localStorage.getItem('tm_gan_day')||'[]')}catch(e){return []}};
@@ -656,7 +665,7 @@ function veThuMuc(){ const r=TMDS; if(!r)return; const t=$('m_tm_tim').value.toL
     const c=r.con[+e.dataset.i]; e.onclick=ev=>{ if(ev.target.classList.contains('ch'))chotThuMuc(c.p); else diThuMuc(c.p);}; e.ondblclick=()=>chotThuMuc(c.p);});}
 function chotThuMuc(p){ TM[TMK]=p; $(TMK+'_tm').textContent=p||'(gốc dự án)'; $('m_tm').classList.remove('on');
   const gd=[p].concat(ganDay().filter(x=>x!==p)).slice(0,8); try{localStorage.setItem('tm_gan_day',JSON.stringify(gd))}catch(e){}
-  ({d:taiAnhDung,r:taiRaw,x:taiTach,a:taiAnhCC,c:()=>{}})[TMK]();}
+  ({d:taiAnhDung,r:taiRaw,x:taiTach,a:taiAnhCC,c:()=>{},b:napB})[TMK]();}
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){$('m_tm').classList.remove('on');$('m_mat').classList.remove('on');dongChonNhac();}});
 $('m_nhac').addEventListener('click',e=>{if(e.target.id=='m_nhac')dongChonNhac();});
 function moThuMuc(p){api('/api/mo_thu_muc',{p})}
@@ -1236,6 +1245,9 @@ const TOOLS={
    o:()=>`<label class="f"><span>Kiểu nền</span><select id="o_nen"><option value="studio">Studio (nền tối)</option><option value="neon">Neon</option><option value="khoi">Khói</option><option value="mo">Mờ nền gốc</option><option value="toi">Tối</option><option value="mau:#20232a">Màu xám đậm</option></select></label>`,g:()=>({nen:$('o_nen').value})},
  lam_net:{ic:'🔍',t:'Làm nét AI ×2',n:'Phóng to ảnh mờ, nhỏ',m:'Real-ESRGAN phóng to gấp đôi và làm nét (hợp ảnh nhỏ, ảnh tải về). Kết quả: ket qua\\lam net.',ss:1,
    o:()=>`<label class="f"><span>Kiểu ảnh</span><select id="o_ln"><option value="that">Ảnh chụp thật</option><option value="anime">Anime / vẽ</option><option value="tron">Trộn</option></select></label>`,g:()=>({mau:$('o_ln').value})},
+ poster:{ic:'🎴',t:'Poster tự động',n:'1 ảnh ra 6 mẫu để chọn',m:'Chọn 1 ảnh, gõ tên mô hình, máy làm sẵn 6 poster đánh số. Mẫu 1, 3, 4, 6 giữ nguyên nền ảnh; mẫu 2 thay nền bằng màu, mẫu 5 làm mờ tối nền. Muốn mắt phát sáng thì chạy công cụ Mắt / đèn phát sáng trước rồi lấy ảnh đó làm poster. Ảnh mới lần đầu mất khoảng 20 giây để tách mô hình. Kết quả: ket qua\\poster.',
+   o:()=>`<label class="f"><span>Tên (Anh)</span><input type="text" id="o_td" placeholder="vd BARBATOS" value="${esc($('d_en').value)}" oninput="if(!o_nh.dataset.t)o_nh.value=tenNhat(this.value)"></label><label class="f"><span>Tên (Nhật)</span><input type="text" id="o_nh" placeholder="để trống cũng được" value="${esc($('d_jp').value)}" oninput="this.dataset.t=1"></label><label class="f"><span>Dòng nhỏ</span><input type="text" id="o_ph" placeholder="vd MG 1/100, không bắt buộc"></label><label class="f"><span>Khổ</span><select id="o_tl2"><option value="9:16">Dọc 9:16 (hình nền điện thoại)</option><option value="3:4">3:4 (in, treo tường)</option></select></label><label class="f"><span>Màu nhấn</span><input type="color" id="o_mn" value="#b22228" disabled style="height:32px"><label class="small"><input type="checkbox" id="o_mnt" checked onchange="o_mn.disabled=this.checked"> Tự lấy màu của mô hình</label></label><div style="width:100%;display:flex;gap:12px;flex-wrap:wrap" id="o_pm">${['Chữ sau lưng','Nền màu','Tạp chí','Bìa hộp','Điện ảnh','Khung tranh'].map((t,i)=>`<label class="small"><input type="checkbox" value="${i+1}" checked> ${i+1} ${t}</label>`).join('')}</div>`,
+   g:()=>({tieu_de:$('o_td').value,nhat:$('o_nh').value,phu:$('o_ph').value,tk:$('d_tk').value.trim(),ti_le:$('o_tl2').value,mau_nhan:$('o_mnt').checked?'':$('o_mn').value,mau:[...document.querySelectorAll('#o_pm input:checked')].map(x=>x.value).join(',')})},
  ghep_net:{ic:'🔎',t:'Ghép nét nhiều ảnh',n:'Nét từ đầu tới chân',m:'Để máy đứng yên, chụp 3–10 tấm, mỗi tấm chạm lấy nét một chỗ (mặt, tay, súng, chân). Chọn hết các tấm đó, máy tự canh trùng và lấy chỗ nét nhất của từng tấm. Kết quả: ket qua\\ghep net.',ss:1,o:()=>'',g:()=>({})},
  dong_tong:{ic:'🎞',t:'Chỉnh cả bộ cùng tông',n:'Mọi ảnh theo 1 ảnh chuẩn',m:'Ảnh số 1 là ảnh chuẩn (chọn trước), các ảnh chọn sau được chỉnh độ sáng, tương phản và độ ấm lạnh cho giống. Hợp nhất khi cùng mô hình hoặc cùng buổi chụp. Kết quả: ket qua\\chinh anh, kèm bảng so sánh.',o:()=>thanh('o_dt','Giống tới đâu',0.3,1,0.05,0.8,'0.8 thường tự nhiên nhất'),g:()=>({manh:+$('o_dt').value})},
  xoay_360:{ic:'🔄',t:'Video xoay 360°',n:'Xoay vòng theo nhịp nhạc',m:'Dễ và mịn nhất: quay 1 video bàn xoay quay đều một vòng rồi chọn ở ô Nguồn. Hoặc chụp 60–72 ảnh cách đều đủ một vòng, máy xếp theo tên. Ít ảnh hơn (từ 8) vẫn được nhưng sẽ chạy giật kiểu stop motion.',
@@ -1352,6 +1364,30 @@ async function chayCC(){ if(!ACHON.length&&!(CC=='xoay_360'&&$('o_vid').value))r
     const st=ten(dau).replace(/\.[^.]+$/,'').slice(0,30); const kq=j.ket_qua.find(x=>/\.(jpg|png)$/i.test(x)&&ten(x).startsWith(st)&&!/_mat_na|_xem|_phan_tich|_so_sanh/.test(x))||null;
     if(TOOLS[cc].ss&&kq&&cc==CC&&ACHON[0]==dau){ const im=await taiAnh(tep(kq)+'&v='+Date.now()); if(im){ AN.sau=im; AN.kq=kq; AN.chia=0.5; AN.net=[]; $('a_lai').style.display=''; $('a_mo').style.display=''; veCA(); $('a_cv').scrollIntoView({behavior:'smooth',block:'center'}); } } });}
 window.addEventListener('resize',()=>{ if($('t_anh').classList.contains('on'))veCA(); if($('t_raw').classList.contains('on'))veR(); });
+
+// ================= BO SUU TAP
+const BS={ds:[],t:null,x:null,i:0,hen:null,chon:new Set()}; const bsL=async d=>{ const r=await api('/api/bst',d); if(r&&r.loi){ alert(r.loi); return null; } return r; };
+const ngayB=(a,b)=>{ const f=x=>new Date(x*1000).toLocaleDateString('vi-VN'); return !a?'':f(a)==f(b)?f(a):f(a)+' – '+f(b); };
+async function veBST(){ if(BS.t)return veTrang(BS.t.id); const r=await api('/api/bst'); if(!Array.isArray(r))return; BS.ds=r;
+  $('b_o').innerHTML=`<div class="pathbar"><button class="b p" onclick="suaTrang()">＋ Thêm mô hình</button><span class="mu">${r.length?r.length+' mô hình':'Chưa có mô hình nào. Mỗi mô hình một trang: ảnh, video, thế đèn đã dùng, ngày chụp.'}</span></div><div class="bl">${r.map(x=>`<div class="bk" data-id="${esc(x.id)}">${x.bia?`<img loading="lazy" src="${nho(x.bia,480,x.bia_v)}" alt="">`:'<span class="tr"></span>'}<div><b>${esc(x.ten)}</b><span class="mu small">${[x.loai,x.so_anh+' ảnh',x.so_video?x.so_video+' video':''].filter(Boolean).map(esc).join(' · ')}</span></div></div>`).join('')}</div>`;
+  $('b_o').querySelectorAll('.bk').forEach(e=>e.onclick=()=>veTrang(e.dataset.id)); }
+async function veTrang(id,co){ const t=co||await api('/api/bst?id='+encodeURIComponent(id)); if(!t||t.loi){ BS.t=null; if(t)alert(t.loi); return veBST(); } BS.t=t; const dong=(a,b)=>b?`<div style="margin:10px 0"><b>${a}</b><div style="white-space:pre-wrap">${esc(b)}</div></div>`:'';
+  $('b_o').innerHTML=`<div class="pathbar"><button class="b" id="b_ve">‹ Bộ sưu tập</button><button class="b p" onclick="themVao()">＋ Thêm ảnh, video</button><button class="b" id="b_ch" ${t.anh.length?'':'disabled'}>▶ Trình chiếu</button><button class="b" onclick="suaTrang(1)">Sửa thông tin</button><button class="b" onclick="moThuMuc('bo suu tap/'+BS.t.id)">Mở thư mục</button><span style="flex:1"></span><button class="b s" id="b_xoa">Xóa trang</button></div>
+   <div class="row"><div class="card" style="flex:1;min-width:260px;max-width:380px"><h2 style="margin-bottom:2px">${esc(t.ten)}</h2>${t.nhat?`<div style="font-size:19px">${esc(t.nhat)}</div>`:''}<p class="mu">${[t.loai,ngayB(t.tu,t.den)&&'chụp '+ngayB(t.tu,t.den),t.anh.length+' ảnh',t.video.length?t.video.length+' video':''].filter(Boolean).map(esc).join(' · ')}</p>${dong('Thế đèn đã dùng',t.the)}${dong('Ghi chú',t.ghi)}${t.the||t.ghi?'':'<p class="mu small">Bấm Sửa thông tin để ghi thế đèn và ghi chú.</p>'}</div>
+   <div class="card" style="flex:3;min-width:320px">${t.anh.length?`<div class="b_an">${t.anh.map((a,i)=>`<img loading="lazy" data-i="${i}" src="${nho(a.p,480,a.v)}" alt="">`).join('')}</div>`:'<p class="mu">Chưa có ảnh. Bấm Thêm ảnh, video.</p>'}${t.video.length?`<h2 style="margin-top:14px">Video</h2><div class="b_an">${t.video.map((a,i)=>`<img loading="lazy" data-i="${t.anh.length+i}" src="${nho(a.p,480)}" alt="${esc(a.f)}">`).join('')}</div>`:''}</div></div>`;
+  $('b_ve').onclick=()=>{ BS.t=null; veBST(); }; $('b_ch').onclick=()=>{ moB(0); chieu(true); }; $('b_o').querySelectorAll('.b_an img').forEach(e=>e.onclick=()=>moB(+e.dataset.i)); $('b_xoa').onclick=async()=>{ if(!confirm('Đưa cả trang '+t.ten+' (ảnh, video trong album) vào Thùng rác? Ảnh và video gốc vẫn còn.'))return; if(await bsL({viec:'xoa',id:t.id})){ BS.t=null; veBST(); } }; }
+function suaTrang(cu){ const t=cu?BS.t:{ten:'',nhat:'',loai:'',the:'',ghi:''}; $('b_mt').textContent=cu?'Sửa thông tin':'Thêm mô hình'; $('b_mo').innerHTML=`<div class="b_tt"><label class="f"><span>Tên</span><input type="text" id="b1" value="${esc(t.ten)}" placeholder="vd TACTICAL MAID"></label><label class="f"><span>Tên Nhật</span><input type="text" id="b2" value="${esc(t.nhat)}" placeholder="không bắt buộc"></label><label class="f"><span>Loại</span><input type="text" id="b3" value="${esc(t.loai)}" placeholder="vd MG 1/100, figure 1/12"></label></div><div class="b_tt" style="margin-top:8px"><label class="f"><span>Thế đèn đã dùng</span><textarea id="b4" rows="4" placeholder="vd Đèn bàn bên trái 30 cm, tấm hắt bên phải">${esc(t.the)}</textarea></label><label class="f"><span>Ghi chú</span><textarea id="b5" rows="4">${esc(t.ghi)}</textarea></label></div><button class="b p" id="b6" style="margin-top:10px">Lưu</button>`; $('m_bst').classList.add('on'); $('b1').oninput=()=>{ if(!$('b2').dataset.t&&!cu)$('b2').value=tenNhat($('b1').value); }; $('b2').oninput=()=>$('b2').dataset.t=1; $('b1').focus();
+  $('b6').onclick=async()=>{ const r=await bsL({viec:'luu',id:cu?t.id:'',ten:$('b1').value,nhat:$('b2').value,loai:$('b3').value,the:$('b4').value,ghi:$('b5').value}); if(!r)return; $('m_bst').classList.remove('on'); await veTrang(r.id,r); if(!cu)themVao(); }; }
+async function themVao(){ const id=BS.t.id; BS.chon=new Set(); $('b_mt').textContent='Thêm vào '+BS.t.ten; $('b_mo').innerHTML=`<div class="pathbar"><span class="mu">Thư mục:</span><code id="b_tm">${esc(TM.b)}</code><button class="b s" onclick="chonThuMuc('b')">Đổi thư mục</button><button class="b s" id="b_het">Chọn hết</button><span style="flex:1"></span><button class="b p" id="b_them" disabled>Thêm</button></div><div id="b_gy"></div><div class="grid" id="b_gr"></div>`; $('m_bst').classList.add('on');
+  $('b_them').onclick=async()=>{ $('b_them').disabled=true; $('b_them').textContent='Đang chép…'; const r=await bsL({viec:'them',id,tep:[...BS.chon]}); $('m_bst').classList.remove('on'); if(r)veTrang(r.id,r); }; const gy=await api('/api/bst?goi_y='+encodeURIComponent(BS.t.ten)); if(Array.isArray(gy)&&gy.length&&$('b_gy')){ $('b_gy').innerHTML=`<p class="mu">Video đã dựng cùng tên (${gy.length})</p><div class="grid">${gy.map(x=>oB(x.p,x.f,x.bia||x.p)).join('')}</div><p class="mu">Ảnh trong thư mục</p>`; noiB(); } napB(); }
+const oB=(p,f,a,v)=>`<div class="th" data-p="${esc(p)}" title="${esc(f)}"><img loading="lazy" src="${nho(a,240,v)}"><span class="t">${esc(tenNgan(f))}</span></div>`;
+async function napB(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.b)); if(!$('b_gr'))return; const L=r.loi?[]:r.anh.filter(a=>!a.raw); $('b_gr').innerHTML=L.map(a=>oB(a.p,a.file,a.p,a.v)).join('')||'<span class="mu">Thư mục này không có ảnh.</span>'; $('b_het').onclick=()=>{ L.forEach(a=>BS.chon.add(a.p)); noiB(); }; noiB(); }
+function noiB(){ document.querySelectorAll('#b_mo .th').forEach(e=>{ e.classList.toggle('on',BS.chon.has(e.dataset.p)); e.onclick=()=>{ const p=e.dataset.p; BS.chon.has(p)?BS.chon.delete(p):BS.chon.add(p); noiB(); }; }); const b=$('b_them'); b.disabled=!BS.chon.size; b.textContent=BS.chon.size?`Thêm ${BS.chon.size} tệp`:'Thêm'; }
+function moB(i){ const L=[...BS.t.anh,...BS.t.video]; if(!L.length)return dongB(); BS.i=(i+L.length)%L.length; const o=$('b_xem'),im=o.querySelector('img'),v=o.querySelector('video'),a=L[BS.i],clip=BS.i>=BS.t.anh.length; o.classList.add('on'); im.style.display=clip?'none':''; v.style.display=clip?'':'none'; if(clip){ im.removeAttribute('src'); v.src=tep(a.p); v.play().catch(()=>{}); } else { v.pause(); v.removeAttribute('src'); im.src=tep(a.p); im.animate([{opacity:0},{opacity:1}],{duration:BS.x?900:150}); } o.querySelector('[data-k=bia]').style.display=clip?'none':''; }
+function dongB(){ chieu(false); const o=$('b_xem'); o.classList.remove('on'); const v=o.querySelector('video'); v.pause(); v.removeAttribute('src'); if(document.fullscreenElement)document.exitFullscreen(); }
+function chieu(b){ clearInterval(BS.x); BS.x=null; const o=$('b_xem'); o.querySelector('[data-k=chieu]').textContent=b?'❚❚ Dừng':'▶ Trình chiếu'; o.classList.toggle('an',b); if(b){ if(BS.i>=BS.t.anh.length)moB(0); if(!document.fullscreenElement)o.requestFullscreen&&o.requestFullscreen().catch(()=>{}); BS.x=setInterval(()=>moB((BS.i+1)%BS.t.anh.length),4500); } }
+{ const o=$('b_xem'); o.onmousemove=()=>{ if(!BS.x)return; o.classList.remove('an'); clearTimeout(BS.hen); BS.hen=setTimeout(()=>BS.x&&o.classList.add('an'),1800); }; o.querySelectorAll('.b_dk button').forEach(b=>b.onclick=async()=>{ const k=b.dataset.k,L=[...BS.t.anh,...BS.t.video],a=L[BS.i]; if(k=='1'||k=='-1')moB(BS.i+ +k); else if(k=='dong')dongB(); else if(k=='chieu')chieu(!BS.x); else if(k=='bia'){ const r=await bsL({viec:'bia',id:BS.t.id,f:a.f}); if(r){ BS.t=r; b.textContent='Đã đặt làm bìa'; setTimeout(()=>b.textContent='Đặt làm bìa',1500); } } else if(k=='bo'){ chieu(false); if(!confirm('Bỏ '+a.f+' khỏi album? Bản trong album vào Thùng rác, tệp gốc vẫn còn.'))return; const r=await bsL({viec:'bo',id:BS.t.id,f:a.f}); if(r){ await veTrang(r.id,r); moB(BS.i>=L.length-1?0:BS.i); } } });
+  addEventListener('keydown',e=>{ if(!o.classList.contains('on'))return; const k={ArrowRight:1,ArrowLeft:-1}[e.key]; if(k)moB(BS.i+k); else if(e.key=='Escape')dongB(); else if(e.key==' ')chieu(!BS.x); else return; e.preventDefault(); e.stopImmediatePropagation(); },true); }
 
 // ================= NOI DIEN THOAI QUA WI-FI
 const WF={thay:null,hen:null}; const wfLenh=async d=>{ const r=await api('/api/wifi',d); if(r.loi){ alert(r.loi); return; } veWifi(r); };

@@ -135,7 +135,7 @@ NHOM_DON = [
     ("anh_nho", "Ảnh nhỏ xem trước", "Tự tạo lại khi mở thư mục.", ["_work/anh_nho"], None, True),
     ("clip_prep", "Clip đã sơ chế (chống rung, cắt dọc)", "Lần dựng sau sơ chế lại, mỗi clip mất thêm vài giây.", ["_work/clip_prep", "_work/prep"], None, True),
     ("nen_cache", "Ảnh đã đổi nền", "Chỉ cần khi dựng có đổi nền; tạo lại khi cần.", ["_work/nen_cache"], None, True),
-    ("mat_na_chu", "Mặt nạ mô hình (chèn chữ)", "Chèn chữ sau mô hình lần sau phải tách lại, khoảng 20 giây mỗi ảnh.", ["_work/mat_na_chu"], None, True),
+    ("mat_na_chu", "Mặt nạ mô hình (chèn chữ, poster)", "Chèn chữ, làm poster lần sau phải tách lại, khoảng 20 giây mỗi ảnh.", ["_work/mat_na_chu", "_work/mat_na_poster"], None, True),
     ("net", "Ảnh đã làm nét AI", "Chỉ cần khi dựng có làm nét AI; tạo lại khi cần (khá lâu).", ["_work/net"], None, True),
     ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen"], None, False),
     ("sao_luu", "Bản sao lưu công cụ cũ", "Bản chép tay trước mỗi lần sửa; lịch sử vẫn còn đủ trong git.", [],
@@ -632,6 +632,19 @@ def cong_cu(d):
         for f in fs:
             cmds.append([PY, T("doi_nen.py"), f, "--nen", tc.get("nen", "studio")])
         ra = [os.path.join(KQ, "doi nen")]
+    elif ten == "poster":
+        if not fs:
+            raise ValueError("Chọn 1 ảnh")
+        mau = ",".join(x for x in str(tc.get("mau", "")).split(",") if x in list("123456"))
+        if not mau:
+            raise ValueError("Tích ít nhất 1 mẫu poster")
+        for f in fs[:6]:
+            c = [PY, T("poster.py"), f, "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")), "--phu=" + str(tc.get("phu", "")),
+                 "--tk=" + str(tc.get("tk", "")), "--mau=" + mau, "--ti_le=" + ("3:4" if tc.get("ti_le") == "3:4" else "9:16")]
+            if re.fullmatch(r"#[0-9a-fA-F]{6}", str(tc.get("mau_nhan", ""))):
+                c.append("--mau_nhan=" + tc["mau_nhan"])
+            cmds.append(c)
+        ra = [os.path.join(KQ, "poster")]
     elif ten in ("ghep_net", "dong_tong"):
         if len(fs) < 2:
             raise ValueError("Chọn ít nhất 2 ảnh" + (" lấy nét khác chỗ" if ten == "ghep_net" else ": ảnh số 1 là ảnh chuẩn, các ảnh sau được chỉnh theo"))
@@ -819,6 +832,9 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.trang_thai())
+            elif u.path == "/api/bst":
+                import bst
+                self._json(bst.trang(bst.tm(q["id"])) if q.get("id") else bst.goi_y(q["goi_y"]) if "goi_y" in q else bst.ds())
             elif u.path == "/api/video":
                 self._json(ds_video())
             elif u.path == "/api/nhat_ky":
@@ -892,6 +908,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/bst":
+                import bst
+                self._json(bst.lenh(d, vao_thung_rac))
             elif u.path == "/api/dung":
                 plan, ra = tao_plan(d)
                 if isinstance(d.get("du_an"), dict):
