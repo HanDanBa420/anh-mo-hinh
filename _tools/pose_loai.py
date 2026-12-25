@@ -15,5 +15,7 @@ for i,f in enumerate(ds):
     o="app/%d.jpg"%i
     if not os.path.exists(o):
         m=ImageOps.exif_transpose(Image.open(os.path.join(GOC,f))).convert("RGB"); m.thumbnail((640,860),Image.LANCZOS); m.save(o,quality=74,optimize=True)
+    w,h=Image.open(o).size
+    if w>h*1.05: ra[-1]["n"]=1            # anh ngang
 open("app/ds.js","w").write("window.POSE="+json.dumps(ra,separators=(",",":")))
 print(len(ra),sum(os.path.getsize("app/"+x) for x in os.listdir("app"))//1024,"KB")
