@@ -896,6 +896,9 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(b)
             elif u.path == "/api/san_pham":
                 self._json(san_pham(q.get("loai", "")))
+            elif u.path == "/api/dau_the":
+                import dau_the
+                self._json(dau_the.lay("moi" in q))
             elif u.path == "/api/nha":
                 self._json(trang_nha())
             elif u.path == "/api/ban":                   # trang hoi moi 15 giay: giao dien / may chu co ban moi khong
@@ -1014,6 +1017,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/dau_the":
+                import dau_the
+                self._json(dau_the.them(d))
             elif u.path == "/api/bst_the":
                 self._json({"id": chay("bst_the", [PY, os.path.join(TOOLS, "bst_the.py")] + [str(x) for x in (d.get("id") or [])[:200]] + (["--lam_lai"] if d.get("lam_lai") else []), ten="Làm thẻ bài cho bộ sưu tập")})
             elif u.path == "/api/xoa_san_pham":
