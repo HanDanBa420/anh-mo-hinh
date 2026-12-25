@@ -1021,7 +1021,8 @@ class H(BaseHTTPRequestHandler):
                 mk = d.get("mask") or ""
                 if not fp or not (vung or mk.startswith("data:image/png;base64,")):
                     return self._json({"loi": "Chọn 1 ảnh và tô (hoặc vẽ khung) lên vật cần xóa"}, 400)
-                cmd = [PY, os.path.join(TOOLS, "xoa_vat.py"), fp]
+                cde = bool(d.get("chan_de")) and bool(mk)      # chan de, thanh do: bam vien bang SAM, giau mo hinh khi ve nen
+                cmd = [PY, os.path.join(TOOLS, "chan_de.py" if cde else "xoa_vat.py"), fp]
                 if mk.startswith("data:image/png;base64,"):
                     import base64
                     mp = os.path.join(ROOT, "_work", "xoa_vat_mat_na.png")
@@ -1029,9 +1030,9 @@ class H(BaseHTTPRequestHandler):
                     with open(mp, "wb") as fo:
                         fo.write(base64.b64decode(mk.split(",", 1)[1]))
                     cmd += ["--mask", mp]
-                for v in vung:
+                for v in [] if cde else vung:
                     cmd += ["--vung", ",".join("%.4f" % min(max(float(x), 0), 1) for x in v)]
-                if d.get("khong_bao_ve"):
+                if d.get("khong_bao_ve") and not cde:
                     cmd.append("--khong_bao_ve")
                 self._json({"id": chay("xoa_vat", cmd, ra_dir=DIRS["xoa_vat"], ten="Xóa vật: " + os.path.basename(fp))})
             elif u.path == "/api/mat_na_chu":           # mat na mo hinh cho chu nam sau (co cache)
