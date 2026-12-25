@@ -33,11 +33,8 @@ def doc_chu(im, s, x, y, k, co, mau, bong=0):
         if c in "ー-–": chu(im, "|" if c != "ー" else "ー", x, y + i * co * 1.08, k, co, mau, bong=bong, xoay=90 if c == "ー" else 0)
         else: chu(im, c, x, y + i * co * 1.08, k, co, mau, bong=bong)
 def mat_na(path, im):
-    """mat na mo hinh, dung chung bo nho voi cong cu Chen chu"""
-    import re, subprocess, sys
-    od = os.path.join(ROOT, "_work", "mat_na_poster"); os.makedirs(od, exist_ok=True); st = os.stat(path); p = os.path.join(od, re.sub(r"\W+", "_", os.path.basename(path))[-80:] + "_%d_%d.png" % (st.st_mtime, st.st_size))
-    if not os.path.isfile(p): print("Dang tach mo hinh (lan dau ~20 giay)...", flush=True); subprocess.run([sys.executable, os.path.join(TOOLS, "mat_na_chu.py"), path, p], check=True)
-    m = Image.open(p); m = m.getchannel("A") if m.mode in ("RGBA", "LA") else m.convert("L"); return m.resize(im.size, Image.LANCZOS)
+    """mat na mo hinh, dung chung bo nho voi moi cong cu"""
+    import mat_na_chu; return mat_na_chu.chung(path, im.size)
 def mau_nhan(a, m):
     """mau ruc noi bat nhat tren mo hinh"""
     k = 200 / max(a.shape[:2]); x = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); w = cv2.resize(m, (x.shape[1], x.shape[0])) > 160; h = cv2.cvtColor(x, cv2.COLOR_RGB2HSV)[w].astype(np.float32); h = h[(h[:, 1] > 90) & (h[:, 2] > 70)]

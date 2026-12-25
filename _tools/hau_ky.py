@@ -44,13 +44,14 @@ def vung_px(v, H, W):
 def mat_na(anh, I, chi_dinh=None):
     ten = os.path.splitext(os.path.basename(anh))[0]
     for p in [chi_dinh, os.path.join(ROOT, 'ket qua', 'tach nen', ten + '_mat_na.png')]:
-        if p and os.path.exists(p):
+        if p and os.path.exists(p) and (p == chi_dinh or os.path.getmtime(p) >= os.path.getmtime(anh)):      # anh bi thay (cung ten) thi khong dung mat na cu
             m = cv2.imdecode(np.fromfile(p, np.uint8), 0).astype(np.float32) / 255
             return cv2.resize(m, (I.shape[1], I.shape[0]))
-    import tach_nen
-    return tach_nen.tach(anh, os.path.join(ROOT, 'ket qua', 'tach nen'))
-
-
+    if anh.lower().endswith(".dng"):
+        import tach_nen
+        return tach_nen.tach(anh, os.path.join(ROOT, 'ket qua', 'tach nen'))
+    import mat_na_chu
+    return np.asarray(mat_na_chu.chung(anh, (I.shape[1], I.shape[0])), np.float32) / 255
 def so_sanh(a, b, p, them=None):
     H, W = a.shape[:2]; h = 1000; w = int(W * h / H)
     ims = [a, b] + ([them] if them is not None else [])

@@ -135,7 +135,10 @@ NHOM_DON = [
     ("anh_nho", "Ảnh nhỏ xem trước", "Tự tạo lại khi mở thư mục.", ["_work/anh_nho"], None, True),
     ("clip_prep", "Clip đã sơ chế (chống rung, cắt dọc)", "Lần dựng sau sơ chế lại, mỗi clip mất thêm vài giây.", ["_work/clip_prep", "_work/prep"], None, True),
     ("nen_cache", "Ảnh đã đổi nền", "Chỉ cần khi dựng có đổi nền; tạo lại khi cần.", ["_work/nen_cache"], None, True),
-    ("mat_na_chu", "Mặt nạ mô hình (chèn chữ, poster)", "Chèn chữ, làm poster lần sau phải tách lại, khoảng 20 giây mỗi ảnh.", ["_work/mat_na_chu", "_work/mat_na_poster"], None, True),
+    ("mat_na_chu", "Mặt nạ mô hình (dùng chung)", "Poster, truyện tranh, thẻ bài, chèn chữ… lần sau phải tách lại, khoảng 20 giây mỗi ảnh. Rất nhẹ, nên giữ.", ["_work/mat_na_chung", "_work/mat_na_chu", "_work/mat_na_poster"], None, False),
+    ("thu_cu", "Đồ thử nghiệm cũ", "Ảnh, video, dữ liệu Claude tạo ra lúc thử công cụ, giờ không công cụ nào dùng nữa.",
+     ["_work/" + x for x in ("sr_test", "prep_test", "raw_test", "test_clips", "text_test", "hoc_hau_ky", "o_maid", "rx_out", "tach_nen_khong_khe", "tach_nen_truoc",
+                             "anh_dong_professional", "anh_dong_toc_bay_chop_mat", "anh_dong_toc_cam_chop_mat")], ("_work", r".*\.(npy|jpg|png|mp4|wav)$"), True),
     ("net", "Ảnh đã làm nét AI", "Chỉ cần khi dựng có làm nét AI; tạo lại khi cần (khá lâu).", ["_work/net"], None, True),
     ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen"], None, False),
     ("sao_luu", "Bản sao lưu công cụ cũ", "Bản chép tay trước mỗi lần sửa; lịch sử vẫn còn đủ trong git.", [],
@@ -1140,12 +1143,14 @@ class H(BaseHTTPRequestHandler):
                 fp = trong_root(os.path.join(ROOT, d.get("anh", "")))
                 if not fp or not os.path.isfile(fp):
                     return self._json({"loi": "không có ảnh"}, 404)
-                cd = os.path.join(ROOT, "_work", "mat_na_chu")
-                os.makedirs(cd, exist_ok=True)
-                mp = os.path.join(cd, re.sub(r"[^A-Za-z0-9]+", "_", tuong_doi(fp))[-110:] + "_%d_%d.png" % (int(os.path.getmtime(fp)), os.path.getsize(fp)))
+                import mat_na_chu
+                mp = os.path.join(mat_na_chu.KHO, mat_na_chu.khoa(fp) + ".png")      # kho dung chung voi poster, truyen tranh, the bai...
+                os.makedirs(mat_na_chu.KHO, exist_ok=True)
                 if not os.path.isfile(mp):
-                    r = subprocess.run([PY, os.path.join(TOOLS, "mat_na_chu.py"), fp, mp], cwd=TOOLS, env=env_con(),
+                    r = subprocess.run([PY, os.path.join(TOOLS, "mat_na_chu.py"), fp, mp + ".ra"], cwd=TOOLS, env=env_con(),
                                        capture_output=True, timeout=600, creationflags=NO_WIN)
+                    if os.path.isfile(mp + ".ra"):
+                        os.remove(mp + ".ra")
                     if r.returncode or not os.path.isfile(mp):
                         return self._json({"loi": (r.stdout + r.stderr).decode("utf-8", "replace")[-2000:]}, 500)
                 self._json({"p": tuong_doi(mp)})

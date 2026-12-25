@@ -7,10 +7,7 @@ from PIL import Image, ImageOps
 import xoa_vat as XV
 TOOLS = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(TOOLS); RA = os.path.join(ROOT, "ket qua", "xoa vat")
 def mo_hinh(path, im):
-    import re, subprocess
-    od = os.path.join(ROOT, "_work", "mat_na_poster"); os.makedirs(od, exist_ok=True); st = os.stat(path); p = os.path.join(od, re.sub(r"\W+", "_", os.path.basename(path))[-80:] + "_%d_%d.png" % (st.st_mtime, st.st_size))
-    if not os.path.isfile(p): print("Dang tach mo hinh (lan dau ~20 giay)...", flush=True); subprocess.run([sys.executable, os.path.join(TOOLS, "mat_na_chu.py"), path, p], check=True)
-    return np.asarray(Image.open(p).getchannel("A").resize(im.size, Image.LANCZOS))
+    import mat_na_chu; return np.asarray(mat_na_chu.chung(path, im.size))
 def bam_vien(I, to, r):
     """to: vung nguoi dung to (bool). Tra ve vung chan de da bam theo vien that."""
     import sam

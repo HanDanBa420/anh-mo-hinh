@@ -1625,7 +1625,6 @@ async function donBoNho(){ const ks=[...document.querySelectorAll('[data-bn]:che
   if(!confirm('Đưa vào Thùng rác:\n- '+ten.join('\n- ')+'\n\nKhôi phục được từ Thùng rác. Tiếp tục?'))return;
   const r=await api('/api/don',{nhom:ks}); alert('Đã đưa '+r.so+' tệp ('+MB(r.byte||0)+') vào Thùng rác.'+(r.con?' Còn '+r.con+' tệp không dọn được (đang mở?).':'')); xemBoNho();}
 async function moClipODung(){ moTab('dung'); TM.d=TM.c||'clip lam edit'; $('d_tm').textContent=TM.d; await taiAnhDung(); }
-async function dungClip(){ const r=await api('/api/cong_cu',{cong_cu:'dung_clip',thu_muc:TM.c,tuy_chon:{tieu_de:$('c_td').value,do_dai:$('c_dai').value,chong_rung:$('c_cr').value,nhac:$('c_nhac').value.trim()}}); if(r.loi)return alert(r.loi); theoDoi(r.id,'Dựng từ clip');}
 
 // ================= KET QUA
 let KLOC='';

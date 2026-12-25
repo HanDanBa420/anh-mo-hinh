@@ -35,15 +35,16 @@ TEN_VT = {'giua': 'giữa', 'trai': '1/3 trái', 'phai': '1/3 phải', 'tu_dong'
 def mat_na(path, I, chi_dinh=None):
     ten = os.path.splitext(os.path.basename(path))[0]
     for p in [chi_dinh, os.path.join(ROOT, 'ket qua', 'tach nen', ten + '_mat_na.png')]:
-        if p and os.path.exists(p):
+        if p and os.path.exists(p) and (p == chi_dinh or os.path.getmtime(p) >= os.path.getmtime(path)):      # anh bi thay (cung ten) thi khong dung mat na cu
             m = np.asarray(Image.open(p).convert('L')).astype(np.float32) / 255
             if m.shape == I.shape[:2]:
                 return m
-    import mat_na_net as MN                                       # chua tach nen: BiRefNet tung o (nhu tach_nen.py)
-    luu = os.path.join(ROOT, '_work', 'tach_nen', ten); os.makedirs(luu, exist_ok=True)
-    return MN.mat_na(Image.fromarray(I), luu=luu, log=lambda m: None)
-
-
+    if path.lower().endswith(".dng"):
+        import mat_na_net as MN
+        luu = os.path.join(ROOT, '_work', 'tach_nen', ten); os.makedirs(luu, exist_ok=True)
+        return MN.mat_na(Image.fromarray(I), luu=luu, log=lambda m: None)
+    import mat_na_chu                                             # bo cuc chi can biet mo hinh nam dau: 1 luot la du
+    return np.asarray(mat_na_chu.chung(path, (I.shape[1], I.shape[0])), np.float32) / 255
 # ---------------------------------------------------------------- do nghieng
 def do_nghieng(I, A):
     """Tra ve (goc do, tin cay 0..1, duong) ; goc > 0: anh bi nghieng theo chieu kim dong ho."""

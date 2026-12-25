@@ -25,6 +25,7 @@ def thu(the, viec, ham):
     print(("  OK   " if kq[-1][2] else "  LOI  ") + the + " · " + viec + " – " + kq[-1][3], flush=True)
 
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 print("Python:", sys.executable, sys.version.split()[0], flush=True)
 print("\n1) Goi Python", flush=True)
 for m, pip in GOI.items():
@@ -125,6 +126,38 @@ thu("Tách nền / Xóa vật", "xóa vật (LaMa)", lama)
 thu("Tách nền / Xóa vật", "tách nền (BiRefNet)", tach)
 thu("Tách nền / Xóa vật", "bỏ đế (MobileSAM)", sam)
 thu("Công cụ khác", "học LUT", hoc)
+
+
+def sang_tao():
+    import truyen_tranh as TT, sang_tao as ST, truyen_dong, the_dong  # noqa
+    import numpy as np
+    TT.muc(np.full((60, 60, 3), 128, np.uint8), np.ones((60, 60), np.float32), 0, 0)
+    ST.mat_sau().close()
+    TT.bong_bong("Thử chữ có dấu: ẰẶỆỔỮ!", 600)
+    return "truyen tranh, the bai, video"
+
+
+def lyr():
+    import lyric as LY
+    if not os.path.isdir(LY.GOI) or not os.path.isfile(os.path.join(LY.MAU, "model.bin")):
+        raise FileNotFoundError("thieu Whisper, van dan loi co san gio duoc")
+    return "Whisper"
+
+
+def bo_suu_tap():
+    import bst, loi_bai
+    return "%d trang, %d bai co loi" % (len(bst.ds()), len(loi_bai.doc()))
+
+
+def dien_thoai():
+    import wifi_dt
+    return "da ghep %d may" % len(wifi_dt.doc()["may"])
+
+
+thu("Chỉnh ảnh", "nhóm Sáng tạo", sang_tao)
+thu("Nhạc", "lấy lyric", lyr)
+thu("Bộ sưu tập", "đọc dữ liệu", bo_suu_tap)
+thu("Nối điện thoại", "đọc cấu hình", dien_thoai)
 shutil.rmtree(tam, ignore_errors=True)
 
 print("\n3) Tom tat", flush=True)

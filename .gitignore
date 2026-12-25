@@ -19,6 +19,7 @@
 !/_tools/*.css
 !/_tools/goc_chup_dt_nen.json
 !/_tools/_du_phong/
+!/_tools/_cu/
 
 # LUT mau
 !/preset/
