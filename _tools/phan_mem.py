@@ -658,6 +658,15 @@ def cong_cu(d):
                 c.append("--mau_nhan=" + tc["mau_nhan"])
             cmds.append(c)
         ra = [os.path.join(KQ, "poster")]
+    elif ten == "truyen_tranh":
+        if not fs:
+            raise ValueError("Chọn ít nhất 1 ảnh")
+        lp = os.path.join(ROOT, "_work", "truyen_tranh_loi.txt")
+        with open(lp, "w", encoding="utf-8") as h:
+            h.write(str(tc.get("loi") or "")[:4000])
+        cmds = [[PY, T("truyen_tranh.py")] + fs[:6] + ["--loi=" + lp, "--khung=" + str(int(tc.get("khung") or 0)), "--tieu_de=" + str(tc.get("tieu_de") or "")[:60],
+                "--kieu=" + (tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "den_trang")]]
+        ra = [os.path.join(KQ, "truyen tranh")]
     elif ten in ("ghep_net", "dong_tong"):
         if len(fs) < 2:
             raise ValueError("Chọn ít nhất 2 ảnh" + (" lấy nét khác chỗ" if ten == "ghep_net" else ": ảnh số 1 là ảnh chuẩn, các ảnh sau được chỉnh theo"))

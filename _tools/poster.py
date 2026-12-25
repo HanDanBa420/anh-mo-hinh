@@ -106,4 +106,4 @@ def main():
         c = 3; hh = L[0][1].height + 50; v = Image.new("RGB", (c * 490, hh * ((len(L) + 2) // 3)), (18, 18, 20))
         for n, (j, x) in enumerate(L): X, Y = n % c * 490 + 5, n // c * hh; v.paste(x, (X, Y + 44)); chu(v, "%d  %s" % (j, TEN[j]), X + 4, Y + 23, "viet", 24, (255, 210, 80), 0, "t")
         v.save(os.path.join(RA, goc + "_tat_ca.jpg"), quality=90)
-main()
+if __name__ == "__main__": main()
