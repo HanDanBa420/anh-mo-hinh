@@ -663,12 +663,13 @@ def cong_cu(d):
             raise ValueError("Chọn ít nhất 1 ảnh")
         lp = os.path.join(ROOT, "_work", "truyen_tranh_loi.txt")
         with open(lp, "w", encoding="utf-8") as h:
-            h.write(str(tc.get("loi") or "")[:4000])
-        cmds = [[PY, T("truyen_tranh.py")] + fs[:6] + ["--loi=" + lp, "--khung=" + str(int(tc.get("khung") or 0)), "--tieu_de=" + str(tc.get("tieu_de") or "")[:60],
+            h.write(str(tc.get("loi") or "")[:12000])
+        tap = str(tc.get("khung")) == "tap"
+        cmds = [[PY, T("truyen_tranh.py")] + fs[:24 if tap else 6] + ["--loi=" + lp, "--khung=" + str(0 if tap else int(tc.get("khung") or 0)), "--tap=" + str(min(max(int(tc.get("so_tap") or 1), 1), 99) if tap else 0), "--tk=" + str(tc.get("tk") or "")[:40], "--tieu_de=" + str(tc.get("tieu_de") or "")[:60],
                 "--kieu=" + (tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "mot_mau")]]
         ra = [os.path.join(KQ, "truyen tranh")]
-        if tc.get("video"):
-            c = [PY, T("truyen_dong.py")] + cmds[0][2:]
+        if tc.get("video") and not tap:
+            c = [PY, T("truyen_dong.py")] + [x for x in cmds[0][2:] if not x.startswith(("--tap=", "--tk="))]
             c = [x.replace("--tieu_de=", "--ten_truyen=", 1) if x.startswith("--tieu_de=") else x for x in c]
             cmds.append(c + ["--tieu_de=" + (str(tc.get("vid_en") or "").strip() or "MANGA"), "--nhat=" + str(tc.get("vid_nhat") or ""), "--tk=" + str(tc.get("tk") or ""), "--nhac=" + str(tc.get("nhac") or "ngau_nhien")])
             ra.append(DIRS["video"])
@@ -676,13 +677,14 @@ def cong_cu(d):
         if len(fs) < (2 if ten == "doi_dau" else 1):
             raise ValueError("Chọn 2 ảnh, mỗi ảnh 1 mô hình" if ten == "doi_dau" else "Chọn ít nhất 1 ảnh")
         o = lambda k, n=300: "--%s=%s" % (k, str(tc.get(k) or "")[:n])
-        c = [PY, T("sang_tao.py"), {"the_bai": "the", "ban_ve": "ban_ve", "doi_dau": "vs"}[ten]] + fs[:2 if ten == "doi_dau" else 6] + [o("ten", 60), o("loai", 40)]
+        c = [PY, T("sang_tao.py"), {"the_bai": "the", "ban_ve": "ban_ve", "doi_dau": "vs"}[ten]] + fs[:2 if ten == "doi_dau" else 18] + [o("ten", 600), o("loai", 40)]
         if ten == "the_bai":
-            c += [o("chi_so"), o("ky_nang"), "--hang=%d" % min(max(int(tc.get("hang") or 5), 1), 5)]
+            c += (["--in_a4"] if tc.get("in_a4") else []) + (["--video", o("vid_en"), o("vid_nhat"), o("nhac"), o("tk")] if tc.get("video") else []) + ["--kieu=" + ("khung" if tc.get("kieu") == "khung" else "tran")]
+            c += [o("chi_so"), o("ky_nang", 3000), "--hang=%d" % min(max(int(tc.get("hang") or 5), 1), 5)]
         if ten == "ban_ve":
             c += [o("chu_thich"), "--cao=%.1f" % min(max(float(tc.get("cao") or 18), 1), 400)]
         cmds = [c]
-        ra = [os.path.join(KQ, "sang tao")]
+        ra = [os.path.join(KQ, "sang tao"), DIRS["video"]]
     elif ten in ("ghep_net", "dong_tong"):
         if len(fs) < 2:
             raise ValueError("Chọn ít nhất 2 ảnh" + (" lấy nét khác chỗ" if ten == "ghep_net" else ": ảnh số 1 là ảnh chuẩn, các ảnh sau được chỉnh theo"))
