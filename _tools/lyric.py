@@ -140,7 +140,7 @@ def chia_cau(tu, het_bai=None, max_tu=5, max_cjk=9, giu=0.7):
         c, t = cau[i], cau[i - 1]
         sau = cau[i + 1][0]["t0"] if i + 1 < len(cau) else c[-1]["t1"] + giu
         if (sau - c[0]["t0"] < 0.6 and c[0]["t0"] - t[-1]["t1"] < 0.5 and la_cjk(c[0]["chu"][0]) == la_cjk(t[-1]["chu"][0])
-                and len(t) + len(c) <= 9):
+                and len(t) + len(c) <= (12 if len(c) == 1 else 9)):      # 1 chu le (duoi cau) luon ve cau truoc
             cau[i - 1] = t + c
             del cau[i]
         else:
