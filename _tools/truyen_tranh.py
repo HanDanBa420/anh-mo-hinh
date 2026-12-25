@@ -126,6 +126,7 @@ def trang(ds, loi, kieu="mot_mau", so=0, tieu_de="", hat=1):
     for p in O:                                                       # khong de tran de len mat o khung khac
         if p is not q: ro = ro * np.clip((np.hypot(xx - p["mat"][0], (yy - p["mat"][1])) - p["f"] * .55) / 6., 0, 1)
     Z = A[Y0:Y0 + h, X0:X0 + w]; vi = q["vi"] * ro[..., None]; Z[:] = Z * (1 - vi) + 253 * vi; mm = (q["mm"] * ro)[..., None]; Z[:] = Z * (1 - mm) + q["C"] * mm
+    tr_ = np.zeros((H, W), np.uint8); tr_[Y0:Y0 + h, X0:X0 + w] = np.clip(q["vi"][..., 0] * ro, 0, 1) * 255; trang.khung, trang.tran, trang.lon = [p["P"] for p in O], tr_, lon       # cho truyen_dong.py
     T = Image.fromarray(np.clip(A, 0, 255).astype(np.uint8)); chiem = np.zeros((H, W), np.uint8)
     for i, q in enumerate(O):                                         # chu
         s = loi[i] if i < len(loi) else ""; sfx = re.findall(r"\[([^\]]+)\]", s); s = re.sub(r"\[[^\]]*\]", "", s); X0, Y0 = q["o"]; V = MK[i][1]; tr = np.zeros((H, W), np.uint8); tr[Y0:Y0 + V.shape[0], X0:X0 + V.shape[1]] = V; mh = np.zeros((H, W), np.float32); mh[Y0:Y0 + V.shape[0], X0:X0 + V.shape[1]] = q["m"]; bx = q["box"]; F = np.zeros((H, W), np.float32); cv2.circle(F, (int(q["mat"][0]), int(q["mat"][1])), int(max(q["f"] * .72, 40)), 1, -1)
