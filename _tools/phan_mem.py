@@ -181,6 +181,40 @@ def bo_nho():
     return r
 
 
+SAN_PHAM = {"poster": ["poster"], "truyen": ["truyen tranh"], "the": ["sang tao"], "anh": ["chinh anh", "xoa vat", "tach nen", "hau ky", "bo cuc", "ghep net", "lam net", "spotlight", "doi nen", "chen chu"], "raw": ["raw"]}
+
+
+def san_pham(loai, toi_da=300):
+    """anh / PDF da lam trong 'ket qua', moi nhat truoc (video co danh sach rieng)"""
+    r = []
+    for l in ([loai] if loai in SAN_PHAM else SAN_PHAM):
+        for tm in SAN_PHAM[l]:
+            goc = os.path.join(KQ, tm)
+            for d, con, fs in os.walk(goc):
+                if d.count(os.sep) - goc.count(os.sep) >= 1:
+                    con[:] = []
+                for f in fs:
+                    if f.lower().endswith((".jpg", ".jpeg", ".png", ".pdf")) and not re.search(r"_(mat_na|xem|phan_tich|tat_ca|so_sanh)\w*\.(jpg|png)$", f, re.I):
+                        p = os.path.join(d, f)
+                        r.append({"p": tuong_doi(p), "f": f, "loai": l, "luc": os.path.getmtime(p), "v": "%d" % os.path.getmtime(p)})
+                        if f.lower().endswith(".pdf"):
+                            x = p[:-4] + "_xem.jpg"
+                            r[-1]["xem"] = tuong_doi(x) if os.path.isfile(x) else None
+    return sorted(r, key=lambda x: -x["luc"])[:toi_da]
+
+
+def trang_nha():
+    """thu vua lam gan day + anh moi trong thu muc lam viec"""
+    d = DIRS["video"]
+    v = [f for f in os.listdir(d) if f.lower().endswith(".mp4") and "_khong_nhac" not in f and "_nhe" not in f] if os.path.isdir(d) else []
+    gan = [{"p": tuong_doi(os.path.join(d, f)), "f": f, "loai": "video", "luc": os.path.getmtime(os.path.join(d, f)), "xem": tuong_doi(os.path.join(d, f[:-4] + "_bia.jpg")) if os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")) else None} for f in v] + san_pham("")
+    a = []
+    for g, con, fs in os.walk(DIRS["anh"]):
+        a += [{"p": tuong_doi(os.path.join(g, f)), "f": f, "tm": tuong_doi(g), "luc": os.path.getmtime(os.path.join(g, f))} for f in fs if f.lower().endswith(EXT_ANH)]
+    a.sort(key=lambda x: -x["luc"])
+    return {"gan": sorted(gan, key=lambda x: -x["luc"])[:12], "anh": a[:10], "so_anh": len(a)}
+
+
 def ban_may():
     """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
     return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py") if os.path.isfile(os.path.join(TOOLS, f))]
@@ -837,6 +871,10 @@ class H(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(b)
+            elif u.path == "/api/san_pham":
+                self._json(san_pham(q.get("loai", "")))
+            elif u.path == "/api/nha":
+                self._json(trang_nha())
             elif u.path == "/api/ban":                   # trang hoi moi 15 giay: giao dien / may chu co ban moi khong
                 self._json({"html": int(os.path.getmtime(os.path.join(TOOLS, "phan_mem.html"))), "cu": ban_may() != BAN_CHAY})
             elif u.path == "/api/trang_thai":
@@ -876,7 +914,7 @@ class H(BaseHTTPRequestHandler):
                 self._json(wifi_dt.trang_thai())
             elif u.path == "/api/bst":
                 import bst
-                self._json(bst.trang(bst.tm(q["id"])) if q.get("id") else bst.goi_y(q["goi_y"]) if "goi_y" in q else bst.ds())
+                self._json(bst.trang(bst.tm(q["id"])) if q.get("id") else bst.goi_y(q["goi_y"]) if "goi_y" in q else bst.quet() if "quet" in q else bst.ds())
             elif u.path == "/api/video":
                 self._json(ds_video())
             elif u.path == "/api/nhat_ky":
@@ -953,6 +991,16 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/bst_the":
+                self._json({"id": chay("bst_the", [PY, os.path.join(TOOLS, "bst_the.py")] + [str(x) for x in (d.get("id") or [])[:200]] + (["--lam_lai"] if d.get("lam_lai") else []), ten="Làm thẻ bài cho bộ sưu tập")})
+            elif u.path == "/api/xoa_san_pham":
+                fs = [trong_root(os.path.join(ROOT, str(x))) for x in (d.get("p") or [])[:200]]
+                kq = os.path.normcase(os.path.abspath(KQ)) + os.sep
+                fs = [f for f in fs if f and os.path.isfile(f) and os.path.normcase(os.path.abspath(f)).startswith(kq) and f.lower().endswith((".jpg", ".jpeg", ".png", ".pdf"))]
+                if not fs:
+                    return self._json({"loi": "Không thấy tệp để xóa"}, 400)
+                vao_thung_rac(fs)
+                self._json({"so": len(fs)})
             elif u.path == "/api/bst":
                 import bst
                 self._json(bst.lenh(d, vao_thung_rac))
