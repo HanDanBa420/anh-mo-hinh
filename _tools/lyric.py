@@ -23,7 +23,7 @@ MAU = os.path.join(HERE, "models", "whisper-medium")
 GOI = os.path.join(HERE, "_goi_whisper")
 FD = r"C:\Windows\Fonts"
 KIEU = {"bung": "Chữ to bung từng từ", "sau": "Chữ nằm sau mô hình", "doc": "Chữ dọc hai bên", "dai": "Dải màu trên dưới"}
-TAT = ["sau"]        # nguoi dung tat 02 (2026-12-22): dau mo hinh che mat chu; ham van giu
+TAT = ["sau", "dai"]  # nguoi dung tat 02 (2026-12-22: dau mo hinh che mat chu) va 04 (2026-12-25: dai mau tren duoi); ham van giu, plan cu ghi 2 kieu nay thi ve bang chu bung
 
 
 # ------------------------------------------------------------------ nghe loi
@@ -215,6 +215,7 @@ class Lyric:
         self.dang, self.cau = None, []
         for i, c in enumerate(cau):
             self.kieu = c.get("kieu") if c.get("kieu") in KIEU else kieu        # moi cau co the co kieu rieng
+            self.kieu = "bung" if self.kieu in TAT else self.kieu
             self.cau.append(dict(self._xep(c, i), kieu=self.kieu))
 
     # moi chu cai: sprite alpha + vi tri dich (tam) + gio hien
@@ -368,7 +369,7 @@ class Lyric:
             return fr
         f = fr.astype(np.float32)
         c = self.dang
-        if "toi" not in c:                         # nen sang -> chu toi mau, nen toi -> chu trang; chot 1 lan cho ca cau
+        if "toi" not in c:                         # nen sang -> chu toi mau, nen toi -> chu trang
             hop = [(q["x"], q["y"], q["sp"].shape) for q in c["chu"]]
             x0, x1 = max(0, int(min(x - s[1] / 2 for x, y, s in hop))), int(max(x + s[1] / 2 for x, y, s in hop))
             y0, y1 = max(0, int(min(y - s[0] / 2 for x, y, s in hop))), int(max(y + s[0] / 2 for x, y, s in hop))
@@ -379,17 +380,29 @@ class Lyric:
             elif kieu == "doc":               # 2 cot: chi do 2 mep
                 v = f[y0:y1:4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]].mean(2)
             c["toi"] = float(np.median(v)) > 150
+            c["m"], c["tm"], c["o"] = float(c["toi"]), t, (x0, x1, y0, y1)
+        else:                                      # sang anh khac ma nen duoi chu doi han thi chu doi mau theo (co do tre de khong nhap nhay), chuyen mem 0.2 giay
+            a0, a1, b0, b1 = c["o"]
+            v = f[::4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]][b0 // 4:b1 // 4].mean(2) if kieu == "doc" else f[b0:b1:4, a0:a1:4].mean(2)
+            x = float(np.median(v))
+            can = x > 150 if (x < 100 or x > 185) else c["toi"]
+            c["cho"] = c.get("cho", 0.0) + abs(t - c["tm"]) if can != c["toi"] else 0.0
+            if c["cho"] > 0.22:                    # nen moi phai giu yen 0.22 giay (luc chuyen canh hay thoang toi / thoang sang) moi doi mau
+                c["toi"], c["cho"] = can, 0.0
+            c["m"] += float(np.clip(float(c["toi"]) - c["m"], -abs(t - c["tm"]) / 0.2, abs(t - c["tm"]) / 0.2))
+            c["tm"] = t
+        m_ = c["m"]
         nho = cv2.resize(al, (self.W // 8, self.H // 8), interpolation=cv2.INTER_AREA)
         nho = cv2.GaussianBlur(nho, (0, 0), 2.4 * self.k + 0.1)
         # quang mo nhe nguoc mau chu; cho nen gan trung mau chu (chu den de len ao den) thi quang dam hon de van doc duoc
         lum = cv2.GaussianBlur(cv2.resize(f.mean(2), (nho.shape[1], nho.shape[0]), interpolation=cv2.INTER_AREA), (0, 0), 3 * self.k + 0.1)
-        thieu = np.clip(1.3 - np.abs(lum - (22 if c["toi"] else 250)) / 110, 0, 1)
+        thieu = np.clip(1.3 - np.abs(lum - (250 - 228 * m_)) / 110, 0, 1)
         bong = cv2.resize(np.clip(nho * (0.42 + 1.0 * thieu), 0, 0.88), (self.W, self.H))
         if kieu == "sau" and mat_na is not None:
             al, bong = al * (1 - mat_na), bong * (1 - mat_na)
         b_ = bong[..., None]
-        f += ((255 if c["toi"] else 0) - f) * b_           # quang mo nguoc mau chu
-        f += ((22 if c["toi"] else 250) - f) * al[..., None]
+        f += (255 * m_ - f) * b_           # quang mo nguoc mau chu
+        f += ((250 - 228 * m_) - f) * al[..., None]
         return np.clip(f, 0, 255).astype(np.uint8)
 
 
