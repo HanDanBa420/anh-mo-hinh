@@ -181,6 +181,14 @@ def bo_nho():
     return r
 
 
+def ban_may():
+    """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
+    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py") if os.path.isfile(os.path.join(TOOLS, f))]
+
+
+BAN_CHAY = ban_may()
+
+
 def vao_thung_rac(paths):
     """Dua file/thu muc vao Thung rac cua Windows (khoi phuc duoc), khong xoa han."""
     import ctypes
@@ -797,6 +805,8 @@ class H(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(b)
+            elif u.path == "/api/ban":                   # trang hoi moi 15 giay: giao dien / may chu co ban moi khong
+                self._json({"html": int(os.path.getmtime(os.path.join(TOOLS, "phan_mem.html"))), "cu": ban_may() != BAN_CHAY})
             elif u.path == "/api/trang_thai":
                 th = thieu_goi()
                 self._json({"python": PY, "root": ROOT, "thieu": th, "goi": [GOI[m] for m in th],

@@ -74,11 +74,11 @@ def main():
         if phu: chu(i, phu, 80, 196, "viet", 32, (255, 255, 255), 0, "t")
         ImageDraw.Draw(i).line((80, H - 118, W - 80, H - 118), fill=(255, 255, 255), width=3); return i
     def m3():
-        i, m, dau = cat(W, H, .17); goc = i.copy(); sg = sang_vung(i, 0, H * .2) > 160; doc_mo(i, 0 if sg else .55, .8); co = vua("imp", en, W * .93, H * .2); y = 80 + co * .5; chu(i, en, W / 2, y, "imp", co, nh if sg else (255, 255, 255)); g2 = goc.copy(); doc_mo(g2, 0, .8); mm = np.asarray(m).copy(); mm[: int(max(0, y - co * .5))] = 0
+        i, m, dau = cat(W, H, .17); goc = i.copy(); sg = sang_vung(i, 0, H * .2) > 160; sd = sang_vung(i, H * .78, H) > 165; nd, md, mp = ((250, 250, 252), (28, 28, 32), (70, 70, 76)) if sd else ((0, 0, 0), (255, 255, 255), (235, 235, 238)); doc_mo(i, 0 if sg else .55, 0); doc_mo(i, 0, .8, nd); co = vua("imp", en, W * .93, H * .2); y = 80 + co * .5; chu(i, en, W / 2, y, "imp", co, nh if sg else (255, 255, 255)); g2 = goc.copy(); doc_mo(g2, 0, .8, nd); mm = np.asarray(m).copy(); mm[: int(max(0, y - co * .5))] = 0
         i.paste(g2, (0, 0), m); X = 84
-        if jp: chu(i, jp, X, H - 330, "minh", vua("minh", jp, W * .78, 170), (255, 255, 255), 0, "t", bong=.45)
+        if jp: chu(i, jp, X, H - 330, "minh", vua("minh", jp, W * .78, 170), md, 0, "t", bong=0 if sd else .45)
         ImageDraw.Draw(i).rectangle((X, H - 205, X + 130, H - 197), fill=nh); 
-        if phu: chu(i, phu, X, H - 150, "viet", 40, (235, 235, 238), 0, "t", bong=.4)
+        if phu: chu(i, phu, X, H - 150, "viet", 40, mp, 0, "t", bong=0 if sd else .4)
         return i
     def m4():
         b = int(W * .19); i = Image.new("RGB", (W, H), (244, 243, 239)); hh = int(H * .8); q, m, _ = cat(W - b, hh, .1); i.paste(q, (b, 0)); d = ImageDraw.Draw(i); d.rectangle((0, 0, b - 1, hh), fill=nh); s = jp or en
@@ -100,7 +100,7 @@ def main():
     os.makedirs(RA, exist_ok=True); goc = os.path.splitext(os.path.basename(a.anh))[0][:40]; ds = [int(x) for x in a.mau.split(",") if x.strip() in "123456"]; L = []
     for n, j in enumerate(ds):
         i = {1: m1, 2: m2, 3: m3, 4: m4, 5: m5, 6: m6}[j]()
-        if tk: xx, yy, ne = {1: (W / 2, H - 66, "g"), 2: (W - 80, H - 72, "p"), 3: (W - 84, H - 100, "p"), 4: (W - 70, H - 96, "p"), 5: (W / 2, H - 185 if not phu else H - 178, "g"), 6: (W / 2, H - 62, "g")}[j]; chu(i, tk, xx, yy, "viet", 30, {4: (90, 90, 94), 6: (125, 122, 116), 1: (235, 235, 238) if sang_vung(i, H - 90, H - 45) < 160 else (70, 70, 76)}.get(j, (235, 235, 238))) if ne == "g" else chu(i, tk, xx, yy, "viet", 30, {4: (90, 90, 94)}.get(j, (235, 235, 238)), 0, ne)
+        if tk: xx, yy, ne = {1: (W / 2, H - 66, "g"), 2: (W - 80, H - 72, "p"), 3: (W - 84, H - 100, "p"), 4: (W - 70, H - 96, "p"), 5: (W / 2, H - 185 if not phu else H - 178, "g"), 6: (W / 2, H - 62, "g")}[j]; chu(i, tk, xx, yy, "viet", 30, {4: (90, 90, 94), 6: (125, 122, 116), 1: (235, 235, 238) if sang_vung(i, H - 90, H - 45) < 160 else (70, 70, 76)}.get(j, (235, 235, 238))) if ne == "g" else chu(i, tk, xx, yy, "viet", 30, (70, 70, 76) if j == 3 and sang_vung(i, H - 140, H - 70) > 165 else {4: (90, 90, 94)}.get(j, (235, 235, 238)), 0, ne)
         f = os.path.join(RA, "%s_poster%d.jpg" % (goc, j)); i.save(f, quality=94, subsampling=0); print("Xong: %s (%s)" % (f, TEN[j])); print("TIEN_DO %d/%d" % (n + 1, len(ds)), flush=True); L.append((j, i.resize((480, int(480 * H / W)), Image.LANCZOS)))
     if len(L) > 1:
         c = 3; hh = L[0][1].height + 50; v = Image.new("RGB", (c * 490, hh * ((len(L) + 2) // 3)), (18, 18, 20))
