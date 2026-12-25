@@ -7,7 +7,7 @@ T = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(T); A = os
 mot = lambda p: (glob.glob(os.path.join(A, p)) or sys.exit("Thieu " + p))[0]
 JDK = mot("jdk/*/bin"); BT = mot("bt/*"); JAR = mot("pf/*/android.jar")
 java, javac, keytool = [os.path.join(JDK, x + ".exe") for x in ("java", "javac", "keytool")]
-W = os.path.join(A, "dung"); RA = os.path.join(GOC, "ket qua", "app"); KHOA = os.path.join(A, "khoa")
+W = os.path.join(A, "dung"); RA = os.path.join(GOC, "ket qua", "app"); KHOA = os.path.join(A, "khoa"); POSE = os.path.join(GOC, "_work", "pose", "app")
 
 def chay(*c, **k):
     r = subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", **k)
@@ -20,6 +20,7 @@ def ghi(p, s):
 
 MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.gocchup.mohinh">
+<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera" android:required="false"/>
 <queries><intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent></queries>
 <application android:label="Góc chụp" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="true">
 <activity android:name=".Man" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale">
@@ -30,13 +31,14 @@ STYLE = """<?xml version="1.0" encoding="utf-8"?><resources><color name="nen">#1
 ICON = """<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/nen"/><foreground android:drawable="@mipmap/hinh"/></adaptive-icon>"""
 JAVA = r"""package local.gocchup.mohinh;
 import android.app.Activity; import android.content.*; import android.net.Uri; import android.os.Bundle; import android.provider.MediaStore;
-import android.webkit.*; import android.widget.Toast;
+import android.webkit.*; import android.widget.Toast; import android.Manifest; import android.content.pm.PackageManager; import android.os.Environment; import android.util.Base64; import android.view.*; import java.io.OutputStream;
 public class Man extends Activity {
-  private WebView w; private ValueCallback<Uri[]> cho; private Uri anh;
+  private WebView w; private ValueCallback<Uri[]> cho; private Uri anh; private PermissionRequest xin; private boolean choTep;
   @Override protected void onCreate(Bundle b) { super.onCreate(b); if (b != null) anh = b.getParcelable("anh"); mo(); }
   private void mo() {
     w = new WebView(this); w.setBackgroundColor(0xff17171a); w.setOverScrollMode(WebView.OVER_SCROLL_NEVER); setContentView(w);
     WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100); s.setAllowContentAccess(true);
+    w.addJavascriptInterface(new Cau(), "MayAn"); s.setMediaPlaybackRequiresUserGesture(false);
     w.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
@@ -45,17 +47,38 @@ public class Man extends Activity {
     w.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> c, FileChooserParams p) {
         traLoi(null); cho = c;
+        if (!coCam()) { choTep = true; requestPermissions(new String[]{Manifest.permission.CAMERA}, 2); } else moTep();
+        return true; }
+      @Override public void onPermissionRequest(PermissionRequest r) { runOnUiThread(() -> {
+        boolean cam = false; for (String x : r.getResources()) if (x.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) cam = true;
+        if (!cam || !String.valueOf(r.getOrigin()).startsWith("file:")) { r.deny(); return; }
+        if (coCam()) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else { if (xin != null) xin.deny(); xin = r; requestPermissions(new String[]{Manifest.permission.CAMERA}, 3); } }); }
+    });
+    w.loadUrl("file:///android_asset/index.html");
+  }
+  private boolean coCam() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
+  @Override public void onRequestPermissionsResult(int ma, String[] q, int[] kq) {
+    if (ma == 2 && choTep) { choTep = false; moTep(); }
+    if (ma == 3 && xin != null) { if (coCam()) xin.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else xin.deny(); xin = null; } }
+  private void moTep() {
         Intent chon = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
         Intent hop = Intent.createChooser(chon, "Chụp hoặc chọn ảnh");
-        try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, "goc_chup_" + System.currentTimeMillis() + ".jpg"); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        if (coCam()) try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, "goc_chup_" + System.currentTimeMillis() + ".jpg"); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
           anh = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, t);
           Intent chup = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, anh).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
           chup.setClipData(ClipData.newRawUri("", anh)); hop.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{chup});
         } catch (Exception e) { anh = null; }
         try { startActivityForResult(hop, 1); } catch (ActivityNotFoundException e) { boAnh(); traLoi(null); }
-        return true; }
-    });
-    w.loadUrl("file:///android_asset/index.html");
+  }
+  /** Cau noi cho trang trong app: luu anh vao thu vien, tang sang man hinh, an thanh he thong. */
+  private class Cau {
+    @JavascriptInterface public boolean luuAnh(String b64, String ten) {
+      Uri u = null; try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, ten); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); t.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GocChup");
+        u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, t); try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(Base64.decode(b64, Base64.DEFAULT)); } return true;
+      } catch (Exception e) { if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception x) { } return false; } }
+    @JavascriptInterface public void sang(boolean bat) { runOnUiThread(() -> { WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = bat ? 1f : -1f; getWindow().setAttributes(p);
+      if (bat) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+    @JavascriptInterface public void toan(boolean bat) { runOnUiThread(() -> getWindow().getDecorView().setSystemUiVisibility(bat ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE : 0)); }
   }
   private void traLoi(Uri[] u) { if (cho != null) { cho.onReceiveValue(u); cho = null; } }
   private void boAnh() { if (anh != null) try { getContentResolver().delete(anh, null, null); } catch (Exception e) { } anh = null; }
@@ -68,7 +91,7 @@ public class Man extends Activity {
   @Override protected void onPause() { super.onPause(); w.onPause(); }
   @Override protected void onResume() { super.onResume(); w.onResume(); }
   @Override public void onBackPressed() {
-    w.evaluateJavascript("(()=>{ if(document.getElementById('kch').classList.contains('toan')){ phongTo(); return 1; } return 0; })()", r -> { if (!"1".equals(r)) moveTaskToBack(true); }); }
+    w.evaluateJavascript("(()=>{ if(window.luiMan&&luiMan())return 1; if(document.getElementById('kch').classList.contains('toan')){ phongTo(); return 1; } return 0; })()", r -> { if (!"1".equals(r)) moveTaskToBack(true); }); }
 }
 """
 
@@ -86,11 +109,12 @@ def main():
     ghi("AndroidManifest.xml", MANIFEST); ghi("res/values/s.xml", STYLE); ghi("res/mipmap-anydpi-v26/icon.xml", ICON); ghi("src/Man.java", JAVA); icon()
     h = open(os.path.join(T, "goc_chup_dt.html"), encoding="utf-8").read()
     a = '<button class="nut dk" id="nin" onclick="print()">'; assert h.count(a) == 1   # app khong in duoc
-    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")))
+    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")).replace("<script>\n// canvas nam", '<script src="pose/ds.js"></script><script>\n// canvas nam', 1))
+    if os.path.isdir(POSE): shutil.copytree(POSE, os.path.join(W, "assets", "pose"))   # anh dang mau: chi nam trong app, khong dua len link
     p = lambda *x: os.path.join(W, *x)
     chay(os.path.join(BT, "aapt2.exe"), "compile", "--dir", p("res"), "-o", p("res.zip"))
     ma = int(time.time() // 60 - 29000000); ten = time.strftime("%Y.%m.%d")
-    chay(os.path.join(BT, "aapt2.exe"), "link", "-o", p("a.apk"), "-I", JAR, "--manifest", p("AndroidManifest.xml"), "-A", p("assets"), "--min-sdk-version", "29", "--target-sdk-version", "34", "--version-code", str(ma), "--version-name", ten, p("res.zip"))
+    chay(os.path.join(BT, "aapt2.exe"), "link", "-o", p("a.apk"), "-I", JAR, "--manifest", p("AndroidManifest.xml"), "-A", p("assets"), "-0", "jpg", "--min-sdk-version", "29", "--target-sdk-version", "34", "--version-code", str(ma), "--version-name", ten, p("res.zip"))
     os.makedirs(p("lop")); os.makedirs(p("dex"))
     chay(javac, "-encoding", "UTF-8", "-source", "11", "-target", "11", "-classpath", JAR, "-d", p("lop"), p("src", "Man.java"))
     chay(java, "-cp", os.path.join(BT, "lib", "d8.jar"), "com.android.tools.r8.D8", "--release", "--min-api", "29", "--lib", JAR, "--output", p("dex"), *glob.glob(p("lop", "local", "gocchup", "mohinh", "*.class")))

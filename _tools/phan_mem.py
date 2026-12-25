@@ -632,6 +632,28 @@ def cong_cu(d):
         for f in fs:
             cmds.append([PY, T("doi_nen.py"), f, "--nen", tc.get("nen", "studio")])
         ra = [os.path.join(KQ, "doi nen")]
+    elif ten in ("ghep_net", "dong_tong"):
+        if len(fs) < 2:
+            raise ValueError("Chọn ít nhất 2 ảnh" + (" lấy nét khác chỗ" if ten == "ghep_net" else ": ảnh số 1 là ảnh chuẩn, các ảnh sau được chỉnh theo"))
+        cmds = [[PY, T(ten + ".py")] + fs + (["--manh", str(float(tc.get("manh", 0.8)))] if ten == "dong_tong" else [])]
+        ra = [os.path.join(KQ, "ghep net" if ten == "ghep_net" else "chinh anh")]
+    elif ten in ("xoay_360", "den_nhip"):
+        v = trong_root(os.path.join(ROOT, tc["video"])) if ten == "xoay_360" and tc.get("video") else None
+        if v and os.path.isfile(v):
+            fs = [v]
+        elif ten == "xoay_360":
+            fs.sort(key=lambda f: [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", os.path.basename(f))])
+            if len(fs) < 8:
+                raise ValueError("Cần ít nhất 8 ảnh chụp đều quanh mô hình, đủ một vòng (nên 60–72), hoặc chọn 1 video bàn xoay")
+        elif not 2 <= len(fs) <= 6:
+            raise ValueError("Chọn 2–6 ảnh, mỗi ảnh chỉ bật 1 đèn, máy đứng yên")
+        c = [PY, T(ten + ".py")] + fs + ["--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")), "--tk=" + str(tc.get("tk", "")),
+                                          "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai", 15)), 6), 40))]
+        c += (["--nhap"] if tc.get("nhap") else []) + (["--nguoc"] if tc.get("nguoc") and ten == "xoay_360" else []) + (["--chi_anh"] if tc.get("chi_anh") and ten == "den_nhip" else [])
+        if ten == "den_nhip":
+            c.append("--mau=" + str(tc.get("mau", "khong")))
+        cmds = [c]
+        ra = [DIRS["video"], os.path.join(KQ, "chinh anh")]
     elif ten == "lam_net":
         for f in fs:
             cmds.append([PY, T("lam_net.py"), f, "--mau", tc.get("mau", "that")])

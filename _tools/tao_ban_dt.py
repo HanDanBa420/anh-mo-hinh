@@ -24,7 +24,7 @@ main{max-width:640px;padding:8px 12px calc(84px + env(safe-area-inset-bottom))}
 .phai .ps,.ps{grid-template-columns:1fr 1fr}.anh{grid-template-columns:repeat(3,1fr)}.hoi{grid-template-columns:1fr}.hoi .den{flex-wrap:wrap!important;overflow:visible!important}
 input,select{font-size:16px}#dong{margin-top:2px}
 """
-r("</style></head>", CSS + "</style></head>")
+r("</style></head>", CSS + doc("goc_chup_dt_them.css") + "</style></head>")
 r("gl=gc.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});", "gl=null;")
 r("if(gl&&okF)doi();", "doi();")
 # 9 canh nen ve san tren may tinh (goc_chup_dt_nen.json), dien thoai chi mo anh: tu ve co lam mo, qua nang
@@ -54,8 +54,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button,label,in
 </script>"""
 r("</style></head>", "</style>" + DAU + "</head>")
 i = s.index("nutSo(); vePs();\ntry{"); j = s.index("</script>", i)
-s = s[:i] + doc("goc_chup_dt_ve.js") + """
-[...$('xem').children].forEach(b=>b.onclick=()=>doiXem(b.dataset.k));
+s = s[:i] + doc("goc_chup_dt_ve.js") + doc("goc_chup_dt_them.js") + """
+[...$('xem').children].forEach(b=>b.dataset.k&&(b.onclick=()=>doiXem(b.dataset.k)));
 nutSo(); vePs(); coLai(); veGoi(1); coLai(); { let w=innerWidth; addEventListener('resize',()=>{ if(innerWidth!=w||$('kch').classList.contains('toan')){ w=innerWidth; coLai(); lam(); } }); } nutBuoc(); khung();
 """ + s[j:]
 open(os.path.join(D, "goc_chup_dt.html"), "w", encoding="utf-8").write(s)
