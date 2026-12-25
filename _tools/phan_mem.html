@@ -15,6 +15,7 @@ nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{background:none;border:0;color:var(--mu);padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit}
 nav button.on{background:var(--pn2);color:var(--tx)}
 main{padding:16px 18px;max-width:1600px;margin:0 auto}
+body.co_tk{overflow:hidden;height:100vh;display:flex;flex-direction:column}body.co_tk main{padding:0;max-width:none;width:100%;margin:0;flex:1;min-height:0;display:flex;flex-direction:column}body.co_tk #t_tk{flex:1;min-height:0}#tk_f{border:0;width:100%;height:100%;display:block}
 .tab{display:none}.tab.on{display:block}
 .row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .card{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px 16px}
@@ -224,6 +225,7 @@ body.co_dock #viec{bottom:72px}
     <button data-t="raw">Rửa RAW</button>
     <button data-t="tach">Tách nền / Xóa vật</button>
     <button data-t="anh">Chỉnh ảnh</button>
+    <button data-t="tk">Thiết kế</button>
     <button data-t="khac">Công cụ khác</button>
     <button data-t="kq">Kết quả</button>
     <button data-t="bst">Bộ sưu tập</button>
@@ -237,6 +239,7 @@ body.co_dock #viec{bottom:72px}
 </header>
 <main>
 <div id="thieu"></div>
+<section class="tab" id="t_tk"><iframe id="tk_f" title="Bàn thiết kế"></iframe></section>
 
 <!-- ================= DUNG VIDEO ================= -->
 <section class="tab on" id="t_dung">
@@ -602,7 +605,7 @@ body.co_dock #viec{bottom:72px}
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span class="mu">Bấm thư mục để mở bên trong · bấm <b>Chọn</b> (hoặc nhấp đúp) để dùng luôn</span><span style="flex:1"></span>
     <button class="b" onclick="$('m_tm').classList.remove('on')">Hủy</button><button class="b p" id="m_tm_ok" onclick="chotThuMuc(TMP)">Chọn thư mục đang mở</button></div>
 </div></div>
-<div id="xa"><img alt=""><div class="b_dk"><button class="b" data-k="-1">‹</button><span id="xa_t"></span><button class="b" data-k="al">📚 Đưa vào album</button><button class="b" data-k="mo">📂 Mở thư mục</button><button class="b" data-k="xo">🗑 Xóa</button><button class="b" data-k="dong">Đóng</button><button class="b" data-k="1">›</button></div></div>
+<div id="xa"><img alt=""><div class="b_dk"><button class="b" data-k="-1">‹</button><span id="xa_t"></span><button class="b" data-k="tk">🎨 Thiết kế</button><button class="b" data-k="al">📚 Đưa vào album</button><button class="b" data-k="mo">📂 Mở thư mục</button><button class="b" data-k="xo">🗑 Xóa</button><button class="b" data-k="dong">Đóng</button><button class="b" data-k="1">›</button></div></div>
 <div id="bao_ban" style="display:none;position:fixed;top:0;left:0;right:0;z-index:70;background:#8a1418;color:#fff;padding:9px 16px;justify-content:center;gap:14px;align-items:center;box-shadow:0 2px 12px rgba(0,0,0,.5)"></div>
 <div class="modal" id="m_loi"><div class="card" style="width:min(1060px,95vw);height:90vh;display:flex;flex-direction:column">
   <div style="display:flex;align-items:center;gap:10px"><h2 id="o_ten" style="margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h2><span class="mu small" id="o_luu"></span><button class="b p" id="o_dung">Dùng bài này</button><button class="b s" onclick="dongLoi()">Đóng</button></div>
@@ -658,7 +661,9 @@ const ten=p=>p.split(/[\\/]/).pop();
 const tenNgan=f=>{ const st=f.replace(/\.[^.]+$/,''); return st.length<=16?st:st.slice(0,9)+'…'; };
 const fmt=t=>(+t).toFixed(2)+'s';
 
-function moTab(t){ $('dock').style.display=t=='dung'?'flex':'none'; document.body.classList.toggle('co_dock',t=='dung');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+/* Ban thiet ke: trang rieng nam trong khung, mo lan dau moi nap, doi the khong mat ban dang lam */
+function sangTK(p){ const f=$('tk_f'); if(p&&f.src&&f.contentWindow.SAN)f.contentWindow.nhanAnh(p); else if(p)f.src='/tep?p=_tools/thiet_ke.html&them='+encodeURIComponent(p); moTab('tk'); }
+function moTab(t){ if(t=='tk'&&!$('tk_f').src)$('tk_f').src='/tep?p=_tools/thiet_ke.html'; document.body.classList.toggle('co_tk',t=='tk'); $('dock').style.display=t=='dung'?'flex':'none'; document.body.classList.toggle('co_dock',t=='dung');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id=='t_'+t));
   if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='bst')veBST(); if(t=='nha')veNha(); if(t=='raw'){ if(!RAW.length)taiRaw(); else setTimeout(veR,30); } if(t=='anh'&&ACC.length)setTimeout(veCA,30);
   if(t=='tach'){ if(!TACH.length)taiTach(); else setTimeout(()=>{doCo();veXV()},30); } if(t=='anh'&&!ACC.length)taiAnhCC(); if(t=='khac')taiKhac();}
@@ -1505,14 +1510,14 @@ async function xoaSP(L){ if(!confirm('Đưa '+L.length+' tệp vào Thùng rác?
 function moXA(i){ const L=SP.ds.filter(x=>!laPdf(x)); if(typeof i=='number')i=L.indexOf(SP.ds[i]); SP.i=(i+L.length)%L.length; SP.L=L; const x=L[SP.i]; if(!x)return dongXA(); $('xa').classList.add('on'); $('xa').querySelector('img').src=tep(x.p)+'&v='+x.v; $('xa_t').textContent=(SP.i+1)+' / '+L.length; }
 function dongXA(){ $('xa').classList.remove('on'); $('xa').querySelector('img').removeAttribute('src'); }
 function diXA(b){ const n=SP.L.length; SP.i=(SP.i+b+n)%n; moXA(SP.ds.indexOf(SP.L[SP.i])); }
-$('xa').querySelectorAll('button').forEach(b=>b.onclick=async()=>{ const k=b.dataset.k, x=SP.L[SP.i]; if(k=='dong')dongXA(); else if(k=='al'){ dongXA(); vaoAlbum([x.p]); } else if(k=='mo')moThuMuc(x.p); else if(k=='xo'){ const i=SP.i; if(await xoaSP([x.p])){ const L=SP.ds.filter(y=>!laPdf(y)); L.length?moXA(SP.ds.indexOf(L[Math.min(i,L.length-1)])):dongXA(); } } else diXA(+k); });
+$('xa').querySelectorAll('button').forEach(b=>b.onclick=async()=>{ const k=b.dataset.k, x=SP.L[SP.i]; if(k=='dong')dongXA(); else if(k=='al'){ dongXA(); vaoAlbum([x.p]); } else if(k=='tk'){ dongXA(); sangTK(x.p); } else if(k=='mo')moThuMuc(x.p); else if(k=='xo'){ const i=SP.i; if(await xoaSP([x.p])){ const L=SP.ds.filter(y=>!laPdf(y)); L.length?moXA(SP.ds.indexOf(L[Math.min(i,L.length-1)])):dongXA(); } } else diXA(+k); });
 addEventListener('keydown',e=>{ if(!$('xa').classList.contains('on'))return; if(e.key=='Escape')dongXA(); else if(e.key=='ArrowRight')diXA(1); else if(e.key=='ArrowLeft')diXA(-1); else return; e.preventDefault(); e.stopImmediatePropagation(); },true);
 
 // ================= TRANG CHU
 const diCC=k=>async()=>{ moTab('anh'); if(!ACC.length)await taiAnhCC(); chonCC(k); $('a_opt').scrollIntoView({behavior:'smooth',block:'center'}); };
 /* chuyen qua lai voi game: moi trang 1 tab co ten, tab dang mo thi nhay sang chu khong tai lai (khoi mat viec dang lam) */
 window.name='xuong_edit'; function quaGame(){ const w=window.open('','dau_the_game'); if(!w){ location.href='/tep?p=_tools/dau_the.html'; return; } try{ if(!w.location.pathname.startsWith('/tep'))w.location.href='/tep?p=_tools/dau_the.html'; }catch(e){ w.location.href='/tep?p=_tools/dau_the.html'; } w.focus(); }
-const VIEC=[['🎬','Dựng video','Máy chọn ảnh, nhạc, kiểu rồi dựng',()=>{moTab('dung');$('am').scrollIntoView({block:'center'});}],['📖','Vẽ truyện tranh','Một trang hoặc cả tập có bìa',diCC('truyen_tranh')],['🃏','Làm thẻ bài','Thẻ sưu tầm, tờ in, video lật thẻ',diCC('the_bai')],['🎮','Đấu thẻ mô hình','Chơi game bằng ảnh của bạn',quaGame],['🎴','Làm poster','1 ảnh ra 6 mẫu',diCC('poster')],['📷','Rửa RAW','Ảnh .dng từ điện thoại',()=>moTab('raw')],['🧽','Xóa vật, xóa chân đế','Tô lên chỗ thừa',()=>{moTab('tach');cheDoX('xoa');}],['🎤','Lấy lyric','Chữ chạy theo bài hát',()=>moTab('nhac')],['📚','Bộ sưu tập','Kệ thẻ bài của bạn',()=>moTab('bst')]];
+const VIEC=[['🎬','Dựng video','Máy chọn ảnh, nhạc, kiểu rồi dựng',()=>{moTab('dung');$('am').scrollIntoView({block:'center'});}],['📖','Vẽ truyện tranh','Một trang hoặc cả tập có bìa',diCC('truyen_tranh')],['🃏','Làm thẻ bài','Thẻ sưu tầm, tờ in, video lật thẻ',diCC('the_bai')],['🎮','Đấu thẻ mô hình','Chơi game bằng ảnh của bạn',quaGame],['🎨','Bàn thiết kế','Tự sắp ảnh, chữ, mô hình tách nền',()=>moTab('tk')],['🎴','Làm poster','1 ảnh ra 6 mẫu',diCC('poster')],['📷','Rửa RAW','Ảnh .dng từ điện thoại',()=>moTab('raw')],['🧽','Xóa vật, xóa chân đế','Tô lên chỗ thừa',()=>{moTab('tach');cheDoX('xoa');}],['🎤','Lấy lyric','Chữ chạy theo bài hát',()=>moTab('nhac')],['📚','Bộ sưu tập','Kệ thẻ bài của bạn',()=>moTab('bst')]];
 const baoLau=t=>{ const s=Date.now()/1000-t; return s<3600?Math.max(1,Math.round(s/60))+' phút trước':s<86400?Math.round(s/3600)+' giờ trước':Math.round(s/86400)+' ngày trước'; };
 async function veNha(){ const o=$('h_o'), h=new Date().getHours(); if(!o.innerHTML)o.innerHTML='<p class="mu">Đang mở…</p>'; const r=await api('/api/nha'); if(!r.gan)return;
   o.innerHTML=`<h1 class="hc">${h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'}. Hôm nay làm gì?</h1><div class="hv">${VIEC.map((v,i)=>`<button data-v="${i}"><span class="ic">${v[0]}</span><b>${v[1]}</b><span>${v[2]}</span></button>`).join('')}</div>

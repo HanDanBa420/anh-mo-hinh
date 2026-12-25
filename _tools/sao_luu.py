@@ -18,7 +18,7 @@ NHOM = {   # ma: (ten, thu muc / file, mo ta, mac dinh)
     "cong_cu": ("Công cụ + mẫu AI", ["_tools", "mo_phan_mem.bat", "dung_video.bat", "rua_raw.bat"],
                 "Nặng (~5 GB). Có thì khôi phục là chạy được ngay, khỏi tải lại mẫu AI.", False),
 }
-WORK_GIU = ("du_an", "du_an_video")            # trong _work: 2 thu muc nay + file .json/.csv/.txt o ngoai cung, con lai la file tam
+WORK_GIU = ("du_an", "du_an_video", "thiet_ke")            # trong _work: 3 thu muc nay + file .json/.csv/.txt o ngoai cung, con lai la file tam
 
 
 def ds_file(ma):

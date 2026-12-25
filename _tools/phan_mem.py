@@ -185,7 +185,7 @@ def bo_nho():
     return r
 
 
-SAN_PHAM = {"poster": ["poster"], "truyen": ["truyen tranh"], "the": ["sang tao"], "anh": ["chinh anh", "xoa vat", "tach nen", "hau ky", "bo cuc", "ghep net", "lam net", "spotlight", "doi nen", "chen chu"], "raw": ["raw"]}
+SAN_PHAM = {"poster": ["poster", "thiet ke"], "truyen": ["truyen tranh"], "the": ["sang tao"], "anh": ["chinh anh", "xoa vat", "tach nen", "hau ky", "bo cuc", "ghep net", "lam net", "spotlight", "doi nen", "chen chu"], "raw": ["raw"]}
 
 
 def san_pham(loai, toi_da=300):
@@ -221,7 +221,7 @@ def trang_nha():
 
 def ban_may():
     """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
-    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py") if os.path.isfile(os.path.join(TOOLS, f))]
+    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py") if os.path.isfile(os.path.join(TOOLS, f))]
 
 
 BAN_CHAY = ban_may()
@@ -894,6 +894,9 @@ class H(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(b)
+            elif u.path == "/api/thiet_ke":
+                import thiet_ke
+                self._json(thiet_ke.ds())
             elif u.path == "/api/san_pham":
                 self._json(san_pham(q.get("loai", "")))
             elif u.path == "/api/dau_the":
@@ -1017,6 +1020,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/thiet_ke":            # Ban thiet ke: luu / mo / xoa ban, xuat anh, nhan anh keo vao
+                import thiet_ke
+                self._json(thiet_ke.lam(d, vao_thung_rac))
             elif u.path == "/api/dau_the":
                 import dau_the
                 self._json(dau_the.them(d))
