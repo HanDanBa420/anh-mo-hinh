@@ -101,7 +101,7 @@ def tieng_dong(im, s, x, y, co, goc, mau):
     f = PO.font("goth", co, s) if PO.la_cjk(s) else ImageFont.truetype("C:/Windows/Fonts/impact.ttf", int(co)) if not PO.co_dau(s) else ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", int(co)); w = int(sum(f.getlength(c) for c in s) + co); L = Image.new("L", (w, int(co * 1.9)), 0); d = ImageDraw.Draw(L); X = co * .4
     for i, c in enumerate(s): d.text((X, co * (.28 + (.10 if i % 2 else 0))), c, font=f, fill=255, stroke_width=int(co * .035), stroke_fill=255); X += f.getlength(c) * .96
     L = L.transform(L.size, Image.AFFINE, (1, .22, -co * .2, 0, 1, 0), Image.BICUBIC).rotate(goc, expand=True, resample=Image.BICUBIC); v = L.filter(ImageFilter.MaxFilter(2 * int(co * .055) + 1)); vv = v.filter(ImageFilter.MaxFilter(7)); p = (int(x - L.width / 2), int(y - L.height / 2)); im.paste((14, 14, 16), p, vv); im.paste((255, 255, 255), p, v); im.paste(mau, p, L)
-def trang(ds, loi, kieu="den_trang", so=0, tieu_de="", hat=1):
+def trang(ds, loi, kieu="mot_mau", so=0, tieu_de="", hat=1):
     so = so if so in BO else min(max(len(ds), 4), 6) if len(ds) != 3 else 3; bo = BO[so]; T = Image.new("RGB", (W, H), (255, 255, 255)); dinh = 150 if tieu_de else 0; vw, vh = W - 2 * LE, H - 2 * LE - dinh; A = np.asarray(T, np.float32).copy(); lon = next(i for i, b in enumerate(bo) if b[2]); mn = None; O = []; dung = {}
     for i, (P, kc, tr) in enumerate(bo):
         print("TIEN_DO %d/%d" % (i, so + 1), flush=True); d = anh_vao(ds[i % len(ds)]); lan = dung.get(ds[i % len(ds)], 0); dung[ds[i % len(ds)]] = lan + 1; pg = np.array([(LE + x * vw, LE + dinh + y * vh) for x, y in P], np.float32); x0, y0 = np.floor(pg.min(0)).astype(int); x1, y1 = np.ceil(pg.max(0)).astype(int); w, h = x1 - x0, y1 - y0; a, b, s = cat(d, "tran" if tr else kc, w, h, lan)
@@ -152,7 +152,7 @@ def trang(ds, loi, kieu="den_trang", so=0, tieu_de="", hat=1):
         d = ImageDraw.Draw(T); k = "goth" if PO.la_cjk(tieu_de) else "imp"; co = PO.vua(k, tieu_de, vw * .9, 128); PO.chu(T, tieu_de, LE, LE + 52, k, co, (14, 14, 16) if kieu == "den_trang" else mn, .02, "t")
     print("TIEN_DO %d/%d" % (so + 1, so + 1), flush=True); return T
 def main():
-    p = argparse.ArgumentParser(); p.add_argument("anh", nargs="+"); p.add_argument("--loi", default=""); p.add_argument("--kieu", default="den_trang"); p.add_argument("--khung", type=int, default=0); p.add_argument("--tieu_de", default=""); p.add_argument("--hat", type=int, default=1); a = p.parse_args(); loi = [unicodedata.normalize("NFC", x.strip()) for x in open(a.loi, encoding="utf-8-sig").read().split("\n")] if a.loi else []
+    p = argparse.ArgumentParser(); p.add_argument("anh", nargs="+"); p.add_argument("--loi", default=""); p.add_argument("--kieu", default="mot_mau"); p.add_argument("--khung", type=int, default=0); p.add_argument("--tieu_de", default=""); p.add_argument("--hat", type=int, default=1); a = p.parse_args(); loi = [unicodedata.normalize("NFC", x.strip()) for x in open(a.loi, encoding="utf-8-sig").read().split("\n")] if a.loi else []
     T = trang(a.anh[:6], loi, a.kieu, a.khung, unicodedata.normalize("NFC", a.tieu_de.strip()), a.hat); os.makedirs(RA, exist_ok=True); goc = os.path.splitext(os.path.basename(a.anh[0]))[0][:40]; n = 1
     while os.path.exists(os.path.join(RA, "%s_manga%d.jpg" % (goc, n))): n += 1
     f = os.path.join(RA, "%s_manga%d.jpg" % (goc, n)); T.save(f, quality=93, subsampling=0); print("Xong:", f)

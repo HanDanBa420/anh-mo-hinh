@@ -665,7 +665,7 @@ def cong_cu(d):
         with open(lp, "w", encoding="utf-8") as h:
             h.write(str(tc.get("loi") or "")[:4000])
         cmds = [[PY, T("truyen_tranh.py")] + fs[:6] + ["--loi=" + lp, "--khung=" + str(int(tc.get("khung") or 0)), "--tieu_de=" + str(tc.get("tieu_de") or "")[:60],
-                "--kieu=" + (tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "den_trang")]]
+                "--kieu=" + (tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "mot_mau")]]
         ra = [os.path.join(KQ, "truyen tranh")]
     elif ten in ("ghep_net", "dong_tong"):
         if len(fs) < 2:
