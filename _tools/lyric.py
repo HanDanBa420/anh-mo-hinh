@@ -42,15 +42,17 @@ def nghe(path, tu=0.0, dai=None, tieng=None):
     au = np.frombuffer(raw, np.float32)
     au = au[int(dau * 16000):int((tu + dai + 5) * 16000) if dai else None].copy()
     m = WhisperModel(MAU, device="cpu", compute_type="int8", cpu_threads=min(8, os.cpu_count() or 4))
+    ca_bai = (dai or len(au) / 16000) > 45
+    kw = dict(temperature=0.0, max_new_tokens=200) if ca_bai else dict(temperature=[0.0, 0.4])      # doan khong loi hay bi lap vong rat lau -> chan do dai
     tot, diem = [], -1.0
-    for tg in [tieng] if tieng else [None, "en", "ja"]:
+    for tg in [tieng] if tieng else [None, "en", "ja"] if (dai or len(au) / 16000) <= 45 else [None]:      # bai dai: nghe 1 luot thoi
         segs, _ = m.transcribe(au, language=tg, multilingual=tg is None, beam_size=5, word_timestamps=True,
-                               condition_on_previous_text=False, vad_filter=False, temperature=[0.0, 0.4])
+                               condition_on_previous_text=False, vad_filter=False, **kw)
         out, d = [], 0.0
         for i, s in enumerate(segs):
             if dai is None or dai > 45:                       # nghe ca bai: bao tien do
                 print("TIEN_DO %d/%d" % (min(s.end, len(au) / 16000), len(au) / 16000), flush=True)
-            if s.no_speech_prob > 0.8 and s.avg_logprob < -1.0:
+            if (s.no_speech_prob > 0.8 and s.avg_logprob < -1.0) or s.compression_ratio > 5 or (s.compression_ratio > 2.4 and s.no_speech_prob > 0.6):      # chu lap vong = may bia o doan khong hat
                 continue
             for w in s.words or []:
                 chu, t0, t1 = w.word.strip(), float(w.start) + dau - tu, float(w.end) + dau - tu
