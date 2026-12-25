@@ -1,0 +1,125 @@
+{
+ "tieu_de": "TACTICAL MAID",
+ "tieu_de_nhat": "戦術メイド",
+ "tai_khoan": "",
+ "ra": "DEMO_cinematic_1_trailer",
+ "anh_sang": "trailer",
+ "nhac": "7669763094050123505",
+ "bung": 137.33,
+ "het": 14,
+ "ten_cuoi": 9.5,
+ "toi_truoc_bung": true,
+ "canh": [
+  {
+   "anh": "anh lam edit/okhvdAeaQ5QAAy7HBNgeIjLIk0A2AVnEGSJ8Ff~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "tu": -11,
+   "di": "tien",
+   "luc": 1
+  },
+  {
+   "anh": "anh lam edit/ocnNSqPxiIswAMaAP7AdiAp4jDWOAIbEQaBA1~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": -7,
+   "di": "nang",
+   "luc": 1,
+   "tam": [
+    0.42,
+    0.6,
+    0.46
+   ],
+   "mo": 0.5
+  },
+  {
+   "anh": "anh lam edit/osQPzdAp7DBIPIjatAAbqiT1GAWwniEaAONA7~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": -3,
+   "di": "tien",
+   "luc": 0.8,
+   "tam": [
+    0.53,
+    0.36,
+    0.52
+   ],
+   "mo": 0.4
+  },
+  {
+   "anh": "anh lam edit/ooWIyiPpaAbINP7EOKqjAkPQAAA1wDapndAiB~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 0,
+   "di": "tien",
+   "luc": 1.2
+  },
+  {
+   "anh": "anh lam edit/oIANAAO7IbPBIAWDxPjadEAqIwDynii1AQaLp~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 1,
+   "di": "trai",
+   "luc": 1,
+   "tam": [
+    0.47,
+    0.24,
+    0.52
+   ]
+  },
+  {
+   "anh": "anh lam edit/oAI8Bf9QAiWoIC5NUAqwiCHzEk9fAAs3DEHAjQ~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "tu": 2,
+   "di": "tien",
+   "luc": 1.2
+  },
+  {
+   "anh": "anh lam edit/ocAA0hEQIAgrs3AfUOFNHvA2Wt1bfAATDC59Ar~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 3,
+   "di": "phai",
+   "luc": 1,
+   "tam": [
+    0.36,
+    0.26,
+    0.5
+   ]
+  },
+  {
+   "anh": "anh lam edit/oUnAyBawjIAbWiJANidaAv7E1PDAPAOpwQqwI~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 4,
+   "di": "tien",
+   "luc": 1.2
+  },
+  {
+   "anh": "anh lam edit/owBvkDvz7bAABIoRCYvAa5AWPiMD2iAEBqPJ3~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "tu": 5,
+   "di": "trai",
+   "luc": 1,
+   "tam": [
+    0.46,
+    0.42,
+    0.62
+   ]
+  },
+  {
+   "anh": "anh lam edit/ocnNSqPxiIswAMaAP7AdiAp4jDWOAIbEQaBA1~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 6,
+   "di": "tien",
+   "luc": 1.2
+  },
+  {
+   "anh": "anh lam edit/osQPzdAp7DBIPIjatAAbqiT1GAWwniEaAONA7~tplv-dy-vqe2-v2_1080_1440_q75.jpeg",
+   "tu": 7,
+   "di": "phai",
+   "luc": 1
+  },
+  {
+   "anh": "anh lam edit/ogiICALq8AosENQAi9HfD95CoEzfIPjAAUywEB~tplv-dy-vqe2-v2_1080_1620_q75.jpeg",
+   "tu": 8,
+   "di": "lui",
+   "luc": 1
+  }
+ ],
+ "phu_de": [
+  {
+   "chu": "Nhà này chỉ có hai quy tắc.",
+   "tu": -6.6,
+   "den": -3.4
+  },
+  {
+   "chu": "Đừng ồn. Và đừng làm bẩn sàn.",
+   "tu": -2.7,
+   "den": -0.6
+  }
+ ]
+}
