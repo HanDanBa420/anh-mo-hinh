@@ -27,7 +27,7 @@ main{flex:1;width:min(1100px,100%);margin:0 auto;padding:18px 20px}h1{font-size:
 @media(max-width:700px){.ban{grid-template-columns:1fr;gap:18px}.hai{grid-template-columns:1fr!important}}
 .duoi{position:sticky;bottom:0;background:var(--bg);padding:14px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 @media(max-width:700px){main{padding:12px}.san{grid-template-columns:1fr 44px 1fr;gap:4px}.giua .mu{font-size:11px!important;line-height:1.25}.giua b{font-size:16px}.the{font-size:12px}.lenh button{padding:10px 8px}.lenh b{font-size:14px}.lenh small{font-size:11px}.qua{grid-template-columns:1fr}.bay{font-size:28px}.luoi{grid-template-columns:repeat(3,1fr)}header span{display:none}}
-</style></head><body><header><b>Đấu thẻ mô hình</b><span id="hd"></span><i></i><button id="am"></button><button id="luat_">Luật chơi</button></header><main id="m"></main>
+</style></head><body><header><b>Đấu thẻ mô hình</b><span id="hd"></span><i></i><button id="am"></button><button id="luat_">Luật chơi</button><button id="ve_edit" title="Ván đang chơi được giữ lại">Về trang edit</button></header><main id="m"></main>
 <script id="luat">
 // ===== LUAT CHOI (khong dung DOM, node chay duoc de can suc manh) =====
 const HE={lua:{t:'Lửa',i:'🔥',m:'#e8603c',c:'Liệt hỏa',k:1.4,mt:'đánh mạnh, đốt cháy 2 lượt'},moc:{t:'Gió',i:'🍃',m:'#55b56a',c:'Cuồng phong',k:2.05,mt:'chém liền 3 nhát'},sam:{t:'Sấm',i:'⚡',m:'#e6bb3f',c:'Lôi kích',k:2,mt:'một đòn rất mạnh'},nuoc:{t:'Nước',i:'💧',m:'#4b93e6',c:'Thủy triều',k:1.35,mt:'đánh và hồi máu'},anh:{t:'Ảo',i:'🌙',m:'#b57be0',c:'Ảo ảnh',k:.85,mt:'đánh nhẹ và né đòn kế tiếp'},thep:{t:'Thép',i:'⚙',m:'#a9b2c0',c:'Xuyên giáp',k:1.2,mt:'bỏ qua thủ và khiên'}};
@@ -189,6 +189,7 @@ function phaDao(){ G.pha=1; KY.thang++; luuKy(); luuVan(); keu(520,1040,.6,'sine
 $('luat_').onclick=()=>alert('Chọn 3 thẻ, đi từng ô trên bản đồ. Xong 2 chặng là phá đảo, sau đó leo vô tận.\n\nMỗi lượt chọn 1 việc, hai bên ra đòn cùng lúc, ai Tốc cao đánh trước.\nĐánh: thêm 1 năng lượng ●\nChiêu: tốn 2 ●, mỗi hệ một kiểu\nThủ: chặn 60% đòn, thêm 2 ●\nĐổi người: mất lượt đó\n\nKhắc hệ (mạnh hơn 40%):\n🔥 Lửa thắng 🍃 Gió, Gió thắng ⚡ Sấm, Sấm thắng 💧 Nước, Nước thắng Lửa\n🌙 Ảo và ⚙ Thép khắc lẫn nhau\n\n💀 Tinh anh và 👑 trùm có luật riêng, thắng được bảo vật giữ cả ván.\nThẻ ra trận được lên cấp, giữ qua các ván, tối đa cấp 10.');
 /*#HET*/
 
+window.name='dau_the_game'; $('ve_edit').onclick=()=>{ const g=location.protocol=='file:'?'http://127.0.0.1:8765/':'/',w=window.open('','xuong_edit'); if(!w){ location.href=g; return; } try{ if(w.location.href=='about:blank')w.location.href=g; }catch(e){ w.location.href=g; } w.focus(); };
 /* mo thang tep trong thu muc (file://) thi khong noi duoc voi phan mem: chuyen sang dia chi cua phan mem, chua bat thi doi */
 if(location.protocol=='file:'){ const D='http://127.0.0.1:8765'; M.innerHTML=`<h1>Mở phần mềm trước đã</h1><p class="mu">Nhấp đúp <b>mo_phan_mem.bat</b> trong thư mục “anh mo hinh”. Phần mềm chạy lên là trang này tự vào game.</p><p style="margin-top:14px"><a style="color:#ff8f86" href="${D}/tep?p=_tools/dau_the.html">Vào game ngay</a></p>`; const thu=()=>fetch(D+'/',{mode:'no-cors'}).then(()=>location.replace(D+'/tep?p=_tools/dau_the.html')).catch(()=>setTimeout(thu,2000)); thu(); }
 else dau();

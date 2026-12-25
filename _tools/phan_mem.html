@@ -233,6 +233,7 @@ body.co_dock #viec{bottom:72px}
   <div class="small" style="display:flex;gap:6px;align-items:center;white-space:nowrap" title="Âm lượng nghe nhạc / xem video trong phần mềm (không đổi âm lượng video xuất ra)">
     <button class="b s" id="al_tat" onclick="tatTieng()" style="min-width:34px">🔊</button>
     <input type="range" id="al" min="0" max="100" step="1" value="80" style="width:110px" oninput="datAmLuong(+this.value)"><span id="al_so" class="mu" style="width:34px">80%</span></div>
+  <button class="b s" id="qua_game" onclick="quaGame()" title="Sang trang Đấu thẻ, trang này vẫn giữ nguyên" style="background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;white-space:nowrap">🎮 Đấu thẻ</button>
 </header>
 <main>
 <div id="thieu"></div>
@@ -1509,7 +1510,9 @@ addEventListener('keydown',e=>{ if(!$('xa').classList.contains('on'))return; if(
 
 // ================= TRANG CHU
 const diCC=k=>async()=>{ moTab('anh'); if(!ACC.length)await taiAnhCC(); chonCC(k); $('a_opt').scrollIntoView({behavior:'smooth',block:'center'}); };
-const VIEC=[['🎬','Dựng video','Máy chọn ảnh, nhạc, kiểu rồi dựng',()=>{moTab('dung');$('am').scrollIntoView({block:'center'});}],['📖','Vẽ truyện tranh','Một trang hoặc cả tập có bìa',diCC('truyen_tranh')],['🃏','Làm thẻ bài','Thẻ sưu tầm, tờ in, video lật thẻ',diCC('the_bai')],['🎮','Đấu thẻ mô hình','Chơi game bằng ảnh của bạn',()=>window.open('/tep?p=_tools/dau_the.html','_blank')],['🎴','Làm poster','1 ảnh ra 6 mẫu',diCC('poster')],['📷','Rửa RAW','Ảnh .dng từ điện thoại',()=>moTab('raw')],['🧽','Xóa vật, xóa chân đế','Tô lên chỗ thừa',()=>{moTab('tach');cheDoX('xoa');}],['🎤','Lấy lyric','Chữ chạy theo bài hát',()=>moTab('nhac')],['📚','Bộ sưu tập','Kệ thẻ bài của bạn',()=>moTab('bst')]];
+/* chuyen qua lai voi game: moi trang 1 tab co ten, tab dang mo thi nhay sang chu khong tai lai (khoi mat viec dang lam) */
+window.name='xuong_edit'; function quaGame(){ const w=window.open('','dau_the_game'); if(!w){ location.href='/tep?p=_tools/dau_the.html'; return; } try{ if(!w.location.pathname.startsWith('/tep'))w.location.href='/tep?p=_tools/dau_the.html'; }catch(e){ w.location.href='/tep?p=_tools/dau_the.html'; } w.focus(); }
+const VIEC=[['🎬','Dựng video','Máy chọn ảnh, nhạc, kiểu rồi dựng',()=>{moTab('dung');$('am').scrollIntoView({block:'center'});}],['📖','Vẽ truyện tranh','Một trang hoặc cả tập có bìa',diCC('truyen_tranh')],['🃏','Làm thẻ bài','Thẻ sưu tầm, tờ in, video lật thẻ',diCC('the_bai')],['🎮','Đấu thẻ mô hình','Chơi game bằng ảnh của bạn',quaGame],['🎴','Làm poster','1 ảnh ra 6 mẫu',diCC('poster')],['📷','Rửa RAW','Ảnh .dng từ điện thoại',()=>moTab('raw')],['🧽','Xóa vật, xóa chân đế','Tô lên chỗ thừa',()=>{moTab('tach');cheDoX('xoa');}],['🎤','Lấy lyric','Chữ chạy theo bài hát',()=>moTab('nhac')],['📚','Bộ sưu tập','Kệ thẻ bài của bạn',()=>moTab('bst')]];
 const baoLau=t=>{ const s=Date.now()/1000-t; return s<3600?Math.max(1,Math.round(s/60))+' phút trước':s<86400?Math.round(s/3600)+' giờ trước':Math.round(s/86400)+' ngày trước'; };
 async function veNha(){ const o=$('h_o'), h=new Date().getHours(); if(!o.innerHTML)o.innerHTML='<p class="mu">Đang mở…</p>'; const r=await api('/api/nha'); if(!r.gan)return;
   o.innerHTML=`<h1 class="hc">${h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'}. Hôm nay làm gì?</h1><div class="hv">${VIEC.map((v,i)=>`<button data-v="${i}"><span class="ic">${v[0]}</span><b>${v[1]}</b><span>${v[2]}</span></button>`).join('')}</div>
