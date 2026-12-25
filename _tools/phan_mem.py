@@ -732,7 +732,7 @@ def cong_cu(d):
         lp = os.path.join(ROOT, "_work", "anh_3d_ds.txt")
         with open(lp, "w", encoding="utf-8") as h:
             h.write("\n".join(fs[:12]))
-        k = tc.get("kieu") if tc.get("kieu") in ("luot", "tien", "gian", "nang", "chu", "den") else "tu_dong"
+        k = tc.get("kieu") if tc.get("kieu") in ("luot", "tien", "gian", "nang", "chu") else "tu_dong"
         cmds = [[PY, T("anh_3d.py"), "@" + lp, "--kieu", k, "--luc", str(min(max(float(tc.get("luc") or 1), .3), 1.6)), "--chu=" + str(tc.get("chu", ""))[:24], "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")),
                  "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai") or 15), 6), 40))] + (["--nhap"] if tc.get("nhap") else [])]
         ra = [DIRS["video"]]

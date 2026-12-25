@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """ANH 3D: 1 tam anh chup -> canh co chieu sau, may quay di chuyen that quanh mo hinh.
 Mo hinh tach rieng va phong khoi (day o giua, mong o vien), nen phia sau duoc LaMa ve bu, mat san nam nghieng tu chan mo hinh ra xa.
-  python anh_3d.py <anh..|@ds.txt> [--kieu tu_dong|luot|tien|gian|nang|chu|den] [--luc 1.0] + tieu de / nhac cua video_nho
-  python anh_3d.py demo <anh..> --ra TEN     -> 6 kieu danh so"""
+  python anh_3d.py <anh..|@ds.txt> [--kieu tu_dong|luot|tien|gian|nang|chu] [--luc 1.0] + tieu de / nhac cua video_nho
+  python anh_3d.py demo <anh..> --ra TEN     -> 5 kieu danh so"""
 import os, sys, argparse, hashlib
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 import video_nho as V, mat_na_chu as MN
 W, H = V.W, V.H; TC = 1.4; XA = 2.3                               # tieu cu (lan chieu cao khung), do xa cua nen (mo hinh = 1)
 KHO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_work", "anh_3d")
-KIEU = {"luot": "Lướt ngang quanh mô hình", "tien": "Tiến sâu vào", "gian": "Nền dâng lên sau lưng", "nang": "Từ thấp nâng lên", "chu": "Chữ đứng giữa mô hình và nền", "den": "Đèn chạy quanh"}
+KIEU = {"luot": "Lướt ngang quanh mô hình", "tien": "Tiến sâu vào", "gian": "Nền dâng lên sau lưng", "nang": "Từ thấp nâng lên", "chu": "Chữ đứng giữa mô hình và nền"}        # 06 "den" (den chay quanh) nguoi dung BO 2026-12-25, ham van giu
 em = lambda u: u * u * (3 - 2 * u)
 
 class Canh:
