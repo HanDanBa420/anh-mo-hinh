@@ -161,6 +161,7 @@ class H(BaseHTTPRequestHandler):
         od = os.path.join(ROOT, "clip lam edit" if e in CLIP else "anh lam edit")
         if shutil.disk_usage(ROOT).free < n + (500 << 20): return self._json({"loi": "Ổ đĩa máy tính sắp đầy"}, 507)
         if q.get("ngay"): od = os.path.join(od, "dien thoai " + datetime.now().strftime("%Y-%m-%d"))
+        if q.get("bo") and e in ANH: od = os.path.join(ROOT, "anh lam edit", "stop motion " + (re.sub(r"[^\w \-]+", "_", q["bo"]).strip(" .")[:40] or "moi"))      # 1 canh stop motion = 1 thu muc
         os.makedirs(od, exist_ok=True); tam = os.path.join(od, ".gui_%s.tam" % secrets.token_hex(6)); h = hashlib.sha256(); con = n; dau = b""
         try:
             with open(tam, "wb") as f:

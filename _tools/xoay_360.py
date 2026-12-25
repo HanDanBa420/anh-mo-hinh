@@ -56,4 +56,4 @@ def main():
             r = giua(L[i], L[j], cache[i], u)
         return VN.zoom(r, 1 + .05 * t / dai)
     VN.xuat(a, "xoay_360", khung, dai, m, st, 1.7)
-main()
+if __name__ == "__main__": main()

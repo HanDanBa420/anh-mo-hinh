@@ -727,6 +727,17 @@ def cong_cu(d):
             raise ValueError("Chọn ít nhất 2 ảnh" + (" lấy nét khác chỗ" if ten == "ghep_net" else ": ảnh số 1 là ảnh chuẩn, các ảnh sau được chỉnh theo"))
         cmds = [[PY, T(ten + ".py")] + fs + (["--manh", str(float(tc.get("manh", 0.8)))] if ten == "dong_tong" else [])]
         ra = [os.path.join(KQ, "ghep net" if ten == "ghep_net" else "chinh anh")]
+    elif ten == "dung_hinh":
+        if len(fs) < 6:
+            raise ValueError("Cần ít nhất 6 tấm, nên từ 40 tấm trở lên")
+        fs.sort(key=lambda f: [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", os.path.basename(f))])
+        lp = os.path.join(ROOT, "_work", "dung_hinh_ds.txt")
+        with open(lp, "w", encoding="utf-8") as h:
+            h.write("\n".join(fs))
+        cmds = [[PY, T("dung_hinh.py"), "@" + lp, "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")), "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"),
+                 "--dai", str(min(max(float(tc.get("dai") or 0), 0), 40)), "--toc_do", str(min(max(float(tc.get("toc_do") or 10), 4), 24)), "--kieu", tc.get("kieu") if tc.get("kieu") in ("mot_lan", "toi_lui", "lap") else "tu_dong",
+                 "--doi_khung", "1" if tc.get("doi_khung", True) else "0", "--min", "1" if tc.get("min") else "0", "--on_dinh", "1" if tc.get("on_dinh", True) else "0"] + (["--nhap"] if tc.get("nhap") else [])]
+        ra = [DIRS["video"]]
     elif ten in ("xoay_360", "den_nhip"):
         v = trong_root(os.path.join(ROOT, tc["video"])) if ten == "xoay_360" and tc.get("video") else None
         if v and os.path.isfile(v):

@@ -88,8 +88,13 @@ public class Man extends Activity {
       try { ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(new DownloadManager.Request(u).setTitle(ten).setMimeType("video/mp4").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "GocChup/" + ten.replaceAll("[^A-Za-z0-9._-]", "_"))); return true; } catch (Exception e) { return false; } }
     @JavascriptInterface public void sang(boolean bat) { runOnUiThread(() -> { WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = bat ? 1f : -1f; getWindow().setAttributes(p);
       if (bat) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+    @JavascriptInterface public void phim(boolean bat) { phimChup = bat; }
     @JavascriptInterface public void toan(boolean bat) { runOnUiThread(() -> getWindow().getDecorView().setSystemUiVisibility(bat ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE : 0)); }
   }
+  private volatile boolean phimChup = false;
+  @Override public boolean dispatchKeyEvent(KeyEvent e) { int k = e.getKeyCode();      // phim am luong / nut chup Bluetooth = chup, chi luc dang mo Stop motion
+    if (phimChup && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_CAMERA)) { if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && w != null) w.evaluateJavascript("window.phimChup&&phimChup()", null); return true; }
+    return super.dispatchKeyEvent(e); }
   private void traLoi(Uri[] u) { if (cho != null) { cho.onReceiveValue(u); cho = null; } }
   private void boAnh() { if (anh != null) try { getContentResolver().delete(anh, null, null); } catch (Exception e) { } anh = null; }
   @Override protected void onActivityResult(int ma, int kq, Intent d) {
