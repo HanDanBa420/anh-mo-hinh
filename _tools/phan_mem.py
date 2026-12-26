@@ -230,7 +230,7 @@ def trang_nha():
 
 def ban_may():
     """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
-    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py") if os.path.isfile(os.path.join(TOOLS, f))]
+    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py", "thiet_ke_dong.py") if os.path.isfile(os.path.join(TOOLS, f))]
 
 
 BAN_CHAY = ban_may()
@@ -1147,11 +1147,21 @@ class H(BaseHTTPRequestHandler):
             return self._json({"loi": "không được phép"}, 403)
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
+        if u.path == "/api/thiet_ke_dong_khung":            # Thiet ke dong: khung hinh JPEG noi duoi nhau, khong phai JSON
+            import thiet_ke_dong
+            b = self.rfile.read(n)
+            try:
+                return self._json(thiet_ke_dong.khung((parse_qs(u.query).get("ma") or [""])[0], b))
+            except Exception as e:
+                return self._json({"loi": str(e)}, 500)
         d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
         try:
             if u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/thiet_ke_dong":
+                import thiet_ke_dong
+                self._json(thiet_ke_dong.lam(d, PY, env_con()))
             elif u.path == "/api/thiet_ke":            # Ban thiet ke: luu / mo / xoa ban, xuat anh, nhan anh keo vao
                 import thiet_ke
                 self._json(thiet_ke.lam(d, vao_thung_rac))
