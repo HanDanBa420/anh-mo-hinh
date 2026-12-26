@@ -736,6 +736,17 @@ def cong_cu(d):
         cmds = [[PY, T("anh_3d.py"), "@" + lp, "--kieu", k, "--luc", str(min(max(float(tc.get("luc") or 1), .3), 1.6)), "--chu=" + str(tc.get("chu", ""))[:24], "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")),
                  "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai") or 15), 6), 40))] + (["--nhap"] if tc.get("nhap") else [])]
         ra = [DIRS["video"]]
+    elif ten == "phim":
+        if len(fs) < 3:
+            raise ValueError("Chọn ít nhất 3 ảnh, nên từ 6 ảnh trở lên")
+        lp, tp = os.path.join(ROOT, "_work", "phim_ds.txt"), os.path.join(ROOT, "_work", "phim_thoai.txt")
+        with open(lp, "w", encoding="utf-8") as h:
+            h.write("\n".join(fs[:16]))
+        with open(tp, "w", encoding="utf-8") as h:
+            h.write(str(tc.get("thoai") or "")[:1500])
+        cmds = [[PY, T("phim_tu.py"), "@" + lp, "--kieu", tc.get("kieu") if tc.get("kieu") in ("trailer", "lang", "gioi_thieu") else "trailer", "--thoai", tp, "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")),
+                 "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai") or 14), 8), 30))] + (["--ba_d"] if tc.get("ba_d") else []) + (["--nhap"] if tc.get("nhap") else [])]
+        ra = [DIRS["video"]]
     elif ten == "dung_hinh":
         if len(fs) < 6:
             raise ValueError("Cần ít nhất 6 tấm, nên từ 40 tấm trở lên")

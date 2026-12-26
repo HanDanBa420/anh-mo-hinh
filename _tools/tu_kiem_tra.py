@@ -129,7 +129,7 @@ thu("Công cụ khác", "học LUT", hoc)
 
 
 def sang_tao():
-    import truyen_tranh as TT, sang_tao as ST, truyen_dong, the_dong, anh_3d, dung_hinh  # noqa
+    import truyen_tranh as TT, sang_tao as ST, truyen_dong, the_dong, anh_3d, dung_hinh, phim, phim_tu  # noqa
     import numpy as np
     TT.muc(np.full((60, 60, 3), 128, np.uint8), np.ones((60, 60), np.float32), 0, 0)
     ST.mat_sau().close()
