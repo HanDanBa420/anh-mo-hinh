@@ -651,6 +651,16 @@ def xem_khung(d):
     return {"p": tuong_doi(out), "v": int(time.time() * 1000)}
 
 
+def dau_robot(fp):
+    """dau robot tim ky (bo sung, an ten, day bay nho cao): [x, y dau, x, y giua than]. Anh chua tach mat ~20 giay"""
+    code = ("import sys; sys.path.insert(0,%r); import json, numpy as np, truyen_tranh as T\n"
+            "d=T.anh_vao(sys.argv[1]); m=d['m'][::8, ::8]>.5; ys,xs=np.nonzero(m); h,w=m.shape\n"
+            "print('KQ'+json.dumps([round(float(v),3) for v in (d['z'][0], d['z'][1], xs.mean()/w if len(xs) else .5, ys.mean()/h if len(ys) else .5)]))") % TOOLS
+    r = subprocess.run([PY, "-c", code, fp], cwd=TOOLS, env=env_con(), capture_output=True, timeout=300, creationflags=NO_WIN)
+    m = re.search(r"^KQ(.*)$", r.stdout.decode("utf-8", "replace"), re.M)
+    return json.loads(m.group(1)) if m else None
+
+
 def do_mat(thu_muc, files):
     files = [f for f in files if not f.lower().endswith(EXT_CLIP)]
     code = ("import sys,json,os; sys.path.insert(0,%r); import face; d=sys.argv[1]; r={}\n"
@@ -1194,6 +1204,9 @@ class H(BaseHTTPRequestHandler):
                 self._json(xem_truoc(d))
             elif u.path == "/api/xem_khung":
                 self._json(xem_khung(d))
+            elif u.path == "/api/dau_robot":            # Ban thiet ke: khung anh nham dung dau robot
+                fp = trong_root(os.path.join(ROOT, str(d.get("anh") or "")))
+                self._json({"d": dau_robot(fp) if fp and os.path.isfile(fp) else None})
             elif u.path == "/api/do_mat":
                 tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit"))
                 self._json(do_mat(tm, list(d.get("anh") or [])))
