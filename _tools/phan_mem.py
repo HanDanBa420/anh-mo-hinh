@@ -348,7 +348,7 @@ def ds_video():
              "bia": os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")),
              "caption": os.path.isfile(os.path.join(d, f[:-4] + "_caption.txt")),
              "du_an": os.path.isfile(os.path.join(DU_AN_VIDEO, f[:-4] + ".json")),
-             "loai": "nhap" if "_NHAP" in f else ("demo" if re.search(r"^(DEMO|TEST)_|_thu(_|\.|$)|_thu_", f) else "that"),
+             "loai": "nhap" if "_NHAP" in f else ("demo" if re.search(r"^(DEMO|TEST|MAU)_|_thu(_|\.|$)|_thu_", f) else "that"),
              "khong_nhac": os.path.isfile(os.path.join(d, f[:-4] + "_khong_nhac.mp4")),
              "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:300]]
 
