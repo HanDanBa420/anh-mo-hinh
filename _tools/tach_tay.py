@@ -4,6 +4,11 @@ Moi anh la 1 danh sach buoc, luon tinh lai tu dau (co nho) nen hoan tac duoc:
   {"k":"tu_dong"}                              mat na may tu tach (ban da tach ky neu co, khong thi kho chung)
   {"k":"khoanh","p":[[x,y]..]}                 BiRefNet chi nhin trong vong khoanh; vong dau thay ban tu dong, vong sau cong them
   {"k":"net","giu":1|0,"w":ban_kinh,"p":[..],"bam":1|0}   to giu / bo; bam=1: MobileSAM keo theo mep; cham 1 cai = lay ca mang
+  {"k":"mang","giu","x","y","v":[khung dang nhin],"co":"nho|vua|to"}   bam 1 cai: MobileSAM lay ca mang (re chuot da thay truoc bang viec "do")
+  {"k":"vung","giu":1|0|2,"p":[..]}            khung / da giac dung net; giu=2: chi giu ben trong
+  {"k":"mau","giu","x","y","ng":sai_so,"lien":1|0}   cung mau
+  {"k":"mep","px":+-n} {"k":"mem","px":n} {"k":"lap_lo"} {"k":"bo_vun"} {"k":"khe"} {"k":"de"}   sua mep, lap lo, don vun, cat khe toc, bo de
+  "khoanh" co "tu":1 ma vong nho (khong om mo hinh dang co) thi chi lay / bo vat trong vong
 Toa do 0..1, w = ban kinh co / be rong anh. Dong lenh `o <anh> x0,y0,x1,y1 <vong.png> <ra.png>` chay rieng cho nhe may chu."""
 import hashlib, io, json, os, subprocess, sys, threading
 import numpy as np, cv2
@@ -11,12 +16,12 @@ from PIL import Image, ImageOps
 TOOLS = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(TOOLS); sys.path.insert(0, TOOLS)
 import mat_na_chu as MC
 NHO = os.path.join(ROOT, "_work", "tach_tay"); RA = os.path.join(ROOT, "ket qua", "tach nen"); CANH = 1800
-KHOA = threading.Lock(); _anh = {}; _mn = {}
+KHOA = threading.Lock(); KHOA_S = threading.Lock(); _anh = {}; _mn = {}; _ma = {}; _con = {}      # _con: viec tach dang chay (dung lai khi nguoi dung mo anh khac)
 
 def doc(p):
     k = MC.khoa(p)
     if k not in _anh:
-        _anh.clear(); _mn.clear(); im = ImageOps.exif_transpose(Image.open(p)).convert("RGB"); im.thumbnail((CANH, CANH), Image.LANCZOS); _anh[k] = np.asarray(im)
+        _anh.clear(); _mn.clear(); _ma.clear(); im = ImageOps.exif_transpose(Image.open(p)).convert("RGB"); im.thumbnail((CANH, CANH), Image.LANCZOS); _anh[k] = np.asarray(im)
     return k, _anh[k]
 def elip(r): return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
 def da_tach(p):
@@ -27,8 +32,10 @@ def da_tach(p):
             if ImageOps.exif_transpose(a).size == b.size: return m
     m = os.path.join(MC.KHO, MC.khoa(p) + ".png"); return m if os.path.isfile(m) else None
 def goi(*a, env=None):
-    r = subprocess.run([sys.executable] + list(a), cwd=TOOLS, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if r.returncode: raise RuntimeError((r.stdout + r.stderr).decode("utf-8", "replace")[-1500:])
+    r = subprocess.Popen([sys.executable] + list(a), cwd=TOOLS, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)); _con.update(p=r, anh=a[1] if a[0] == "mat_na_chu.py" else a[2])
+    try: o = r.communicate(timeout=600)[0]
+    finally: _con.clear()
+    if r.returncode: raise RuntimeError(o.decode("utf-8", "replace")[-1500:] or "Đã dừng")
 def tu_dong(p, W, H):
     m = da_tach(p)
     if not m: os.makedirs(MC.KHO, exist_ok=True); t = os.path.join(NHO, "tam.png"); goi("mat_na_chu.py", p, t); m = os.path.join(MC.KHO, MC.khoa(p) + ".png")
@@ -66,12 +73,111 @@ def net(I, M, n):
     with contextlib.redirect_stdout(io.StringIO()): V = chan_de.bam_vien(I, T, max(3, int(r * .45)))
     loi = cv2.erode(T.astype(np.uint8), elip(max(1, int(r * .55)))) > 0     # giua net thi chac chan
     return (V & (cv2.dilate(T.astype(np.uint8), elip(max(2, int(r * .8)))) > 0)) | loi
+def ma_hoa(k, I, b):
+    """anh da ma hoa cho SAM (nho 6 vung nhin gan nhat); b = khung diem anh"""
+    import sam
+    kk = (k,) + tuple(b)
+    with KHOA_S:
+        if kk not in _ma:
+            if len(_ma) >= 6: _ma.pop(next(iter(_ma)))
+            _ma[kk] = sam.Anh(I[b[1]:b[3], b[0]:b[2]])
+        return _ma[kk]
+def giai(A, diem, nhan, to=1024):
+    """nhu sam.Anh.khoanh nhung ra mat na co nho cho nhanh -> (mat na, diem tin cay, ti le thu nho)"""
+    import sam
+    s = min(1., to / max(A.H, A.W)); h, w = int(round(A.H * s)), int(round(A.W * s)); hop = 3 in nhan
+    P = np.array([[[x * A.k, y * A.k] for x, y in diem] + ([] if hop else [[0, 0]])], np.float32); L = np.array([list(nhan) + ([] if hop else [-1])], np.float32)
+    m, u, _ = sam._dec.run(None, {"image_embeddings": A.emb, "point_coords": P, "point_labels": L, "mask_input": np.zeros((1, 1, 256, 256), np.float32), "has_mask_input": np.zeros(1, np.float32), "orig_im_size": np.array([h, w], np.float32)})
+    return [(m[0, i] > 0, float(u[0, i])) for i in range(m.shape[1])], s
+def khung_nhin(v, W, H):
+    v = v or [0, 0, 1, 1]; b = [int(max(0, v[0]) * W), int(max(0, v[1]) * H), int(min(1, v[2]) * W), int(min(1, v[3]) * H)]
+    return b if b[2] - b[0] > 60 and b[3] - b[1] > 60 else [0, 0, W, H]
+def mang(k, I, M, x, y, giu, v=None, co="vua", to=1024):
+    """mang o diem (x, y) theo diem anh: (mat na nho, khung, ti le) hoac None. Khong bao gio lay ca mo hinh / ca nen."""
+    H, W = I.shape[:2]; b = khung_nhin(v, W, H); L, s = giai(ma_hoa(k, I, b), [(x - b[0], y - b[1])], [1], to); ra = []
+    h, w = L[0][0].shape; K = cv2.resize(M[b[1]:b[3], b[0]:b[2]], (w, h), interpolation=cv2.INTER_AREA) > 128; ca = max(1., (M > 128).sum()) * s * s; py, px = min(h - 1, int((y - b[1]) * s)), min(w - 1, int((x - b[0]) * s))
+    for q, u in L:
+        n = q.sum(); e = q & (~K if giu else K); a = e.sum()
+        if n < 25 or a < 20 or not q[max(0, py - 2):py + 3, max(0, px - 2):px + 3].any() or u < .5 or a > ((.3 if co == "to" else .08) * W * H * s * s if giu else (.55 if co == "to" else .28) * ca): continue
+        ra.append((u + .25 * a / n, a, e, u))
+    if not ra: return None
+    t = [z for z in ra if z[3] > .6] or ra
+    z = min(t, key=lambda z: z[1]) if co == "nho" else max(t, key=lambda z: z[1]) if co == "to" else max(ra, key=lambda z: z[0]); return z[2], b, s
+def mang_ky(k, I, M, d):
+    """ban ky: tim nhu luc re chuot roi khoanh lai sat hon quanh mang do"""
+    H, W = I.shape[:2]; x, y = int(d["x"] * W), int(d["y"] * H); V = np.zeros((H, W), bool); g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"))
+    if g is None: cv2.circle(t := np.zeros((H, W), np.uint8), (x, y), max(3, W // 200), 1, -1); return t > 0
+    q, b, _ = g; V[b[1]:b[3], b[0]:b[2]] = cv2.resize(q.astype(np.float32), (b[2] - b[0], b[3] - b[1])) > .5; ys, xs = np.where(V)
+    if not len(ys): return V
+    e = int(.18 * max(np.ptp(ys), np.ptp(xs))) + 24; c = [max(0, xs.min() - e), max(0, ys.min() - e), min(W, xs.max() + e), min(H, ys.max() + e)]
+    if (c[2] - c[0]) * (c[3] - c[1]) > .55 * (b[2] - b[0]) * (b[3] - b[1]): return V
+    L, s = giai(ma_hoa(k, I, c), [(x - c[0], y - c[1])], [1]); C = V[c[1]:c[3], c[0]:c[2]]; t = None
+    for q, u in L:
+        q = cv2.resize(q.astype(np.float32), (C.shape[1], C.shape[0])) > .5; i = (q & C).sum() / max(1, (q | C).sum())
+        if i > .72 and (t is None or i > t[0]): t = (i, q)
+    if t: V[:] = False; V[c[1]:c[3], c[0]:c[2]] = t[1]
+    return V
+def vong_nho(k, I, M, P):
+    """vong khoanh quanh 1 vat nho: (vung, giu)"""
+    H, W = I.shape[:2]; L = np.zeros((H, W), np.uint8); cv2.fillPoly(L, [np.round(np.array(P) * [W, H]).astype(np.int32)], 1); L = L > 0; ys, xs = np.where(L); e = int(.2 * max(np.ptp(ys), np.ptp(xs))) + 20; c = [max(0, xs.min() - e), max(0, ys.min() - e), min(W, xs.max() + e), min(H, ys.max() + e)]
+    Q, s = giai(ma_hoa(k, I, c), [(xs.min() - c[0], ys.min() - c[1]), (xs.max() - c[0], ys.max() - c[1])], [2, 3]); C = L[c[1]:c[3], c[0]:c[2]]; t = None
+    for q, u in Q:
+        q = cv2.resize(q.astype(np.float32), (C.shape[1], C.shape[0])) > .5; z = u + (q & C).sum() / max(1, q.sum())
+        if (q & C).sum() > .08 * C.sum() and (t is None or z > t[0]): t = (z, q & C)
+    V = np.zeros((H, W), bool); V[c[1]:c[3], c[0]:c[2]] = C if t is None else t[1]; return V, int((M[V] > 128).mean() < .5)
+def cung_mau(I, d):
+    H, W = I.shape[:2]; x, y = min(W - 1, int(d["x"] * W)), min(H - 1, int(d["y"] * H)); L = cv2.cvtColor(cv2.GaussianBlur(I, (0, 0), 1.2), cv2.COLOR_RGB2LAB).astype(np.float32); c = np.median(L[max(0, y - 2):y + 3, max(0, x - 2):x + 3].reshape(-1, 3), 0); T = np.sqrt((((L - c) * [.6, 1, 1]) ** 2).sum(-1)) < float(d.get("ng", 14))
+    if d.get("lien", 1): n, lab = cv2.connectedComponents(T.astype(np.uint8), connectivity=4); T = lab == lab[y, x] if T[y, x] else T & False
+    return T
+def khep(M, T, giu, r):
+    """sau khi lay / bo 1 vung: don soi mong va vun con dinh o ranh gioi"""
+    d = cv2.dilate(T.astype(np.uint8), elip(r)) > 0
+    if giu: X = cv2.morphologyEx((M > 128).astype(np.uint8), cv2.MORPH_CLOSE, elip(max(2, r // 2))) > 0; M = M.copy(); M[X & d] = np.maximum(M[X & d], 255); return M
+    X = (M > 10).astype(np.uint8); m = (X > 0) & (cv2.dilate(cv2.morphologyEx(X, cv2.MORPH_OPEN, elip(max(2, r // 2))), elip(1)) == 0) & d; M = M.copy(); M[m] = 0; return don_vun(M, T, r)
+def sua(p, k, I, M, b):
+    H, W = I.shape[:2]; v = b["k"]
+    if v == "mep":
+        n = int(np.clip(b["px"], -20, 20)); return cv2.dilate(M, elip(n)) if n > 0 else cv2.erode(M, elip(-n)) if n else M
+    if v == "mem": return cv2.GaussianBlur(M, (0, 0), float(np.clip(b["px"], .5, 12)))
+    if v in ("lap_lo", "bo_vun"):
+        X = (M > 128).astype(np.uint8); tong = max(1, X.sum()); X = 1 - X if v == "lap_lo" else (M > 10).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(X, 4 if v == "lap_lo" else 8); M = M.copy()
+        for i in range(1, n):
+            x, y, w, h, a = st[i]
+            if v == "lap_lo" and a < .01 * tong and x > 0 and y > 0 and x + w < W and y + h < H: M[cv2.dilate((lab == i).astype(np.uint8), elip(1)) > 0] = 255
+            if v == "bo_vun" and a < .012 * tong: M[lab == i] = 0
+        return M
+    if v == "khe":
+        import tach_nen as TN
+        return (TN.sua_khe(Image.fromarray(I), M.astype(np.float32) / 255, log=lambda *a: None)[0] * 255).astype(np.uint8)
+    f = os.path.join(NHO, k + "_de_" + hashlib.md5(M.tobytes()).hexdigest()[:16] + ".png")
+    if not os.path.isfile(f):
+        t = f[:-4] + "_vao.png"; Image.fromarray(M).save(t)
+        try: goi("tach_tay.py", "de", p, "0", t, f)
+        finally: os.path.isfile(t) and os.remove(t)
+    return np.asarray(Image.open(f).convert("L"))
 def don_vun(M, T, r):
     """bo manh vun con sot quanh cho vua to bo"""
     n, lab, st, _ = cv2.connectedComponentsWithStats((M > 10).astype(np.uint8), 8); vung = set(np.unique(lab[cv2.dilate(T.astype(np.uint8), elip(r)) > 0])) - {0}; tong = max(1, st[1:, 4].sum()) if n > 1 else 1
     b = [i for i in vung if st[i, 4] < .006 * tong]
     if b: M = M.copy(); M[cv2.dilate(np.isin(lab, b).astype(np.uint8), elip(1)) > 0] = 0
     return M
+def dat(M, T, giu, r):
+    V = cv2.GaussianBlur(T.astype(np.float32), (0, 0), .8); M = (np.maximum(M, V * 255) if giu else M * (1 - V)).astype(np.uint8)
+    return khep(M, T, giu, r) if r and T.any() else M
+def ma_buoc(k, B):
+    s = k
+    for b in B: s = hashlib.md5((s + json.dumps(b, sort_keys=True)).encode()).hexdigest()
+    return s
+def do(p, d):
+    """re chuot: vien cua mang duoi con tro"""
+    k, I = doc(p); H, W = I.shape[:2]; M = _mn.get(d.get("ma")); x, y = min(W - 1, max(0, int(d["x"] * W))), min(H - 1, max(0, int(d["y"] * H)))
+    if M is None: M = np.zeros((H, W), np.uint8)
+    g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"), 640)
+    if g is None: return {"v": []}
+    q, b, s = g; C, _ = cv2.findContours(q.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); ra = []
+    for c in sorted(C, key=cv2.contourArea, reverse=True)[:14]:
+        if cv2.contourArea(c) > 8: ra.append([[round((b[0] + (u + .5) / s) / W, 4), round((b[1] + (w + .5) / s) / H, 4)] for u, w in cv2.approxPolyDP(c, .7, True)[:, 0]])
+    return {"v": ra}
 def tinh(p, B):
     """mat na uint8 theo danh sach buoc"""
     k, I = doc(p); H, W = I.shape[:2]; os.makedirs(NHO, exist_ok=True); M = np.zeros((H, W), np.uint8); vong = False; s = k
@@ -79,10 +185,20 @@ def tinh(p, B):
         s = hashlib.md5((s + json.dumps(b, sort_keys=True)).encode()).hexdigest(); co = _mn.get(s)
         if co is None:
             if b["k"] == "tu_dong": co = tu_dong(p, W, H)
-            elif b["k"] == "khoanh": v = khoanh(p, k, I, b["p"]); co = np.maximum(M, v) if vong else v
+            elif b["k"] == "khoanh":
+                T = None
+                if b.get("tu") and (M > 128).any():
+                    L = np.zeros((H, W), np.uint8); cv2.fillPoly(L, [np.round(np.array(b["p"]) * [W, H]).astype(np.int32)], 1)
+                    if ((M > 128) & (L > 0)).sum() < .7 * (M > 128).sum(): T, g = vong_nho(k, I, M, b["p"])
+                if T is None: v = khoanh(p, k, I, b["p"]); co = np.maximum(M, v) if vong and not b.get("tu") else v
+                else: co = dat(M, T, g, max(4, W // 220))
+            elif b["k"] in ("mep", "mem", "lap_lo", "bo_vun", "khe", "de"): co = sua(p, k, I, M, b)
+            elif b["k"] == "vung":
+                L = np.zeros((H, W), np.uint8); cv2.fillPoly(L, [np.round(np.array(b["p"]) * [W, H]).astype(np.int32)], 1); T = L > 0; co = M * T if b["giu"] == 2 else dat(M, T, b["giu"], 0)
+            elif b["k"] == "mang": co = dat(M, mang_ky(k, I, M, b), b["giu"], max(4, W // 220))
+            elif b["k"] == "mau": co = dat(M, cung_mau(I, b), b["giu"], max(3, W // 400))
             else:
-                T = net(I, M, b); V = cv2.GaussianBlur(T.astype(np.float32), (0, 0), .8); co = (np.maximum(M, V * 255) if b["giu"] else M * (1 - V)).astype(np.uint8)
-                if not b["giu"]: co = don_vun(co, T, max(3, int(b["w"] * W)))
+                T = net(I, M, b); co = dat(M, T, b["giu"], max(3, int(b["w"] * W)) if b.get("bam") else 0)
             if len(_mn) > 60: _mn.pop(next(iter(_mn)))
             _mn[s] = co
         M = co; vong = vong or b["k"] == "khoanh"
@@ -120,15 +236,22 @@ def dung_chung(p, B, bo=False):
     if os.path.isfile(f) and not os.path.isfile(g): os.replace(f, g)
     t = f + ".tam"; open(t, "wb").write(anh_ra(M)); os.replace(t, f)
 def lam(d, p):
-    B = [b for b in (d.get("buoc") or []) if b.get("k") in ("tu_dong", "khoanh", "net")][:400]; v = d.get("viec")
+    B = [b for b in (d.get("buoc") or []) if b.get("k") in ("tu_dong", "khoanh", "net", "mang", "vung", "mau", "mep", "mem", "lap_lo", "bo_vun", "khe", "de")][:400]; v = d.get("viec")
     if v == "mo": return {"co": bool(da_tach(p)), "chung": os.path.isfile(os.path.join(MC.KHO, MC.khoa(p) + ".png.goc"))}
+    if v == "do": return do(p, d)
+    c = dict(_con)
+    if v == "ve" and c and c.get("anh") != p: c["p"].kill()
     with KHOA:
         if v == "luu": return {"p": os.path.relpath(luu(p, B, d.get("cat")), ROOT).replace("\\", "/")}
         if v == "chung": dung_chung(p, B, d.get("bo")); return {"ok": 1}
         import base64
-        M = tinh(p, B); return {"m": "data:image/png;base64," + base64.b64encode(anh_ra(M)).decode(), "phan": round(float((M > 128).mean()), 4)}
+        M = tinh(p, B); return {"m": "data:image/png;base64," + base64.b64encode(anh_ra(M)).decode(), "ma": ma_buoc(MC.khoa(p), B), "phan": round(float((M > 128).mean()), 4)}
 if __name__ == "__main__":
-    _, _, p, b, v, ra = sys.argv; b = [int(x) for x in b.split(",")]; I = doc(p)[1]; L = np.asarray(Image.open(v)); d = max(6, I.shape[1] // 90)
+    _, viec, p, b, v, ra = sys.argv
+    if viec == "de":
+        import tach_nen as TN
+        I = doc(p)[1]; a = TN.bo_de(Image.fromarray(I), np.asarray(Image.open(v)).astype(np.float32) / 255); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(ra); sys.exit()
+    b = [int(x) for x in b.split(",")]; I = doc(p)[1]; L = np.asarray(Image.open(v)); d = max(6, I.shape[1] // 90)
     N = cv2.GaussianBlur(cv2.dilate(L, elip(d)), (0, 0), d).astype(np.float32)[..., None] / 255; X = (I * N + cv2.GaussianBlur(I, (0, 0), I.shape[1] / 40) * (1 - N)).astype(np.uint8)[b[1]:b[3], b[0]:b[2]]      # ngoai vong: lam nhoe de may khong nham con khac
     from rembg import new_session, remove
     remove(Image.fromarray(X), session=new_session("birefnet-general"), only_mask=True).convert("L").save(ra)

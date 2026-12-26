@@ -1269,7 +1269,7 @@ async function taiTach(){ const r=await api('/api/anh?thu_muc='+encodeURICompone
   TACH=r.anh.filter(a=>!a.raw&&!a.clip); XCHON=new Set(); veTach(); if(XMODE=='xoa'&&TACH[0]&&!CUR)moAnhX(0); if(laTay()&&TACH[0]&&!TACH.some(a=>a.p==CUR))moTay(TACH[0].p);}
 function cheDoX(m){ XMODE=m; veMenu(); $('xm_xoa').classList.toggle('on',m=='xoa'); $('xm_tach').classList.toggle('on',m=='tach');
   $('xv_pn').style.display=m=='xoa'?'':'none'; const tay=m=='tach'&&XTAY; $('xt_pn').style.display=m=='tach'&&!tay?'':'none'; $('xt_tay').style.display=tay?'':'none'; $('xt_kieu').style.display=m=='tach'?'':'none'; $('xt_kieu').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.t==XTAY)); $('x_chonbtn').style.display=m=='tach'&&!tay?'':'none';
-  $('xm_mo').textContent=m=='xoa'?'Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.':tay?'Khoanh quanh mô hình, máy cắt trong vòng đó. Thiếu thì tô xanh, thừa thì tô đỏ.':'Chọn nhiều ảnh, máy tự tách hết. Tấm nào chưa vừa ý thì sửa ở Tự chọn vùng.';
+  $('xm_mo').textContent=m=='xoa'?'Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.':tay?'Máy tách sẵn, bạn chỉ cần bấm vào chỗ thừa để bỏ, chỗ thiếu để lấy lại.':'Chọn nhiều ảnh, máy tự tách hết. Tấm nào chưa vừa ý thì sửa ở Tự chọn vùng.';
   $('x_huong').textContent=m=='xoa'||tay?'Bấm 1 ảnh để mở bên phải.':'Bấm ảnh để tích chọn / bỏ chọn (✓).';
   if(m=='tach'&&!XCHON.size&&CUR)XCHON.add(CUR); veTach(); if(tay)moTay(CUR||(TACH[0]||{}).p); if(m=='xoa')setTimeout(()=>{ if(CUR&&!XV.goc)moAnhXP(CUR); else{doCo();veXV();} },30);}
 function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>{ const on=XMODE=='tach'&&!XTAY?XCHON.has(a.p):CUR==a.p;
