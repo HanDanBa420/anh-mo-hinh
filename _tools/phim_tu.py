@@ -8,22 +8,24 @@ import beat as BT, clip_edit as CE, chu_the as CT, anh_3d as A3, video_nho as V
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); KHO = os.path.join(GOC, "_work", "nhac_bung.json"); LOG = os.path.join(GOC, "_work", "phim_nhac_log.txt")
 SANG = {"trailer": "trailer", "lang": "am", "gioi_thieu": "toi"}
 
-def tim_bung(I, truoc, sau):
+def tim_bung(I, truoc, sau, tu=None):
     """giay nhac bung: doan sau to hon han doan truoc, roi dung vao tieng trong manh gan nhat. Tra ve (giay, ti le to len) | None neu bai qua ngan"""
     fps, r, env = I["fps"], np.asarray(I["rms"], np.float64), np.asarray(I["env"]); c = np.r_[0, np.cumsum(r)]; n = len(r)
     m = lambda a, b: (c[min(int(b * fps), n)] - c[max(int(a * fps), 0)]) / max(min(int(b * fps), n) - max(int(a * fps), 0), 1)
     ts = [float(t) for t in I["beats"] if t >= truoc + .05 and t + sau <= I["dur"] - .1]
+    if tu is not None: ts = [t for t in ts if abs(t - tu - truoc) <= 2.5] or ts[:0]       # nguoi dung tu chon doan nhac: chi tim quanh do
     if not ts: return None
     nen = r.mean() * .25; d = [(m(t, t + 2.5) + nen) / (m(t - 3.5, t - .15) + nen) * (m(t, t + 4) / (r.mean() + 1e-9)) ** .3 for t in ts]
     t = ts[int(np.argmax(d))]; a, b = max(int((t - .3) * fps), 1), int((t + .3) * fps); k = a + int(np.argmax(env[a:b])); return k / fps, float(max(d))
 
-def chon_nhac(ten, kieu, truoc, sau):
+def chon_nhac(ten, kieu, truoc, sau, tu=None):
     """tra ve (duong dan, info, giay bung)"""
     lang = kieu == "lang"
     def xet(p):
-        I = BT.analyze(p); x = tim_bung(I, 0 if lang else truoc, sau); return (p, I) + (x or (None, 0))
+        I = BT.analyze(p); x = tim_bung(I, 0 if lang else truoc, sau, tu); return (p, I) + (x or (None, 0))
     if ten and ten != "ngau_nhien":
         p, I, t, d = xet(CE.tim_nhac(ten))
+        if t is None and tu is not None: sys.exit("LOI: đoạn nhạc bạn chọn nằm sát cuối bài, không đủ dài. Kéo khung sáng trên sóng nhạc về trước, hoặc bấm Tự động.")
         if t is None: sys.exit("LOI: bài nhạc này ngắn quá (%.0f giây), kiểu này cần ít nhất %.0f giây. Chọn bài dài hơn hoặc giảm độ dài." % (I["dur"], truoc + sau + 1))
         if not lang and d < 1.35: print("Lưu ý: bài này đều đều, không có chỗ bùng rõ. Kiểu này hay hơn với bài có đoạn lặng rồi bùng.", flush=True)
         return p, I, t
@@ -64,7 +66,7 @@ def goc_can(p):
     return {"dau": kep(d[0], d[1] + .10 * ch, r, ch), "chi_tiet": ct, "toan": (1 if h > w * 1.2 else 0) + min(b[3] - b[1], .9), "mat": [round(float(x), 3) for x in d], "ro": ro}
 
 def lap(fs, a):
-    k, D = a.kieu, min(max(a.dai, 8), 30); truoc = {"trailer": min(6., D * .44), "gioi_thieu": D * .62, "lang": 0}[k]; m, I, b0 = chon_nhac(a.nhac, k, truoc + 1, D - truoc + .8)
+    k, D = a.kieu, min(max(a.dai, 8), 30); truoc = {"trailer": min(6., D * .44), "gioi_thieu": D * .62, "lang": 0}[k]; m, I, b0 = chon_nhac(a.nhac, k, truoc + 1, D - truoc + .8, a.tu if a.tu >= 0 else None)
     if k == "lang": b0 = max(b0 - .0, 0)
     x0 = max(b0 - .5, 0); T = float(BT.grid(I, x0, min(12, I["dur"] - x0))[2]); G = [goc_can(f) for f in fs]; n = len(fs); C = []; dung = {}
     def lay(loai, tru=()):       # anh it dung nhat, dung thu tu, khong trung canh ngay truoc, khong lap y het khung
@@ -94,12 +96,13 @@ def lap(fs, a):
     for q in C: q.pop("i")
     ten = (a.tieu_de.strip() or "MODEL"); import title_card as TC; a.nhat = a.nhat.strip() or TC.DICH.get(ten.upper(), "模型撮影")      # dau va cuoi clip cung 1 tieu de
     s0 = "".join(c if c.isalnum() else "_" for c in ten.upper()).strip("_")[:30]
-    P.update(tieu_de=ten, tieu_de_nhat=a.nhat, tai_khoan=a.tk, ra="%s_phim_%s%s_%s" % (s0, k, "_3d" if a.ba_d else "", time.strftime("%H%M%S")), anh_sang=SANG[k], kieu_anh="3d" if a.ba_d else "tinh", nhac=m, bung=b0, canh=C, phu_de=[dict(chu=c, tu=x, den=y) for c, (x, y) in zip(chu, cho)])
+    P.update(tieu_de=ten, tieu_de_nhat=a.nhat, tai_khoan=a.tk, ra=a.ra or "%s_phim_%s%s_%s" % (s0, k, "_3d" if a.ba_d else "", time.strftime("%H%M%S")), anh_sang=SANG[k], kieu_anh="3d" if a.ba_d else "tinh", nhac=m, bung=b0, canh=C, phu_de=[dict(chu=c, tu=x, den=y) for c, (x, y) in zip(chu, cho)])
     return P
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("anh", nargs="+"); p.add_argument("--kieu", default="trailer", choices=list(SANG)); p.add_argument("--ba_d", action="store_true"); p.add_argument("--dai", type=float, default=12); p.add_argument("--nhap", action="store_true"); p.add_argument("--khung", default="")
-    for x in ("tieu_de", "nhat", "tk", "thoai"): p.add_argument("--" + x, default="")
+    p.add_argument("--tu", type=float, default=-1)
+    for x in ("tieu_de", "nhat", "tk", "thoai", "ra"): p.add_argument("--" + x, default="")
     p.add_argument("--nhac", default="ngau_nhien"); a = p.parse_args(); fs = [os.path.abspath(f) for f in A3.doc_ds(a.anh)]
     if len(fs) < 3: sys.exit("LOI: cần ít nhất 3 ảnh, nên từ 6 ảnh trở lên")
     print("Xem ảnh, tìm góc cận và chỗ nhạc bùng…", flush=True); P = lap(fs[:16], a); f = os.path.join(GOC, "_work", "plan_phan_mem_phim_%s_%d.json" % (time.strftime("%Y%m%d_%H%M%S"), os.getpid())); json.dump(P, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

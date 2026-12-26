@@ -338,7 +338,15 @@ body.co_dock #viec{bottom:72px}
             <option value="dien_anh">Điện ảnh – mềm, sang</option>
             <option value="chill">Chill – nhẹ nhàng</option>
             <option value="cu">Kiểu cũ (rải đều kiểu mạnh)</option>
+            <optgroup label="Kiểu phim, ảnh tĩnh (chỉ dùng khi bạn chọn)">
+            <option value="phim_trailer">Phim 1: Trailer – lặng, nhạc bùng thì cắt nhanh</option>
+            <option value="phim_lang">Phim 2: Phim lặng – chậm, màu ấm</option>
+            <option value="phim_gioi_thieu">Phim 3: Giới thiệu – chi tiết trong tối, rồi lộ toàn thân</option>
+            </optgroup>
           </select></label>
+      <div id="d_ph" style="display:none;margin:-2px 0 12px"><p class="mu small" id="d_ph_mo" style="margin:0 0 8px"></p>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:5px;flex-wrap:wrap"><b class="small">Câu thoại, mỗi dòng 1 câu (trống = không chữ)</b><button class="b s" type="button" onclick="thoaiD()">🎲 Câu khác</button><button class="b s" type="button" onclick="$('d_pth').value=''">Bỏ chữ</button></div>
+        <textarea id="d_pth" rows="3" style="width:100%"></textarea></div>
       <label class="f"><span>Caption TikTok (mỗi dòng 1 câu, có thể bỏ trống)</span><textarea id="d_cap"></textarea></label>
       <details class="adv" id="adv"><summary>⚙ Nâng cao <span class="mu small" style="font-weight:400">– độ dày cắt cảnh, hiệu ứng trong cảnh, màu LUT, lớp phủ, chống rung clip (để nguyên cũng đẹp)</span></summary>
         <div class="two"><label class="f"><span>Độ dày cắt cảnh</span><select id="d_matdo" onchange="moTaChon()"><option value="vua">Vừa – dồn dập ở đoạn nhạc to, thở ở đoạn lắng</option><option value="day">Dày – cắt mỗi phách gần như cả bài</option><option value="thua">Thưa – chỉ dồn dập ở đoạn cao trào</option></select>
@@ -351,7 +359,7 @@ body.co_dock #viec{bottom:72px}
         <label class="f"><span>Chống rung clip <span class="mu">(chỉ cho cảnh là clip)</span></span><select id="d_cr"><option value="tat">Tắt – giữ nguyên rung</option><option value="nhe">Nhẹ – chỉ bớt rung tay nhỏ</option><option value="vua" selected>Vừa – cầm tay quay chậm</option><option value="manh">Mạnh – đi lại khi quay (hình hơi phóng to)</option><option value="khoa">Khóa khung – như đặt chân máy</option></select></label>
         <label class="f"><span>Độ mượt (khung hình / giây)</span><select id="d_fps"><option value="" selected>Tự động – 60 khi có Hai thanh, còn lại 30</option><option value="60">60 – mượt nhất, dựng lâu hơn khoảng gấp đôi</option><option value="30">30 – dựng nhanh, file nhẹ</option></select></label>
       </details>
-      <div class="nx"><button class="b" onclick="moBuoc(2)">← Nhạc</button><button class="b p" onclick="xemTruoc()">Tiếp: xem trước dòng thời gian →</button></div>
+      <div class="nx"><button class="b" onclick="moBuoc(2)">← Nhạc</button><button class="b p" onclick="xemTruoc()">Tiếp: xem trước →</button></div>
     </div>
   </div>
 
@@ -386,7 +394,7 @@ body.co_dock #viec{bottom:72px}
       </div>
     </div>
   </div>
-  <div class="card" id="d_kq" style="margin-top:16px;display:none"><h2>Video vừa dựng</h2><div id="d_kqv"></div></div>
+  <div class="card" id="d_kq" style="margin-top:16px;display:none"><h2 id="d_kqh">Video vừa dựng</h2><div id="d_kqv"></div></div>
     </div>
   </div>
 </section>
@@ -842,7 +850,15 @@ function matXoa(){ delete MAT[MF]; api('/api/mat_tay',{thu_muc:TM.d,file:MF,xoa:
 function formDung(){ return {thu_muc:TM.d,anh:anhChon(),tieu_de:$('d_en').value,tieu_de_nhat:$('d_jp').value,tai_khoan:$('d_tk').value.trim(),chong_rung:$('d_cr').value,fps:$('d_fps').value,do_dai:$('d_dai').value,
   nhac:$('d_nn').checked?'ngau_nhien':$('d_nhac').value.trim(),nhac_tu:(ND&&!ND.tu&&!$('d_nn').checked)?+ND.st.toFixed(3):'tu_dong',phong_cach:$('d_pc').value,lut:$('d_lut').value,lut_do_manh:$('d_lutd').value,mat_do:$('d_matdo').value,
   lyric:guiLY(),co_tieu_de:+$('d_td_co').value/100,chuyen_dong:$('d_cd').value,lop_phu:$('d_lp').checked,caption_tiktok:$('d_cap').value,mat:MAT,seed:SEED};}
-async function xemTruoc(){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
+const laPhim=()=>$('d_pc').value.startsWith('phim_'); let PHN=null;      // PHN: bai may chon luc xem thu, de luc dung dung lai dung bai do
+function thoaiD(){ const L=PH_TH[$('d_pc').value.slice(5)]; if(L)$('d_pth').value=L[PH_I++%L.length]; }
+$('d_pc').addEventListener('change',()=>{ PHN=null; if(!laPhim())return; TL=null; $('tl_card').style.display='none'; const v=$('d_pth').value.trim(); if(!v||Object.values(PH_TH).flat().includes(v))thoaiD(); capNhatBuoc(); });
+function formPhim(){ const f=formDung(); f.thoai=$('d_pth').value; if(!f.nhac)f.nhac='ngau_nhien'; if(f.nhac=='ngau_nhien'&&PHN)f.nhac=PHN; f.anh=f.anh.filter(x=>!/\.(mp4|mov|m4v|mkv|avi|3gp|webm)$/i.test(x)); return f; }
+async function xemPhim(){ const f=formPhim(); if(f.anh.length<3)return alert('Kiểu phim cần ít nhất 3 ảnh, nên từ 6 ảnh trở lên.'); f.xem=true; if($('d_nn').checked||!$('d_nhac').value.trim()){PHN=null;f.nhac='ngau_nhien';}
+  const b=$('d_xt'); b.disabled=true; const r=await api('/api/dung',f); if(r.loi){ b.disabled=false; return alert(r.loi); }
+  theoDoi(r.id,'Xem thử kiểu phim',null,j=>{ b.disabled=false; if(j.trang_thai!='xong'||!j.ket_qua.length)return; const m=j.log.match(/Nhac: (.+?) \| /); if(m&&f.nhac=='ngau_nhien')PHN=m[1]; $('d_kqh').textContent='Xem thử các cảnh'; $('d_kq').style.display='block'; moBuoc(4,true);
+    $('d_kqv').innerHTML=`<img src="${tep(j.ket_qua[0])}&v=${Date.now()}" style="width:100%;border-radius:8px"><div class="small" style="margin-top:6px">Mỗi ô là 1 cảnh theo thứ tự, ô cuối là lúc kết.${m?' Nhạc: '+esc(m[1].replace(/ \[\d+\].*$/,'')):''}</div>`; $('d_kq').scrollIntoView({behavior:'smooth'}); }); }
+async function xemTruoc(){ if(laPhim())return xemPhim(); const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
   const b=$('d_xt'); b.disabled=true; b.textContent='Đang tính…';
   const r=await api('/api/xem_truoc',f); b.disabled=false; b.textContent='Xem trước dòng thời gian';
   if(r.loi){ const [a,b]=loiDeHieu(r.loi); return alert('Không tính được dòng thời gian.\n\n'+a+'\nCách sửa: '+b+'\n\n— Chi tiết kỹ thuật —\n'+String(r.loi).slice(-600)); }
@@ -1009,7 +1025,7 @@ async function xemKhung(){ if(!TL)return; const c=TL.canh[SEL], v=$('e_xkv').val
   const r=await api('/api/xem_khung',f); b.disabled=false; b.textContent='🖼 Xem khung';
   if(r.loi){o.innerHTML='<span class="small" style="color:#f77">'+esc(String(r.loi).slice(-300))+'</span>';return;}
   o.innerHTML=`<div class="small mu" style="margin:6px 0 4px">Khung ở giây ${t.toFixed(2)} (đúng như video sẽ ra; bấm ảnh để xem to)</div><a href="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" target="_blank"><img src="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" style="width:200px;border-radius:6px;border:1px solid #333"></a>`;}
-async function dungVideo(theoTL,nhap){ const f=formDung(); if(f.anh.length<2)return alert('Chọn ít nhất 2 ảnh.');
+async function dungVideo(theoTL,nhap){ const f=laPhim()?formPhim():formDung(); if(laPhim())theoTL=false; if(f.anh.length<(laPhim()?3:2))return alert(laPhim()?'Kiểu phim cần ít nhất 3 ảnh, nên từ 6 ảnh trở lên.':'Chọn ít nhất 2 ảnh.');
   if(!nhap&&!f.tieu_de.trim()&&!confirm('Chưa có tiêu đề – dùng "MY GUNPLA"?'))return; if(nhap)f.nhap=true;
   luuDuAn('(tự lưu) lần dựng gần nhất',true); f.du_an=goiDuAn();
   if(theoTL){ if(!TL)return; ganTL(f); }
@@ -1710,7 +1726,7 @@ function theoDoi(id,tenv,kqbox,cb){ const el=document.createElement('div'); el.c
       if(j.loai=='cai_goi'&&j.trang_thai=='xong')pre.textContent+='\n\nĐã cài xong. Đóng cửa sổ đen rồi nhấp đúp mo_phan_mem.bat để mở lại.';
       if(cb)cb(j); else ketQua(j,kqbox); }},1000);}
 function ketQua(j,kqbox){ if(j.trang_thai!='xong'||!j.ket_qua.length)return;
-  if(j.loai=='dung'){ const p=j.ket_qua.find(x=>/\.mp4$/i.test(x)&&!/_khong_nhac|_nhe\./.test(x))||j.ket_qua[0]; $('d_kq').style.display='block'; moBuoc(4,true);
+  if(j.loai=='dung'){ const p=j.ket_qua.find(x=>/\.mp4$/i.test(x)&&!/_khong_nhac|_nhe\./.test(x))||j.ket_qua[0]; $('d_kqh').textContent='Video vừa dựng'; $('d_kq').style.display='block'; moBuoc(4,true);
     $('d_kqv').innerHTML=`<video controls autoplay style="max-height:72vh" src="${tep(p)}"></video><div class="small" style="margin-top:6px">${esc(p)} <button class="b s" id="d_mo">Mở thư mục</button></div>`;
     $('d_mo').onclick=()=>moThuMuc(p); $('d_kq').scrollIntoView({behavior:'smooth'}); return;}
   if(!kqbox)return; const box=$(kqbox); box.style.display='block'; { const h=box.querySelector('h2'), L=j.ket_qua.filter(p=>/\.(jpg|png|mp4)$/i.test(p)&&!/_tat_ca\.jpg$|_so_sanh|_phan_tich|_mat_na/i.test(p)); let b=h.querySelector('.alb'); if(!b){ b=document.createElement('button'); b.className='b s alb'; b.textContent='📚 Đưa vào album'; b.style.marginLeft='10px'; h.append(b); } b.style.display=L.length?'':'none'; b.onclick=()=>vaoAlbum(L); }
@@ -1723,7 +1739,7 @@ function moBuoc(n,giuMo){ const el=$('s'+n), dangMo=el.classList.contains('open'
   if(giuMo||!dangMo)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),30);
   if(n==2&&typeof veDoan=='function')setTimeout(veDoan,50);}
 document.querySelectorAll('#st_nav>button').forEach(b=>b.onclick=()=>moBuoc(+b.dataset.s,true));
-const TEN_PC={tu_dong:'tự động theo nhạc',phonk:'phonk',hanh_dong:'hành động',cong_nghe:'công nghệ',dien_anh:'điện ảnh',chill:'chill',cu:'kiểu mạnh rải đều'};
+const TEN_PC={tu_dong:'tự động theo nhạc',phonk:'phonk',hanh_dong:'hành động',cong_nghe:'công nghệ',dien_anh:'điện ảnh',chill:'chill',cu:'kiểu mạnh rải đều',phim_trailer:'phim: trailer',phim_lang:'phim lặng',phim_gioi_thieu:'phim: giới thiệu'};
 function tenBai(){ if($('d_nn').checked)return TL&&TL.nhac?'ngẫu nhiên: '+ten(TL.nhac).replace(/ \[\d+\].*$/,''):'nhạc ngẫu nhiên';
   const v=$('d_nhac').value.trim(); if(!v)return 'nhịp mẫu 7655'; const r=(NHAC||[]).find(x=>x.id==v||x.file==v); return r?(r.ten||r.file):v;}
 function capNhatBuoc(){ const nc=ANH.filter(a=>a.clip&&CHON.has(a.file)).length, na=CHON.size-nc, dai=+$('d_dai').value||20;
@@ -1737,7 +1753,9 @@ function capNhatBuoc(){ const nc=ANH.filter(a=>a.clip&&CHON.has(a.file)).length,
   for(const k in ok){ $('s'+k).classList.toggle('ok',ok[k]); const b=document.querySelector('#st_nav>button[data-s="'+k+'"]'); if(b)b.classList.toggle('ok',ok[k]);}
   $('s4_trong').style.display=TL?'none':'block';
   $('dock_sum').innerHTML=`<b>${esc(s1)}</b> · ${dai} giây · ${esc(tenBai())} · ${esc(TEN_PC[$('d_pc').value]||'')}${$('d_lut').value?' · LUT '+esc($('d_lut').value):''}`+(na+nc<2?' · <span style="color:#f99">chọn ít nhất 2 ảnh</span>':'')+(td?'':' · <span style="color:#fc6">chưa có tiêu đề</span>');
-  $('dock_dung').textContent=TL?'🎬 Dựng theo dòng thời gian':'🎬 Dựng video';}
+  const ph=laPhim(), clip=ph&&nc; $('d_ph').style.display=ph?'':'none'; if(!$('d_xt').disabled)$('d_xt').textContent=ph?'Xem thử các cảnh':'Xem trước dòng thời gian';
+  if(ph)$('d_ph_mo').textContent=PH_MO[$('d_pc').value.slice(5)]+'. Máy tự canh cảnh và màu, nên các ô trong Nâng cao, lyric và cỡ tiêu đề không áp dụng. Dài tối đa 30 giây, dùng tối đa 16 ảnh'+(clip?', bỏ qua '+nc+' clip':'')+'.';
+  $('dock_dung').textContent=ph?'🎬 Dựng kiểu phim':TL?'🎬 Dựng theo dòng thời gian':'🎬 Dựng video';}
 setInterval(capNhatBuoc,600);
 { const _xt=xemTruoc; xemTruoc=async function(){ const r=await _xt.apply(this,arguments); if(TL)moBuoc(4,true); return r; }; }
 

@@ -493,6 +493,33 @@ def doc_mat_tay():
 
 
 # ---------------------------------------------------------------- tao plan dung video
+def dung_phim(d):
+    """3 kieu phim (anh tinh) o o Phong cach chuyen canh: chi chay khi nguoi dung tu chon"""
+    tm = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit")) or DIRS["anh"]
+    fs = [os.path.join(tm, os.path.basename(f)) for f in d.get("anh") or [] if not f.lower().endswith(EXT_CLIP)]
+    fs = [f for f in fs if os.path.isfile(f)]
+    if len(fs) < 3:
+        raise ValueError("Kiểu phim cần ít nhất 3 ảnh (không tính clip), nên từ 6 ảnh trở lên.")
+    k, xem, nhap, en = d["phong_cach"][5:], bool(d.get("xem")), bool(d.get("nhap")), (d.get("tieu_de") or "MY GUNPLA").strip().upper()
+    lp, tp, jx = [os.path.join(ROOT, "_work", x) for x in ("phim_ds_dung.txt", "phim_thoai_dung.txt", "xem_phim.jpg")]
+    open(lp, "w", encoding="utf-8").write("\n".join(fs[:16]))
+    open(tp, "w", encoding="utf-8").write(str(d.get("thoai") or "")[:1500])
+    ten = "%s_phim_%s_%s" % (re.sub(r"[^A-Za-z0-9]+", "_", en).strip("_")[:30] or "VIDEO", k, time.strftime("%m%d_%H%M%S"))
+    cmd = [PY, os.path.join(TOOLS, "phim_tu.py"), "@" + lp, "--kieu", k, "--thoai", tp, "--tieu_de=" + en, "--nhat=" + (d.get("tieu_de_nhat") or "").strip(), "--tk=" + (d.get("tai_khoan") or "").strip(),
+           "--nhac=" + (d.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(d.get("do_dai") or 16), 8), 30)), "--ra", ten]
+    if d.get("nhac") not in (None, "", "ngau_nhien") and d.get("nhac_tu") not in (None, "", "tu_dong"):
+        cmd += ["--tu", str(float(d["nhac_tu"]))]
+    if xem:
+        if os.path.isfile(jx):
+            os.remove(jx)
+        return chay("phim_xem", cmd + ["--khung", jx], ra_file=jx, ten="Xem thử kiểu phim")
+    ra = os.path.join(DIRS["video"], ten + ("_NHAP" if nhap else "") + ".mp4")
+    if isinstance(d.get("du_an"), dict):
+        os.makedirs(DU_AN_VIDEO, exist_ok=True)
+        json.dump(d["du_an"], open(os.path.join(DU_AN_VIDEO, os.path.splitext(os.path.basename(ra))[0] + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
+    return chay("dung", cmd + (["--nhap"] if nhap else []), ra_file=ra, ten="Dựng kiểu phim: " + en)
+
+
 def tao_plan(d, xem_truoc=None):
     thu_muc = trong_root(os.path.join(ROOT, d.get("thu_muc") or "anh lam edit")) or DIRS["anh"]
     chon = d.get("anh") or [a["file"] for a in ds_anh(thu_muc) if a.get("doc")]
@@ -503,6 +530,8 @@ def tao_plan(d, xem_truoc=None):
     do_dai = float(d.get("do_dai") or 20)
     ten = re.sub(r"[^A-Za-z0-9]+", "_", en).strip("_") or "VIDEO"
     pc = d.get("phong_cach") or "tu_dong"
+    if pc.startswith("phim_"):        # kieu phim dung bang phim_tu.py; o day chi con dung cho o Xem thu chu
+        pc = "dien_anh"
     ra = os.path.join(DIRS["video"], "%s_%ds_%s.mp4" % (ten, int(do_dai), time.strftime("%m%d_%H%M")))
     mt = doc_mat_tay()
     anh = []
@@ -1050,6 +1079,8 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/bst":
                 import bst
                 self._json(bst.lenh(d, vao_thung_rac))
+            elif u.path == "/api/dung" and d.get("phong_cach") in ("phim_trailer", "phim_lang", "phim_gioi_thieu"):
+                self._json({"id": dung_phim(d)})
             elif u.path == "/api/dung":
                 plan, ra = tao_plan(d)
                 if isinstance(d.get("du_an"), dict):
