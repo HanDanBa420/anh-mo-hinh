@@ -23,4 +23,4 @@ def main():
     hang = hang[:9]; v = Image.new("RGB", (sum(x[0].width + 8 for x in hang), 890), (18, 18, 20)); d = ImageDraw.Draw(v); ft = ImageFont.truetype("segoeuib.ttf", 20); X = 0
     for i, (t, s) in enumerate(hang): v.paste(t, (X, 0)); v.paste(s, (X, 440)); d.text((X + 8, 6), "ẢNH CHUẨN" if i == 0 else "gốc", font=ft, fill=(255, 210, 80), stroke_width=3, stroke_fill=(0, 0, 0)); d.text((X + 8, 446), "ẢNH CHUẨN" if i == 0 else "cùng tông", font=ft, fill=(255, 210, 80), stroke_width=3, stroke_fill=(0, 0, 0)); X += t.width + 8
     b = os.path.join(od, os.path.splitext(os.path.basename(a.anh[0]))[0][:30] + "_so_sanh_tong.jpg"); v.save(b, quality=90); print("Bang so sanh:", b)
-main()
+if __name__ == "__main__": main()

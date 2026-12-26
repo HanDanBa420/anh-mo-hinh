@@ -23,6 +23,13 @@ CAN_GOI = {"Dựng video": ["numpy", "PIL", "cv2", "imageio_ffmpeg", "rembg"], "
            "Học LUT từ mẫu": ["sklearn"]}
 JOBS, LOCK = {}, threading.Lock()
 KHOA_QT = threading.Lock()
+def mau_an_toan(Q):                                     # anh mau phai nam trong du an
+    m = Q.get("mau") or {}
+    if m.get("p"):
+        fp = trong_root(os.path.join(ROOT, str(m["p"])))
+        m["p"] = fp if fp and os.path.isfile(fp) else ""
+
+
 NHO_MP, KHOA_MP = {}, threading.Lock()          # xem truoc mau phim
 DU_PHONG = os.path.join(TOOLS, "_du_phong")   # imageio_ffmpeg du phong (dung ffmpeg co san) khi chua cai goi
 MAT_TAY = os.path.join(ROOT, "_work", "mat_tay.json")   # vi tri mat cham tay, luu lai cho lan sau
@@ -906,6 +913,25 @@ class H(BaseHTTPRequestHandler):
         Image.fromarray(o).save(h, "JPEG", quality=90)
         self._anh(h.getvalue())
 
+    def _qt(self, Q, w):
+        import quy_trinh
+        from PIL import Image
+        for k in ("goc", "nguon"):
+            if Q.get(k) or k == "goc":
+                fp = trong_root(os.path.join(ROOT, str(Q.get(k) or "")))
+                if not fp or not os.path.isfile(fp):
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                Q[k] = fp
+        mau_an_toan(Q)
+        try:
+            with KHOA_QT:
+                o = quy_trinh.ve(Q, min(max(int(w or 1200), 120), 2000))
+        except quy_trinh.ThieuMatNa:
+            return self._json({"loi": "can_mat_na"}, 409)
+        h = io.BytesIO()
+        Image.fromarray(o).save(h, "JPEG", quality=91)
+        self._anh(h.getvalue())
+
     def _anh(self, b):
         self.send_response(200)
         self.send_header("Content-Type", "image/jpeg")
@@ -1000,23 +1026,17 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/nhac":
                 self._json(ds_nhac())
             elif u.path == "/qt":                       # Chinh anh theo quy trinh: ve thu ca chuoi buoc (anh nho, khong luu)
-                import quy_trinh
-                from PIL import Image
-                Q = json.loads(q.get("q") or "{}")
-                for k in ("goc", "nguon"):
-                    if Q.get(k) or k == "goc":
-                        fp = trong_root(os.path.join(ROOT, str(Q.get(k) or "")))
-                        if not fp or not os.path.isfile(fp):
-                            return self._json({"loi": "không thấy ảnh"}, 404)
-                        Q[k] = fp
-                try:
-                    with KHOA_QT:
-                        o = quy_trinh.ve(Q, min(max(int(q.get("w") or 1200), 120), 2000))
-                except quy_trinh.ThieuMatNa:
-                    return self._json({"loi": "can_mat_na"}, 409)
-                h = io.BytesIO()
-                Image.fromarray(o).save(h, "JPEG", quality=91)
-                self._anh(h.getvalue())
+                self._qt(json.loads(q.get("q") or "{}"), q.get("w"))
+            elif u.path == "/api/anh_mau":              # kho anh mau: moi bai dang 1 bia + cac anh con
+                out = []
+                for nhom in ("1 mecha - gundam", "2 figure - nhan vat"):
+                    g = os.path.join(ROOT, "mau", nhom)
+                    for t in sorted(os.listdir(g)) if os.path.isdir(g) else []:
+                        tm = os.path.join(g, t)
+                        L = [tuong_doi(os.path.join(tm, f)) for f in sorted(os.listdir(tm)) if f.lower().endswith(EXT_ANH)] if os.path.isdir(tm) else []
+                        if L:
+                            out.append({"ten": re.sub(r"\s*\[\d+\]$", "", t), "nhom": nhom[0], "anh": L})
+                self._json(out)
             elif u.path == "/api/quy_trinh":
                 import quy_trinh
                 fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
@@ -1275,6 +1295,8 @@ class H(BaseHTTPRequestHandler):
                 if d.get("khong_bao_ve") and not cde:
                     cmd.append("--khong_bao_ve")
                 self._json({"id": chay("xoa_vat", cmd, ra_dir=DIRS["xoa_vat"], ten="Xóa vật: " + os.path.basename(fp))})
+            elif u.path == "/qt":                       # nhu GET, dung khi cong thuc dai (nhieu net co)
+                self._qt(d.get("q") or {}, d.get("w"))
             elif u.path == "/api/quy_trinh":            # luu ban du do phan giai, 1 anh hoac ca loat cung cong thuc
                 Q = d.get("Q") or {}
                 ds = [trong_root(os.path.join(ROOT, str(x))) for x in ([Q.get("goc")] + list(d.get("them") or []))[:80]]
@@ -1283,6 +1305,7 @@ class H(BaseHTTPRequestHandler):
                 ds = list(dict.fromkeys(x for x in ds if x and os.path.isfile(x)))
                 ng = trong_root(os.path.join(ROOT, str(Q["nguon"]))) if Q.get("nguon") else None
                 Q.update(goc=ds[0], nguon=ng if ng and os.path.isfile(ng) else "")
+                mau_an_toan(Q)
                 vf = os.path.join(ROOT, "_work", "quy_trinh_%d.json" % int(time.time() * 1000))
                 for cu in os.listdir(os.path.join(ROOT, "_work")):
                     if re.match(r"quy_trinh_\d+\.json$", cu) and time.time() - os.path.getmtime(os.path.join(ROOT, "_work", cu)) > 86400:

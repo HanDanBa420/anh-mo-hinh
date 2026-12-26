@@ -2,7 +2,7 @@
 """CHINH ANH THEO QUY TRINH: gop moi buoc (lam sach > nen > cat, xoay > anh sang > mau > toi vien) thanh 1 cong thuc Q, luon tinh lai tu anh goc
 nen quay lai sua buoc nao cung khong mat buoc khac, khong nen JPG nhieu lan.
   python quy_trinh.py <viec.json>       {"Q": {...}, "anh": [duong dan...]}  -> ket qua/chinh anh/<ten>_xong.jpg
-Q: {"goc","nguon" (ban da xoa vat, trong = goc), "cat":{"tl":"goc|9:16|3:4|4:5|1:1|16:9","cx","cy","z","xoay"}, "as":{sang,tp,vs,vt,am,dam,net} -1..1, "mau":{"k": "phim_trailer|lut_A|...","m"}, "nen":{"mo","toi"} 0..1, "vien": 0..1}"""
+Q: {"goc","nguon" (ban da xoa vat, trong = goc), "cat":{"tl":"goc|9:16|3:4|4:5|1:1|16:9","cx","cy","z","xoay"}, "as":{sang,tp,vs,vt,am,dam,net} -1..1, "mau":{"k": "phim_trailer|lut_A|mau (giong anh "p")","m"}, "co": [net co sang toi], "nen":{"mo","toi"} 0..1, "vien": 0..1}"""
 import os, sys, json, math, threading
 import numpy as np, cv2
 from PIL import Image
@@ -56,6 +56,36 @@ def lam_nen(I, A, mo, toi, b):
         cx = (b[0] + b[2]) / 2 * W; cy = (b[1] * .6 + b[3] * .4) * H; xx = np.arange(W, dtype=np.float32)[None]; g = np.exp(-(((xx - cx) / (.62 * cao)) ** 2 + ((yy - cy) / (.72 * cao)) ** 2)); nen = nen * (1 - toi * (.92 - .42 * g))[..., None]
     return np.clip(o * A[..., None] + nen * (1 - A[..., None]) + .5, 0, 255).astype(np.uint8)
 
+def lam_co(I, co):
+    """co sang toi: moi net {"p": [[x,y]..] 0..1 theo anh goc, "c": co co / canh dai, "v": -1..1}; mep net bam theo mep vat trong anh"""
+    H, W = I.shape[:2]; k = min(700 / max(H, W), 1); w, h = max(int(W * k), 8), max(int(H * k), 8); G = np.zeros((h, w), np.float32)
+    for n in co[:200]:
+        P = np.array([[so({"a": q[0]}, "a") * w, so({"a": q[1]}, "a") * h] for q in n.get("p") or []], np.float64); c = max(so(n, "c", .05) * max(h, w), 2)
+        if not len(P): continue
+        m = np.zeros((h, w), np.uint8); cv2.polylines(m, [np.round(np.clip(P, -4 * w, 4 * w) * 8).astype(np.int32).reshape(-1, 1, 2)], False, 255, max(int(round(c * .62)), 1), cv2.LINE_AA, 3)
+        if len(P) < 2: cv2.circle(m, tuple(int(round(v)) for v in P[0]), max(int(round(c * .31)), 1), 255, -1, cv2.LINE_AA)
+        G += cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), max(c * .24, .8)) * float(np.clip(so(n, "v"), -1, 1))
+    if not np.any(G): return I
+    L = RR.lum(cv2.resize(I, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255); r = 2 * max(int(max(h, w) * .012), 2) + 1; b = lambda x: cv2.boxFilter(x, -1, (r, r)); mi, mg = b(L), b(G); a = (b(L * G) - mi * mg) / (b(L * L) - mi * mi + .002); q = b(a) * L + b(mg - a * mi)
+    G = cv2.resize(np.clip(q, -1.6, 1.6), (W, H), interpolation=cv2.INTER_LINEAR); X = I.astype(np.float32) / 255; g = 2 ** (np.abs(G) * 1.2); Y = np.clip(X.max(2), 1e-3, 1); Y2 = np.where(G > 0, 1 - (1 - Y) ** g, Y / g)
+    return np.clip(X * (Y2 / Y)[..., None] * 255 + .5, 0, 255).astype(np.uint8)
+
+def _tong(I, b):
+    """do rieng vung mo hinh (b) va ria anh: phan vi do sang vung giua, trung vi do sang ria, mau trung tinh, do dam"""
+    import dong_tong as DT
+    H, W = I.shape[:2]; L = cv2.cvtColor(I[::2, ::2], cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32) / 2.55; h, w = L.shape; e = max(int(min(h, w) * .09), 1); ria = np.concatenate([L[:e].ravel(), L[int(h * .3):int(h * .85), :e].ravel(), L[int(h * .3):int(h * .85), -e:].ravel()]); g = L[int(max(b[1], 0) * h):max(int(b[3] * h), 2), int(max(b[0], 0) * w):max(int(b[2] * w), 2)]
+    return np.percentile(g if g.size > 50 else L, DT.P), float(np.median(ria)), DT.do(I)
+
+def giong_mau(I, p, m, b):
+    """tong giong anh mau p: duong sang tinh tren mo hinh (khong lam xin cho sang), ria anh toi / sang dan theo ria anh mau"""
+    import dong_tong as DT
+    if not p or not os.path.isfile(dd(p)): return I
+    k = min(700 / max(I.shape[:2]), 1); n = cv2.resize(I, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); (pa, ra, da), (pb, rb, db) = _tong(doc(dd(p), 700), (.2, .12, .8, .92)), _tong(n, b)
+    d = np.clip(pa - pb, [-14, -16, -18, -16, -9, -6, -3], [10, 14, 18, 20, 18, 14, 8]); H, W = I.shape[:2]; o = []; tv = lambda x: DT.ap(x, (pb + d, da[1], da[2]), (pb, db[1], db[2]), m)
+    for y in range(0, H, 800): o.append(tv(I[y:y + 800]))
+    I = np.vstack(o); r1 = float(np.median(_tong(tv(n), b)[1])); g = float(np.clip((ra + 7) / (r1 + 7), .24, 1.15)) ** m; cx, cy = (b[0] + b[2]) / 2 * W, (b[1] + b[3]) / 2 * H; rx, ry = max((b[2] - b[0]) * W * .62, W * .25), max((b[3] - b[1]) * H * .60, H * .3); yy, xx = np.ogrid[0:H, 0:W]
+    q = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2).astype(np.float32); q = np.clip((q - .35) / 1.35, 0, 1); q = q * q * (3 - 2 * q); return np.clip(I * (1 + (g - 1) * q)[..., None] + .5, 0, 255).astype(np.uint8)
+
 def anh_sang(I, a):
     v = {k: so(a, k) for k in ("sang", "tp", "vs", "vt", "am", "dam", "net")}
     if not any(v.values()): return I
@@ -76,11 +106,13 @@ def anh_sang(I, a):
 def ve(Q, w=None, tao=False):
     """w: canh dai toi da khi xem truoc (None = du do phan giai)"""
     p = dd(Q.get("nguon") or Q["goc"]); I = doc(p, w); H, W = I.shape[:2]; n = Q.get("nen") or {}; mk = (Q.get("mau") or {}).get("k") or ""
-    t, b = tam(dd(Q["goc"])) if mk.startswith("phim_") or so(n, "mo") > 0 or so(n, "toi") > 0 else ((.5, .4), [0, 0, 1, 1])      # khong can thi khong cho tim mo hinh
+    t, b = tam(dd(Q["goc"])) if mk.startswith("phim_") or mk == "mau" or so(n, "mo") > 0 or so(n, "toi") > 0 else ((.5, .4), [0, 0, 1, 1])      # khong can thi khong cho tim mo hinh
     if so(n, "mo") > 0 or so(n, "toi") > 0: I = lam_nen(I, mat_na(p, W, H, tao), so(n, "mo"), so(n, "toi"), b)
-    I, M = cat_anh(I, Q.get("cat")); h, w2 = I.shape[:2]; q = np.linalg.solve(M[:, :2].astype(np.float64), np.array([t[0] * W, t[1] * H]) - M[:, 2]); t = (float(np.clip(q[0] / w2, .1, .9)), float(np.clip(q[1] / h, .1, .9)))
+    if Q.get("co"): I = lam_co(I, Q["co"])
+    I, M = cat_anh(I, Q.get("cat")); h, w2 = I.shape[:2]; Mi = np.linalg.inv(M[:, :2].astype(np.float64)); q = Mi @ (np.array([t[0] * W, t[1] * H]) - M[:, 2]); g = np.array([Mi @ (np.array([x * W, y * H]) - M[:, 2]) for x in b[::2] for y in b[1::2]]) / (w2, h); bc = (*np.clip(g.min(0), 0, .9), *np.clip(g.max(0), .1, 1)); t = (float(np.clip(q[0] / w2, .1, .9)), float(np.clip(q[1] / h, .1, .9)))
     I = anh_sang(I, Q.get("as")); m = Q.get("mau") or {}; k = m.get("k") or ""; mm = so(m, "m", 1)
     if k.startswith("phim_") and k[5:] in MP.ANH: I = MP.loc(np.ascontiguousarray(I), t, k[5:], mm, so(m, "toi", 1))
+    elif k == "mau": I = giong_mau(I, m.get("p"), mm, bc)
     elif k.startswith("lut_"): I = np.vstack([LUT.apply(I[y:y + 400], k[4:], mm) for y in range(0, h, 400)])
     v = so(Q, "vien")
     if v > 0: yy, xx = np.ogrid[0:h, 0:w2]; r = ((xx - w2 / 2) / (w2 * .70)) ** 2 + ((yy - h / 2) / (h * .70)) ** 2; I = np.clip(I * (1 - v * .85 * np.clip(r, 0, 1) ** 1.4).astype(np.float32)[..., None] + .5, 0, 255).astype(np.uint8)
@@ -101,7 +133,7 @@ def main():
     for i, p in enumerate(ds):
         q = json.loads(json.dumps(Q))
         if p != Q["goc"]:                    # anh khac trong loat: cung mau, anh sang, nen, ti le; khung thi canh theo mo hinh cua chinh anh do
-            q.update(goc=p, nguon=""); b = tam(dd(p))[1]; c = q.get("cat") or {}; q["cat"] = {"tl": c.get("tl"), "cx": (b[0] + b[2]) / 2, "cy": (b[1] + b[3]) / 2, "z": 1, "xoay": 0}
+            q.update(goc=p, nguon="", co=[]); b = tam(dd(p))[1]; c = q.get("cat") or {}; q["cat"] = {"tl": c.get("tl"), "cx": (b[0] + b[2]) / 2, "cy": (b[1] + b[3]) / 2, "z": 1, "xoay": 0}
             if d.get("tu_sang"): a = do(dd(p))["as"]; q["as"] = {**(q.get("as") or {}), **{k: a[k] for k in ("sang", "tp", "vt", "vs")}}
         if so(q.get("nen"), "mo") > 0 or so(q.get("nen"), "toi") > 0: print("Tách mô hình khỏi nền (ảnh mới khoảng 20 giây)…", flush=True)
         o = ve(q, None, True); g = os.path.join(RA, os.path.splitext(os.path.basename(p))[0] + "_xong"); r = g + ".jpg"; n = 2
