@@ -32,10 +32,11 @@ def da_tach(p):
             if ImageOps.exif_transpose(a).size == b.size: return m
     m = os.path.join(MC.KHO, MC.khoa(p) + ".png"); return m if os.path.isfile(m) else None
 def goi(*a, env=None):
-    r = subprocess.Popen([sys.executable] + list(a), cwd=TOOLS, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)); _con.update(p=r, anh=a[1] if a[0] == "mat_na_chu.py" else a[2])
+    r = subprocess.Popen([sys.executable] + list(a), cwd=TOOLS, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)); _con.update(p=r, anh=a[2] if a[0] == "tach_tay.py" else a[1])
     try: o = r.communicate(timeout=600)[0]
     finally: _con.clear()
     if r.returncode: raise RuntimeError(o.decode("utf-8", "replace")[-1500:] or "Đã dừng")
+    return o.decode("utf-8", "replace")
 def tu_dong(p, W, H):
     m = da_tach(p)
     if not m: os.makedirs(MC.KHO, exist_ok=True); t = os.path.join(NHO, "tam.png"); goi("mat_na_chu.py", p, t); m = os.path.join(MC.KHO, MC.khoa(p) + ".png")
@@ -92,20 +93,20 @@ def giai(A, diem, nhan, to=1024):
 def khung_nhin(v, W, H):
     v = v or [0, 0, 1, 1]; b = [int(max(0, v[0]) * W), int(max(0, v[1]) * H), int(min(1, v[2]) * W), int(min(1, v[3]) * H)]
     return b if b[2] - b[0] > 60 and b[3] - b[1] > 60 else [0, 0, W, H]
-def mang(k, I, M, x, y, giu, v=None, co="vua", to=1024):
+def mang(k, I, M, x, y, giu, v=None, co="vua", to=1024, xoa=0):
     """mang o diem (x, y) theo diem anh: (mat na nho, khung, ti le) hoac None. Khong bao gio lay ca mo hinh / ca nen."""
     H, W = I.shape[:2]; b = khung_nhin(v, W, H); L, s = giai(ma_hoa(k, I, b), [(x - b[0], y - b[1])], [1], to); ra = []
     h, w = L[0][0].shape; K = cv2.resize(M[b[1]:b[3], b[0]:b[2]], (w, h), interpolation=cv2.INTER_AREA) > 128; ca = max(1., (M > 128).sum()) * s * s; py, px = min(h - 1, int((y - b[1]) * s)), min(w - 1, int((x - b[0]) * s))
     for q, u in L:
         n = q.sum(); e = q & (~K if giu else K); a = e.sum()
-        if n < 25 or a < 20 or not q[max(0, py - 2):py + 3, max(0, px - 2):px + 3].any() or u < .5 or a > ((.3 if co == "to" else .08) * W * H * s * s if giu else (.55 if co == "to" else .28) * ca): continue
+        if n < 25 or a < 20 or not q[max(0, py - 2):py + 3, max(0, px - 2):px + 3].any() or u < .5 or a > ((.3 if co == "to" else .08) * W * H * s * s if giu else (9 if xoa else .55 if co == "to" else .28) * ca): continue
         ra.append((u + .25 * a / n, a, e, u))
     if not ra: return None
     t = [z for z in ra if z[3] > .6] or ra
     z = min(t, key=lambda z: z[1]) if co == "nho" else max(t, key=lambda z: z[1]) if co == "to" else max(ra, key=lambda z: z[0]); return z[2], b, s
 def mang_ky(k, I, M, d):
     """ban ky: tim nhu luc re chuot roi khoanh lai sat hon quanh mang do"""
-    H, W = I.shape[:2]; x, y = int(d["x"] * W), int(d["y"] * H); V = np.zeros((H, W), bool); g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"))
+    H, W = I.shape[:2]; x, y = int(d["x"] * W), int(d["y"] * H); V = np.zeros((H, W), bool); g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"), xoa=d.get("xoa"))
     if g is None: cv2.circle(t := np.zeros((H, W), np.uint8), (x, y), max(3, W // 200), 1, -1); return t > 0
     q, b, _ = g; V[b[1]:b[3], b[0]:b[2]] = cv2.resize(q.astype(np.float32), (b[2] - b[0], b[3] - b[1])) > .5; ys, xs = np.where(V)
     if not len(ys): return V
@@ -172,7 +173,7 @@ def do(p, d):
     """re chuot: vien cua mang duoi con tro"""
     k, I = doc(p); H, W = I.shape[:2]; M = _mn.get(d.get("ma")); x, y = min(W - 1, max(0, int(d["x"] * W))), min(H - 1, max(0, int(d["y"] * H)))
     if M is None: M = np.zeros((H, W), np.uint8)
-    g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"), 640)
+    g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"), 640, d.get("xoa"))
     if g is None: return {"v": []}
     q, b, s = g; C, _ = cv2.findContours(q.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); ra = []
     for c in sorted(C, key=cv2.contourArea, reverse=True)[:14]:
@@ -187,7 +188,8 @@ def tinh(p, B):
             if b["k"] == "tu_dong": co = tu_dong(p, W, H)
             elif b["k"] == "khoanh":
                 T = None
-                if b.get("tu") and (M > 128).any():
+                if b.get("nho"): T, g = vong_nho(k, I, M, b["p"])
+                elif b.get("tu") and (M > 128).any():
                     L = np.zeros((H, W), np.uint8); cv2.fillPoly(L, [np.round(np.array(b["p"]) * [W, H]).astype(np.int32)], 1)
                     if ((M > 128) & (L > 0)).sum() < .7 * (M > 128).sum(): T, g = vong_nho(k, I, M, b["p"])
                 if T is None: v = khoanh(p, k, I, b["p"]); co = np.maximum(M, v) if vong and not b.get("tu") else v
@@ -226,6 +228,14 @@ def luu(p, B, cat=False, nen=""):
     im = Image.fromarray(X, "RGBA")
     if nen: n = Image.new("RGB", im.size, nen); n.paste(im, mask=im.getchannel("A")); im = n
     im.save(r, compress_level=2); return r
+def xoa(p, B):
+    """xoa han nhung cho da chon, ve lai nen (chan_de.py: giau mo hinh luc ve nen de mau khong lem)"""
+    M = tinh(p, B)
+    if (M > 128).sum() < 40: raise ValueError("Chưa chọn chỗ nào để xóa.")
+    f = os.path.join(NHO, MC.khoa(p) + "_xoa.png"); Image.fromarray(M).save(f)
+    try: o = goi("chan_de.py", p, "--giu_y", "--mask", f, env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1"))
+    finally: os.path.isfile(f) and os.remove(f)
+    return [l for l in o.splitlines() if l.startswith("Xong:")][-1][5:].strip()
 def dung_chung(p, B, bo=False):
     """ban tach nay thanh mat na chung cua anh (poster, thiet ke, truyen tranh, the bai...); giu ban may tach o .goc de tra lai"""
     f = os.path.join(MC.KHO, MC.khoa(p) + ".png"); g = f + ".goc"; os.makedirs(MC.KHO, exist_ok=True)
@@ -245,6 +255,7 @@ def lam(d, p):
     if v == "ve" and c and c.get("anh") != p: c["p"].kill()
     with KHOA:
         if v == "luu": return {"p": os.path.relpath(luu(p, B, d.get("cat"), d["nen"] if __import__("re").fullmatch(r"#[0-9a-f]{6}", str(d.get("nen") or "")) else ""), ROOT).replace("\\", "/")}
+        if v == "xoa": return {"p": os.path.relpath(xoa(p, B), ROOT).replace("\\", "/")}
         if v == "chung": dung_chung(p, B, d.get("bo")); return {"ok": 1}
         import base64
         M = tinh(p, B); return {"m": "data:image/png;base64," + base64.b64encode(anh_ra(M)).decode(), "ma": ma_buoc(MC.khoa(p), B), "phan": round(float((M > 128).mean()), 4)}

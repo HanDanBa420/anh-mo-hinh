@@ -63,13 +63,28 @@ def ve_nen(I, xoa, an):
                 m = xoa[s]; k = f(ra[s], m).astype(np.float32); hh, ww = m.shape; w = np.outer(np.hanning(hh + 2)[1:-1], np.hanning(ww + 2)[1:-1]).astype(np.float32) + 1e-3; tong[s] += k * w[..., None]; ts[s] += w
         d = ts > 0; tb = tong[d] / ts[d][:, None]; g = ra.astype(np.float32); t = g[d]; g2 = g.copy(); g2[d] = tb; tan = lambda z: cv2.GaussianBlur(z, (0, 0), net * 6); lai = tan(g) + (g2 - tan(g2)) ; ra = np.where((xoa & d)[..., None], np.clip(lai, 0, 255), g).astype(np.uint8)     # mau theo ban tho, chi tiet theo ban o nho
     return ra
+def cum_gan(X, k):
+    """tach vung xoa thanh cac cum xa nhau, moi cum ve nen rieng cho net"""
+    H, W = X.shape; s = 8; N = cv2.resize(X.astype(np.uint8), (W // s, H // s), interpolation=cv2.INTER_AREA) > 0; N |= cv2.resize(X.astype(np.float32), (W // s, H // s), interpolation=cv2.INTER_AREA) > .01
+    n, lab = cv2.connectedComponents(cv2.dilate(N.astype(np.uint8), np.ones((max(3, k // s) | 1,) * 2, np.uint8))); L = cv2.resize(lab.astype(np.int32).astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST).astype(int); return [X & (L == i) for i in range(1, n) if (X & (L == i)).any()] or [X]
 def xoa(path, to, rong_vien=1.0, giu_y=False):
     im = ImageOps.exif_transpose(Image.open(path)).convert("RGB"); I = np.asarray(im); H, W = I.shape[:2]; to = cv2.resize(to, (W, H), interpolation=cv2.INTER_LINEAR) > 100
     if to.sum() < 50: raise SystemExit("LOI: chua to len chan de")
     r = max(4, int(min(H, W) * .006)); V = to if giu_y else bam_vien(I, to, r); A = mo_hinh(path, im) > 90; e = lambda m, k: cv2.dilate(m.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))) > 0
     V = cv2.morphologyEx(V.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2 * r + 1,) * 2, np.uint8)) > 0; than = A & ~e(V, 2); than = cv2.morphologyEx(than.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2 * r + 1,) * 2, np.uint8)) > 0      # mo hinh that (bo mau vun cua chan de con sot)
     k1 = max(2, int(r * .8 * rong_vien)); X = (e(V, k1) & ~than) | V | (e(to, 1) & ~than & e(V, 3 * r) & A)                                                             # no ra phia nen, khong an vao mo hinh; don manh vun trong vung to
-    B = mat_de(I, X, A, r); print("Mat de: %s" % ("co, %.0f%% anh" % (B.mean() * 100) if B.any() else "khong")); print("Dang ve lai nen...", flush=True); nen = ve_nen(I, X, e(than & ~cv2.morphologyEx(B.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((8 * r + 1,) * 2, np.uint8)).astype(bool), r) & ~B); xoa.B = B; s = hat(I, e(X, 6 * r) & ~X & ~A)
+    if giu_y:                                                     # manh nho cua mon do con sot (tach nen tuong la mo hinh) nam sat cho xoa: xoa luon
+        n, lab, st, _ = cv2.connectedComponentsWithStats(than.astype(np.uint8), 8); gan = np.unique(lab[e(X, 3 * r)]); lon = st[1:, 4].max() if n > 1 else 1
+        for i in gan:
+            if i and st[i, 4] < min(.04 * lon, .8 * X.sum()): X |= e(lab == i, r); than &= lab != i
+        X |= e(A & ~e(than, r) & e(X, 5 * r), r // 2) & ~than
+    if giu_y:                                                     # do roi nam rieng: an rong them de lay ca bong do sat chan no
+        for c in cum_gan(X, 4 * r):
+            v = e(c, 2 * r) & ~c
+            X |= e(c, int((3.2 if (v & than).sum() < .06 * v.sum() else 1.6) * r)) & ~than
+    B = mat_de(I, X, A, r); print("Mat de: %s" % ("co, %.0f%% anh" % (B.mean() * 100) if B.any() else "khong")); print("Dang ve lai nen...", flush=True); an = e(than & ~cv2.morphologyEx(B.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((8 * r + 1,) * 2, np.uint8)).astype(bool), r) & ~B; xoa.B = B; nen = I
+    for c in cum_gan(X, 20 * r) if giu_y else [X]: nen = ve_nen(nen, c, an | (X & ~c))
+    s = hat(I, e(X, 6 * r) & ~X & ~A)
     if s > .4: nen = np.where(X[..., None], np.clip(nen + np.random.default_rng(1).normal(0, s, I.shape), 0, 255), nen)
     a = cv2.GaussianBlur(X.astype(np.float32), (0, 0), 1.3); a = np.where(than, np.minimum(a, .5) * .8, np.where(X, np.maximum(a, .55), a))[..., None]; return I, (I * (1 - a) + nen * a + .5).clip(0, 255).astype(np.uint8), X
 def main():

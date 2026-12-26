@@ -482,35 +482,7 @@ body.co_dock #viec{bottom:72px}
       <div class="grid" id="x_grid"></div>
     </div>
 
-    <div class="card" style="flex:1.6;min-width:420px" id="xv_pn">
-      <h2>🧽 Xóa vật <span class="mu small" id="x_ten"></span></h2>
-      <div class="tool" style="margin-bottom:8px">
-        <span class="mu small">Công cụ</span>
-        <button class="b s on" id="xv_co" onclick="congCuX('co')" title="Tô bằng cọ (phím B)">🖌 Cọ tô</button>
-        <button class="b s" id="xv_kh" onclick="congCuX('khung')" title="Kéo khung chữ nhật (phím R)">▭ Khung</button>
-        <span class="mu small" style="margin-left:6px">Cỡ cọ</span><input type="range" id="xv_size" min="1" max="12" step="0.5" value="4" style="width:110px" title="Phím [ và ] để nhỏ/to">
-        <span style="flex:1"></span>
-        <button class="b s" onclick="hoanTacX()" title="Ctrl+Z">↶ Hoàn tác</button>
-        <button class="b s" onclick="XV.net=[];veXV()">Xóa hết nét</button>
-      </div>
-      <div style="position:relative;display:flex;justify-content:center;background:#0c0d0f;border-radius:8px;min-height:200px" id="xv_khung"><canvas id="cv" width="10" height="10"></canvas></div>
-      <div class="tool day_" style="margin-top:8px;display:none" id="xv_ss">
-        <span class="mu small" style="white-space:nowrap">↔ Kéo trên ảnh để so sánh trước / sau</span><span style="flex:1"></span>
-        <button class="b s" onclick="xoaTiepX()" title="Lấy ảnh đã xóa làm ảnh để xóa tiếp">🧽 Xóa tiếp trên ảnh này</button>
-        <button class="b s" onclick="veLaiX()">↩ Về ảnh lúc nãy</button>
-        <button class="b s" onclick="vaoAlbum([XV.kq])">📚 Đưa vào album</button>
-        <button class="b s" onclick="moThuMuc(XV.kq)">📂 Mở thư mục</button>
-      </div>
-      <div class="tool day_" style="margin-top:10px" id="xv_lam">
-        <label class="small" title="Dùng cho chân đế, thanh đỡ mô hình, kể cả nhựa trong. Máy tự bám theo mép thanh đỡ, giữ nguyên chân mô hình rồi vẽ lại nền phía sau."><input type="checkbox" id="x_cd" onchange="x_kbv.disabled=this.checked"> <span>Đây là <b>chân đế / thanh đỡ</b> (khoảng 40 giây)</span></label>
-        <label class="small" title="Mặc định máy tự giữ nguyên mô hình dù bạn tô lên nó. Tích ô này khi cần xóa cả thứ dính trên mô hình (vd thanh đỡ, dây)."><input type="checkbox" id="x_kbv"> Cho phép xóa đè lên mô hình</label>
-        <span style="flex:1"></span>
-        <button class="b p" onclick="xoaVat()" id="xv_nut">🧽 Xóa vật đã tô</button>
-      </div>
-      <div class="mu small" style="margin-top:8px"><b>Chân đế:</b> tích ô chân đế rồi tô phủ cả thanh đỡ, cả bóng của nó trên mặt bàn; lem một chút sang mô hình không sao.<br>Mẹo: tô <b>rộng hơn vật một chút</b> (cả bóng đổ của nó). Hợp vật nhỏ/vừa; vùng quá lớn (vd cả nửa ảnh) sẽ bị nhòe – khi đó nên đổi nền. Phím tắt: <span class="kbd">B</span> cọ · <span class="kbd">R</span> khung · <span class="kbd">[</span> <span class="kbd">]</span> cỡ cọ · <span class="kbd">Ctrl+Z</span> hoàn tác. Kết quả lưu ở <code>ket qua\xoa vat</code>.</div>
-    </div>
-
-    <div class="card" style="flex:1.6;min-width:420px;display:none;padding-bottom:4px" id="xt_tay"><iframe id="xt_f" title="Tách nền tự chọn vùng" style="border:0;width:100%;display:block;height:calc(100vh - var(--hd,90px) - 112px);min-height:420px"></iframe></div>
+    <div class="card" style="flex:1.6;min-width:420px;display:none;padding-bottom:4px" id="xt_tay"><iframe id="xt_f" title="Tách nền tự chọn vùng" style="border:0;width:100%;display:block;height:calc(100vh - var(--hd,90px) - 112px);min-height:420px"></iframe><iframe id="xv_f" title="Xóa vật" style="border:0;width:100%;display:none;height:calc(100vh - var(--hd,90px) - 112px);min-height:420px"></iframe></div>
     <div class="card" style="flex:1.6;min-width:420px;display:none" id="xt_pn">
       <h2>✂ Tách nền <span class="mu small" id="xt_dem"></span></h2>
       <div class="mu">Bấm ảnh bên trái để tích chọn (✓), chọn được nhiều ảnh. Máy tách mô hình ra nền trong suốt (PNG), <b>tự bỏ đế mica</b> và giữ đủ chân. Mỗi ảnh mất khoảng 30 giây – 2 phút lần đầu.</div>
@@ -691,7 +663,7 @@ async function tuQT(k,p){ if(k=='tk')return sangTK(p); if(k=='al')return vaoAlbu
 function moTab(t){ if(t=='anh')cheDoQT(QT,1); if(t=='tk'&&!$('tk_f').src)$('tk_f').src='/tep?p=_tools/thiet_ke.html'; if(t=='st'&&!$('st_f').src)$('st_f').src='/tep?p=_tools/so_tay.html'; document.body.classList.toggle('co_tk',t=='tk'||t=='st'||(t=='anh'&&QT)); $('dock').style.display=t=='dung'?'flex':'none'; document.body.classList.toggle('co_dock',t=='dung');
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id=='t_'+t)); veMenu();
   if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='bst')veBST(); if(t=='nha')veNha(); if(t=='raw'){ if(!RAW.length)taiRaw(); else setTimeout(veR,30); } if(t=='anh'&&ACC.length)setTimeout(veCA,30);
-  if(t=='tach'){ if(!TACH.length)taiTach(); else setTimeout(()=>{doCo();veXV()},30); } if(t=='anh'&&!ACC.length)taiAnhCC(); if(t=='khac')taiKhac();}
+  if(t=='tach'){ if(!TACH.length)taiTach(); } if(t=='anh'&&!ACC.length)taiAnhCC(); if(t=='khac')taiKhac();}
 /* ---- MENU: 6 nhom, moi nhom vai muc. Them cong cu moi vao TOOLS thi ghi vao CUM (khong ghi = nam trong "Tung cong cu") ---- */
 const CUM={phim:['phim'],nhieu:['dung_hinh','anh_3d','xoay_360','den_nhip'],poster:['poster'],truyen_tranh:['truyen_tranh'],the_bai:['the_bai'],ban_ve:['ban_ve'],doi_dau:['doi_dau']}, CUMC={}, mucCua=k=>Object.keys(CUM).find(m=>CUM[m].includes(k))||'cc';
 async function diMuc(m,k){ cheDoQT(0,1); moTab('anh'); if(!ACC.length)await taiAnhCC(); const c=k||(mucCua(CC)==m?null:CUMC[m]||(CUM[m]||['lut'])[0]); if(c)chonCC(c); veMenu(); if(k)$('a_opt').scrollIntoView({behavior:'smooth',block:'center'}); }
@@ -1261,71 +1233,23 @@ function veCv(id){ const cv=$(id),g=cv.getContext('2d'); if(!VIMG[id]||!VIMG[id]
 
 // ================= TACH NEN / XOA VAT
 let TACH=[],XCHON=new Set(),CUR=null,XMODE='xoa',XTAY=localStorage.getItem('xt_tay')!='0';
-const laTay=()=>XMODE=='tach'&&XTAY;
-function moTay(p){ if(!p)return; if(CUR!=p){ CUR=p; XV.goc=null; } veTach(); const f=$('xt_f'); if(!f.getAttribute('src')){ f.onload=()=>f.contentWindow.moAnh(CUR); f.src='/tep?p=_tools/tach_tay.html'; } else if(f.contentWindow.moAnh)f.contentWindow.moAnh(p); }
+const laTay=()=>XMODE=='xoa'||XTAY;
+function moTay(p){ if(!p)return; CUR=p; veTach(); const x=XMODE=='xoa',f=$(x?'xv_f':'xt_f'); $('xt_f').style.display=x?'none':'block'; $('xv_f').style.display=x?'block':'none'; if(!f.getAttribute('src')){ f.onload=()=>f.contentWindow.moAnh(CUR); f.src='/tep?p=_tools/tach_tay.html'+(x?'&xoa=1':''); } else if(f.contentWindow.moAnh)f.contentWindow.moAnh(p); }
 $('xt_kieu').onclick=e=>{ if(e.target.dataset.t==null)return; XTAY=!!e.target.dataset.t; localStorage.setItem('xt_tay',XTAY?'1':'0'); cheDoX('tach'); };
-const XV={goc:null,anh:null,kq:null,kqImg:null,net:[],keo:null,tro:null,cc:'co',chia:0.5,ss:false};
 async function taiTach(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.x)); if(r.loi)return;
-  TACH=r.anh.filter(a=>!a.raw&&!a.clip); XCHON=new Set(); veTach(); if(XMODE=='xoa'&&TACH[0]&&!CUR)moAnhX(0); if(laTay()&&TACH[0]&&!TACH.some(a=>a.p==CUR))moTay(TACH[0].p);}
+  TACH=r.anh.filter(a=>!a.raw&&!a.clip); XCHON=new Set(); veTach(); if(laTay()&&TACH[0]&&!TACH.some(a=>a.p==CUR))moTay(TACH[0].p);}
 function cheDoX(m){ XMODE=m; veMenu(); $('xm_xoa').classList.toggle('on',m=='xoa'); $('xm_tach').classList.toggle('on',m=='tach');
-  $('xv_pn').style.display=m=='xoa'?'':'none'; const tay=m=='tach'&&XTAY; $('xt_pn').style.display=m=='tach'&&!tay?'':'none'; $('xt_tay').style.display=tay?'':'none'; $('xt_kieu').style.display=m=='tach'?'':'none'; $('xt_kieu').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.t==XTAY)); $('x_chonbtn').style.display=m=='tach'&&!tay?'':'none';
-  $('xm_mo').textContent=m=='xoa'?'Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.':tay?'Máy tách sẵn, bạn chỉ cần bấm vào chỗ thừa để bỏ, chỗ thiếu để lấy lại.':'Chọn nhiều ảnh, máy tự tách hết. Tấm nào chưa vừa ý thì sửa ở Tự chọn vùng.';
+  const tay=m=='xoa'||XTAY; $('xt_pn').style.display=m=='tach'&&!tay?'':'none'; $('xt_tay').style.display=tay?'':'none'; $('xt_kieu').style.display=m=='tach'?'':'none'; $('xt_kieu').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.t==XTAY)); $('x_chonbtn').style.display=m=='tach'&&!tay?'':'none';
+  $('xm_mo').textContent=m=='xoa'?'Bấm vào món thừa (chân đế, dây, hộp, đồ phía sau) để chọn, rồi bấm Xóa. Máy vẽ lại nền chỗ đó.':tay?'Máy tách sẵn, bạn chỉ cần bấm vào chỗ thừa để bỏ, chỗ thiếu để lấy lại.':'Chọn nhiều ảnh, máy tự tách hết. Tấm nào chưa vừa ý thì sửa ở Tự chọn vùng.';
   $('x_huong').textContent=m=='xoa'||tay?'Bấm 1 ảnh để mở bên phải.':'Bấm ảnh để tích chọn / bỏ chọn (✓).';
-  if(m=='tach'&&!XCHON.size&&CUR)XCHON.add(CUR); veTach(); if(tay)moTay(CUR||(TACH[0]||{}).p); if(m=='xoa')setTimeout(()=>{ if(CUR&&!XV.goc)moAnhXP(CUR); else{doCo();veXV();} },30);}
+  if(m=='tach'&&!XCHON.size&&CUR)XCHON.add(CUR); veTach(); if(tay)moTay(CUR||(TACH[0]||{}).p);}
 function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>{ const on=XMODE=='tach'&&!XTAY?XCHON.has(a.p):CUR==a.p;
     return `<div class="th ${on?'on':''}" data-i="${i}" title="${esc(a.file)}"><img loading="lazy" src="${nho(a.p,240,a.v)}">${XMODE=='tach'&&!XTAY?`<span class="tick">${XCHON.has(a.p)?'✓':''}</span>`:''}<span class="t">${esc(tenNgan(a.file))}${a.doc?'':' (ngang)'}</span></div>`}).join('')||'<span class="mu">Không có ảnh trong thư mục này.</span>';
   $('x_grid').querySelectorAll('.th').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i,p=TACH[i].p;
-    if(laTay())return moTay(p); if(XMODE=='tach'){ XCHON.has(p)?XCHON.delete(p):XCHON.add(p); veTach(); } else moAnhX(i);});
+    if(laTay())return moTay(p); if(XMODE=='tach'){ XCHON.has(p)?XCHON.delete(p):XCHON.add(p); veTach(); }});
   $('x_dem').textContent=XMODE=='tach'&&!XTAY?XCHON.size+' / '+TACH.length+' ảnh đã chọn':TACH.length+' ảnh';
   $('xt_dem').textContent=XCHON.size?'– '+XCHON.size+' ảnh đã chọn':''; $('xt_nut').textContent=XCHON.size?`✂ Tách nền ${XCHON.size} ảnh đã chọn`:'✂ Tách nền ảnh đã chọn';}
 function chonHetX(on){ XCHON=new Set(on?TACH.map(a=>a.p):[]); veTach();}
-function moAnhX(i){ moAnhXP(TACH[i].p, TACH[i].file); }
-function moAnhXP(p,tn){ CUR=p; XV.goc=p; XV.net=[]; XV.kq=null; XV.kqImg=null; XV.ss=false; $('xv_ss').style.display='none'; $('xv_lam').style.display='';
-  $('x_ten').textContent='– '+tenNgan(tn||ten(p)); $('x_ten').title=tn||ten(p); veTach(); const im=new Image(); im.onload=()=>{XV.anh=im; doCo(); veXV();}; im.src=nho(p,1400,Date.now());}
-function doCo(){ const im=XV.anh; if(!im)return; const cv=$('cv'), W=Math.min($('xv_khung').clientWidth||800,1100), H=Math.min(W*im.height/im.width, Math.max(260,window.innerHeight-(document.querySelector('header').offsetHeight+270)));
-  cv.height=Math.round(H); cv.width=Math.round(H*im.width/im.height);}
-const coCo=()=>+$('xv_size').value/100;   // ban kinh co = % chieu rong anh
-function veNet(g,w,h,mau){ g.fillStyle=mau; g.strokeStyle=mau; g.lineCap='round'; g.lineJoin='round';
-  for(const n of XV.net.concat(XV.keo?[XV.keo]:[])){ if(n.t=='k'){ const [a,b,c,d]=n.r; g.fillRect(a*w,b*h,(c-a)*w,(d-b)*h); }
-    else { g.lineWidth=n.w*2*w; g.beginPath(); n.p.forEach(([x,y],k)=>k?g.lineTo(x*w,y*h):g.moveTo(x*w,y*h)); if(n.p.length==1)g.lineTo(n.p[0][0]*w+0.1,n.p[0][1]*h); g.stroke(); }}}
-function veXV(){ const cv=$('cv'),g=cv.getContext('2d'),w=cv.width,h=cv.height; if(!XV.anh)return; g.clearRect(0,0,w,h);
-  if(XV.ss&&XV.kqImg){ const x=XV.chia*w; g.drawImage(XV.anh,0,0,w,h); g.save(); g.beginPath(); g.rect(x,0,w-x,h); g.clip(); g.drawImage(XV.kqImg,0,0,w,h); g.restore();
-    g.fillStyle='#fff'; g.fillRect(x-1,0,2,h); g.font='600 13px Segoe UI'; g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(8,8,58,22); g.fillRect(w-60,8,52,22); g.fillStyle='#fff'; g.fillText('TRƯỚC',14,24); g.fillText('SAU',w-50,24); return; }
-  g.drawImage(XV.anh,0,0,w,h);
-  const o=document.createElement('canvas'); o.width=w; o.height=h; veNet(o.getContext('2d'),w,h,'#ff3b30'); g.globalAlpha=0.5; g.drawImage(o,0,0); g.globalAlpha=1;
-  if(XV.tro&&XV.cc=='co'){ g.strokeStyle='#fff'; g.lineWidth=1.5; g.beginPath(); g.arc(XV.tro[0]*w,XV.tro[1]*h,coCo()*w,0,7); g.stroke(); g.strokeStyle='#000'; g.lineWidth=0.7; g.stroke(); }
-  $('xv_nut').disabled=!XV.net.length;}
-function congCuX(c){ XV.cc=c; $('xv_co').classList.toggle('on',c=='co'); $('xv_kh').classList.toggle('on',c=='khung'); $('cv').style.cursor=c=='co'?'none':'crosshair'; }
-function hoanTacX(){ XV.net.pop(); veXV(); }
-(()=>{ const cv=$('cv'); let a=null;
-  const pos=e=>{const r=cv.getBoundingClientRect(); return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
-  cv.addEventListener('pointerdown',e=>{ if(!XV.anh)return; cv.setPointerCapture(e.pointerId); const p=pos(e);
-    if(XV.ss){ XV.chia=p[0]; a='ss'; veXV(); return; }
-    a=p; XV.keo=XV.cc=='co'?{t:'c',w:coCo(),p:[p]}:{t:'k',r:[p[0],p[1],p[0],p[1]]}; veXV();});
-  cv.addEventListener('pointermove',e=>{ const p=pos(e); XV.tro=p;
-    if(a=='ss'){ XV.chia=p[0]; } else if(a&&XV.keo){ if(XV.keo.t=='c')XV.keo.p.push(p); else XV.keo.r=[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[0],p[0]),Math.max(a[1],p[1])]; }
-    veXV();});
-  cv.addEventListener('pointerleave',()=>{XV.tro=null; veXV();});
-  cv.addEventListener('pointerup',()=>{ if(XV.keo){ const k=XV.keo; if(k.t=='c'||((k.r[2]-k.r[0])>0.01&&(k.r[3]-k.r[1])>0.01))XV.net.push(k); } XV.keo=null; a=null; veXV();});
-  cv.addEventListener('wheel',e=>{ if(XV.cc!='co'||XV.ss)return; e.preventDefault(); const r=$('xv_size'); r.value=Math.min(12,Math.max(1,+r.value+(e.deltaY<0?0.5:-0.5))); veXV();},{passive:false});
-  window.addEventListener('resize',()=>{ if($('t_tach').classList.contains('on')){doCo();veXV();} });
-  document.addEventListener('keydown',e=>{ if(!$('t_tach').classList.contains('on')||XMODE!='xoa')return; const t=e.target.tagName; if(t=='INPUT'||t=='TEXTAREA'||t=='SELECT')return;
-    const k=e.key.toLowerCase();
-    if((e.ctrlKey||e.metaKey)&&k=='z'){ e.preventDefault(); e.stopImmediatePropagation(); hoanTacX(); return; }
-    if(k=='b')congCuX('co'); else if(k=='r')congCuX('khung');
-    else if(k=='['||k==']'){ const r=$('xv_size'); r.value=Math.min(12,Math.max(1,+r.value+(k==']'?1:-1))); veXV(); }},true);
-  $('xv_size').oninput=()=>veXV();})();
-function matNa(){ const im=XV.anh, W=Math.min(im.naturalWidth,2000), H=Math.round(W*im.naturalHeight/im.naturalWidth);
-  const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,W,H); veNet(g,W,H,'#fff'); return c.toDataURL('image/png');}
-async function xoaVat(){ if(!CUR)return alert('Bấm 1 ảnh bên trái để mở.'); if(!XV.net.length)return alert('Tô (hoặc kéo khung) lên vật cần xóa trước đã.');
-  const r=await api('/api/xoa_vat',{anh:CUR,mask:matNa(),khong_bao_ve:$('x_kbv').checked,chan_de:$('x_cd').checked}); if(r.loi)return alert(r.loi);
-  const b=$('xv_nut'); b.disabled=true; b.textContent='Đang xóa…';
-  theoDoi(r.id,'Xóa vật: '+tenNgan(ten(CUR)),null,j=>{ b.textContent='🧽 Xóa vật đã tô'; b.disabled=false; if(j.trang_thai!='xong')return;
-    const kq=j.ket_qua.find(x=>/_sach\d*\.jpg$/i.test(x)); if(!kq)return; XV.kq=kq; const im=new Image();
-    im.onload=()=>{ XV.kqImg=im; XV.ss=true; XV.chia=0.5; XV.net=[]; $('xv_ss').style.display='flex'; $('xv_lam').style.display='none'; congCuX(XV.cc); $('cv').style.cursor='ew-resize'; veXV(); };
-    im.src=tep(kq)+'&v='+Date.now(); });}
-function xoaTiepX(){ if(!XV.kq)return; moAnhXP(XV.kq); }
-function veLaiX(){ XV.ss=false; XV.kqImg=null; $('xv_ss').style.display='none'; $('xv_lam').style.display=''; congCuX(XV.cc); veXV(); }
 async function tachNen(){ if(!XCHON.size)return alert('Bấm ảnh bên trái để tích chọn ít nhất 1 ảnh.');
   const r=await api('/api/tach_nen',{anh:[...XCHON],giu_de:$('x_giude').checked}); if(r.loi)return alert(r.loi);
   theoDoi(r.id,'Tách nền: '+XCHON.size+' ảnh',null,j=>{ if(j.trang_thai!='xong')return; const fs=j.ket_qua.filter(x=>/\.png$/i.test(x)&&!/_mat_na\.png$/i.test(x)); if(!fs.length)return;
