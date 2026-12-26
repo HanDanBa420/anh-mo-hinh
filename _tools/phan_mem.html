@@ -469,6 +469,7 @@ body.co_dock #viec{bottom:72px}
 <section class="tab" id="t_tach">
   <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap">
     <div class="seg" style="display:none"><button id="xm_xoa" class="on" onclick="cheDoX('xoa')">🧽 Xóa vật thể</button><button id="xm_tach" onclick="cheDoX('tach')">✂ Tách nền (bỏ nền, bỏ đế)</button></div>
+    <div class="seg" id="xt_kieu" style="display:none"><button data-t="1">Tự chọn vùng</button><button data-t="">Cả loạt, máy tự tách</button></div>
     <span class="mu" id="xm_mo">Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.</span>
   </div>
   <div class="row">
@@ -509,6 +510,7 @@ body.co_dock #viec{bottom:72px}
       <div class="mu small" style="margin-top:8px"><b>Chân đế:</b> tích ô chân đế rồi tô phủ cả thanh đỡ, cả bóng của nó trên mặt bàn; lem một chút sang mô hình không sao.<br>Mẹo: tô <b>rộng hơn vật một chút</b> (cả bóng đổ của nó). Hợp vật nhỏ/vừa; vùng quá lớn (vd cả nửa ảnh) sẽ bị nhòe – khi đó nên đổi nền. Phím tắt: <span class="kbd">B</span> cọ · <span class="kbd">R</span> khung · <span class="kbd">[</span> <span class="kbd">]</span> cỡ cọ · <span class="kbd">Ctrl+Z</span> hoàn tác. Kết quả lưu ở <code>ket qua\xoa vat</code>.</div>
     </div>
 
+    <div class="card" style="flex:1.6;min-width:420px;display:none;padding-bottom:4px" id="xt_tay"><iframe id="xt_f" title="Tách nền tự chọn vùng" style="border:0;width:100%;display:block;height:calc(100vh - var(--hd,90px) - 112px);min-height:420px"></iframe></div>
     <div class="card" style="flex:1.6;min-width:420px;display:none" id="xt_pn">
       <h2>✂ Tách nền <span class="mu small" id="xt_dem"></span></h2>
       <div class="mu">Bấm ảnh bên trái để tích chọn (✓), chọn được nhiều ảnh. Máy tách mô hình ra nền trong suốt (PNG), <b>tự bỏ đế mica</b> và giữ đủ chân. Mỗi ảnh mất khoảng 30 giây – 2 phút lần đầu.</div>
@@ -1258,20 +1260,23 @@ function veCv(id){ const cv=$(id),g=cv.getContext('2d'); if(!VIMG[id]||!VIMG[id]
   for(const v of VE[id].concat(VKEO[id]?[VKEO[id]]:[])){const x=v[0]*cv.width,y=v[1]*cv.height,w=(v[2]-v[0])*cv.width,h=(v[3]-v[1])*cv.height; g.fillRect(x,y,w,h); g.strokeRect(x,y,w,h);}}
 
 // ================= TACH NEN / XOA VAT
-let TACH=[],XCHON=new Set(),CUR=null,XMODE='xoa';
+let TACH=[],XCHON=new Set(),CUR=null,XMODE='xoa',XTAY=localStorage.getItem('xt_tay')!='0';
+const laTay=()=>XMODE=='tach'&&XTAY;
+function moTay(p){ if(!p)return; if(CUR!=p){ CUR=p; XV.goc=null; } veTach(); const f=$('xt_f'); if(!f.getAttribute('src')){ f.onload=()=>f.contentWindow.moAnh(CUR); f.src='/tep?p=_tools/tach_tay.html'; } else if(f.contentWindow.moAnh)f.contentWindow.moAnh(p); }
+$('xt_kieu').onclick=e=>{ if(e.target.dataset.t==null)return; XTAY=!!e.target.dataset.t; localStorage.setItem('xt_tay',XTAY?'1':'0'); cheDoX('tach'); };
 const XV={goc:null,anh:null,kq:null,kqImg:null,net:[],keo:null,tro:null,cc:'co',chia:0.5,ss:false};
 async function taiTach(){ const r=await api('/api/anh?thu_muc='+encodeURIComponent(TM.x)); if(r.loi)return;
-  TACH=r.anh.filter(a=>!a.raw&&!a.clip); XCHON=new Set(); veTach(); if(XMODE=='xoa'&&TACH[0]&&!CUR)moAnhX(0);}
+  TACH=r.anh.filter(a=>!a.raw&&!a.clip); XCHON=new Set(); veTach(); if(XMODE=='xoa'&&TACH[0]&&!CUR)moAnhX(0); if(laTay()&&TACH[0]&&!TACH.some(a=>a.p==CUR))moTay(TACH[0].p);}
 function cheDoX(m){ XMODE=m; veMenu(); $('xm_xoa').classList.toggle('on',m=='xoa'); $('xm_tach').classList.toggle('on',m=='tach');
-  $('xv_pn').style.display=m=='xoa'?'':'none'; $('xt_pn').style.display=m=='tach'?'':'none'; $('x_chonbtn').style.display=m=='tach'?'':'none';
-  $('xm_mo').textContent=m=='xoa'?'Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.':'Tách mô hình ra nền trong suốt để ghép nền khác / làm poster. Chọn được nhiều ảnh cùng lúc.';
-  $('x_huong').textContent=m=='xoa'?'Bấm 1 ảnh để mở bên phải.':'Bấm ảnh để tích chọn / bỏ chọn (✓).';
-  if(m=='tach'&&!XCHON.size&&CUR)XCHON.add(CUR); veTach(); if(m=='xoa')setTimeout(()=>{doCo();veXV()},30);}
-function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>{ const on=XMODE=='tach'?XCHON.has(a.p):CUR==a.p;
-    return `<div class="th ${on?'on':''}" data-i="${i}" title="${esc(a.file)}"><img loading="lazy" src="${nho(a.p,240,a.v)}">${XMODE=='tach'?`<span class="tick">${XCHON.has(a.p)?'✓':''}</span>`:''}<span class="t">${esc(tenNgan(a.file))}${a.doc?'':' (ngang)'}</span></div>`}).join('')||'<span class="mu">Không có ảnh trong thư mục này.</span>';
+  $('xv_pn').style.display=m=='xoa'?'':'none'; const tay=m=='tach'&&XTAY; $('xt_pn').style.display=m=='tach'&&!tay?'':'none'; $('xt_tay').style.display=tay?'':'none'; $('xt_kieu').style.display=m=='tach'?'':'none'; $('xt_kieu').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.t==XTAY)); $('x_chonbtn').style.display=m=='tach'&&!tay?'':'none';
+  $('xm_mo').textContent=m=='xoa'?'Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.':tay?'Khoanh quanh mô hình, máy cắt trong vòng đó. Thiếu thì tô xanh, thừa thì tô đỏ.':'Chọn nhiều ảnh, máy tự tách hết. Tấm nào chưa vừa ý thì sửa ở Tự chọn vùng.';
+  $('x_huong').textContent=m=='xoa'||tay?'Bấm 1 ảnh để mở bên phải.':'Bấm ảnh để tích chọn / bỏ chọn (✓).';
+  if(m=='tach'&&!XCHON.size&&CUR)XCHON.add(CUR); veTach(); if(tay)moTay(CUR||(TACH[0]||{}).p); if(m=='xoa')setTimeout(()=>{ if(CUR&&!XV.goc)moAnhXP(CUR); else{doCo();veXV();} },30);}
+function veTach(){ $('x_grid').innerHTML=TACH.map((a,i)=>{ const on=XMODE=='tach'&&!XTAY?XCHON.has(a.p):CUR==a.p;
+    return `<div class="th ${on?'on':''}" data-i="${i}" title="${esc(a.file)}"><img loading="lazy" src="${nho(a.p,240,a.v)}">${XMODE=='tach'&&!XTAY?`<span class="tick">${XCHON.has(a.p)?'✓':''}</span>`:''}<span class="t">${esc(tenNgan(a.file))}${a.doc?'':' (ngang)'}</span></div>`}).join('')||'<span class="mu">Không có ảnh trong thư mục này.</span>';
   $('x_grid').querySelectorAll('.th').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i,p=TACH[i].p;
-    if(XMODE=='tach'){ XCHON.has(p)?XCHON.delete(p):XCHON.add(p); veTach(); } else moAnhX(i);});
-  $('x_dem').textContent=XMODE=='tach'?XCHON.size+' / '+TACH.length+' ảnh đã chọn':TACH.length+' ảnh';
+    if(laTay())return moTay(p); if(XMODE=='tach'){ XCHON.has(p)?XCHON.delete(p):XCHON.add(p); veTach(); } else moAnhX(i);});
+  $('x_dem').textContent=XMODE=='tach'&&!XTAY?XCHON.size+' / '+TACH.length+' ảnh đã chọn':TACH.length+' ảnh';
   $('xt_dem').textContent=XCHON.size?'– '+XCHON.size+' ảnh đã chọn':''; $('xt_nut').textContent=XCHON.size?`✂ Tách nền ${XCHON.size} ảnh đã chọn`:'✂ Tách nền ảnh đã chọn';}
 function chonHetX(on){ XCHON=new Set(on?TACH.map(a=>a.p):[]); veTach();}
 function moAnhX(i){ moAnhXP(TACH[i].p, TACH[i].file); }

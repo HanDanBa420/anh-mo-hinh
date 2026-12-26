@@ -150,7 +150,7 @@ NHOM_DON = [
                              "anh_dong_professional", "anh_dong_toc_bay_chop_mat", "anh_dong_toc_cam_chop_mat")], ("_work", r".*\.(npy|jpg|png|mp4|wav)$"), True),
     ("anh_3d", "Nền đã vẽ bù của Ảnh 3D", "Dựng lại cùng ảnh sẽ chậm thêm khoảng 10 giây.", ["_work/anh_3d"], None, True),
     ("net", "Ảnh đã làm nét AI", "Chỉ cần khi dựng có làm nét AI; tạo lại khi cần (khá lâu).", ["_work/net"], None, True),
-    ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen"], None, False),
+    ("tach_nen", "Ô tách nền tạm", "Tách lại cùng ảnh sẽ chậm hơn. Ảnh đã tách trong 'ket qua/tach nen' KHÔNG bị xóa.", ["_work/tach_nen", "_work/tach_tay"], None, False),
     ("sao_luu", "Bản sao lưu công cụ cũ", "Bản chép tay trước mỗi lần sửa; lịch sử vẫn còn đủ trong git.", [],
      ("_work", r".*(backup|_truoc_|phan_mem_html_ban_).*\.(py|html)$"), True),
     ("nhap", "Video nháp (_NHAP)", "Bản dựng nháp 540x960.", [], ("ket qua/video", r".*_NHAP.*"), False),
@@ -1306,6 +1306,15 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"loi": "Chọn ít nhất 1 ảnh"}, 400)
                 cmd = [PY, os.path.join(TOOLS, "tach_nen.py")] + fs + (["--giu_de"] if d.get("giu_de") else [])
                 self._json({"id": chay("tach_nen", cmd, ra_dir=DIRS["tach_nen"], ten="Tách nền: %d ảnh" % len(fs))})
+            elif u.path == "/api/tach_tay":             # tach nen tu chon vung: khoanh, to giu / bo
+                fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
+                if not fp or not os.path.isfile(fp):
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                import tach_tay
+                try:
+                    self._json(tach_tay.lam(d, fp))
+                except Exception as e:
+                    self._json({"loi": str(e)}, 500)
             elif u.path == "/api/xoa_vat":
                 fp = trong_root(os.path.join(ROOT, d.get("anh", "")))
                 vung = d.get("vung") or []
