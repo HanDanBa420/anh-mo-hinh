@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Noi dien thoai voi phan mem qua Wi-Fi nha (2026-12-25). Tach rieng khoi may chu chinh: chi mo khi nguoi dung bat, cong 8767, chi nghe tren dia chi mang noi bo.
-Dien thoai chi lam duoc 3 viec: gui anh/clip vao 'anh lam edit' | 'clip lam edit', xem danh sach video da dung, tai video. Phai ghep bang ma 6 so (het han 10 phut, sai 6 lan thi doi ma)."""
+Dien thoai chi lam duoc 4 viec: dong bo so tay (so_tay.py), gui anh/clip vao 'anh lam edit' | 'clip lam edit', xem danh sach video da dung, tai video. Phai ghep bang ma 6 so (het han 10 phut, sai 6 lan thi doi ma)."""
 import os, re, io, json, time, hmac, base64, hashlib, secrets, socket, shutil, threading, ipaddress, mimetypes
 from datetime import datetime
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -103,6 +103,9 @@ class H(BaseHTTPRequestHandler):
             if p == "/favicon.ico": return self._dau(204, "image/x-icon", 0)
             m = self._may(q)
             if not m: return self._json({"loi": "chưa ghép", "ghep": 1}, 401)
+            if p == "/so_anh":
+                import so_tay
+                b = so_tay.anh(q); self._dau(200, "image/jpeg", len(b), [("Cache-Control", "no-store")]); return self.wfile.write(b)
             if p == "/ds": return self._json({"may": socket.gethostname(), "video": ds_video()})
             if p in ("/video", "/bia"):
                 f = os.path.basename(q.get("f", "")); g = os.path.join(VIDEO, f)
@@ -148,6 +151,10 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"the": t, "may": socket.gethostname()})
             m = self._may(q)
             if not m: return self._json({"loi": "chưa ghép", "ghep": 1}, 401)
+            if p == "/so":                                        # so tay (rap son, mua hang) + ke mo hinh: dong bo voi app
+                if not 0 < n <= 20 << 20: return self._json({"loi": "Quá lớn"}, 413)
+                import so_tay
+                return self._json(so_tay.lam(json.loads(self.rfile.read(n).decode())))
             if p == "/gui": return self._gui(q, n, m)
             self._json({"loi": "không có"}, 404)
         except (ConnectionError, socket.timeout): self.close_connection = True

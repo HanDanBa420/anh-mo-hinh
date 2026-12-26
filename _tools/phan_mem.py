@@ -230,7 +230,7 @@ def trang_nha():
 
 def ban_may():
     """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
-    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py", "thiet_ke_dong.py") if os.path.isfile(os.path.join(TOOLS, f))]
+    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py", "thiet_ke_dong.py", "so_tay.py") if os.path.isfile(os.path.join(TOOLS, f))]
 
 
 BAN_CHAY = ban_may()
@@ -1097,6 +1097,9 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/viec":
                 j = JOBS.get(q.get("id", ""))
                 self._json(j or {"loi": "khong co"}, 200 if j else 404)
+            elif u.path == "/api/so_anh":
+                import so_tay
+                self._anh(so_tay.anh(q))
             elif u.path == "/tep":
                 fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
                 if not fp or not os.path.isfile(fp):
@@ -1165,6 +1168,9 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/api/thiet_ke":            # Ban thiet ke: luu / mo / xoa ban, xuat anh, nhan anh keo vao
                 import thiet_ke
                 self._json(thiet_ke.lam(d, vao_thung_rac))
+            elif u.path == "/api/so_tay":             # nhat ky rap son + mua hang
+                import so_tay
+                self._json(so_tay.lam(d))
             elif u.path == "/api/dau_the":
                 import dau_the
                 self._json(dau_the.them(d))

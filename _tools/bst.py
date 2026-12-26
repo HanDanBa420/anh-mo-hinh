@@ -2,7 +2,7 @@
 """Album bo suu tap (2026-12-25): moi mo hinh 1 thu muc 'bo suu tap/<ten>/' gom ban sao anh, video (lien ket cung, khong ton them cho) va _thong_tin.json.
 Xoa/doi anh goc trong 'anh lam edit' khong anh huong album."""
 import os, re, json, time, shutil, hashlib, threading, unicodedata
-TOOLS = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(TOOLS); GOC = os.path.join(ROOT, "bo suu tap"); VIDEO = os.path.join(ROOT, "ket qua", "video"); KHOA = threading.RLock()
+TOOLS = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(TOOLS); GOC = os.environ.get("BST_GOC") or os.path.join(ROOT, "bo suu tap"); VIDEO = os.path.join(ROOT, "ket qua", "video"); KHOA = threading.RLock()
 ANH = (".jpg", ".jpeg", ".png", ".webp"); CLIP = (".mp4", ".mov", ".webm"); O = ("ten", "nhat", "loai", "hang", "tinh_trang", "ngay_mua", "gia", "phu_kien", "sao", "ky_nang", "the", "ghi")
 td = lambda p: os.path.relpath(p, ROOT).replace("\\", "/")
 def tm(i):

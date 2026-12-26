@@ -15,7 +15,7 @@ nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{background:none;border:0;color:var(--mu);padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit}
 nav button.on{background:var(--pn2);color:var(--tx)}
 main{padding:16px 18px;max-width:1600px;margin:0 auto}
-body.co_tk{overflow:hidden;height:100vh;display:flex;flex-direction:column}body.co_tk main{padding:0;max-width:none;width:100%;margin:0;flex:1;min-height:0;display:flex;flex-direction:column}body.co_tk #t_tk{flex:1;min-height:0}#tk_f{border:0;width:100%;height:100%;display:block}
+body.co_tk{overflow:hidden;height:100vh;display:flex;flex-direction:column}body.co_tk main{padding:0;max-width:none;width:100%;margin:0;flex:1;min-height:0;display:flex;flex-direction:column}body.co_tk #t_tk,body.co_tk #t_st{flex:1;min-height:0}#tk_f,#st_f{border:0;width:100%;height:100%;display:block}
 .tab{display:none}.tab.on{display:block}body.co_tk #t_anh.on{flex:1;min-height:0;display:flex;flex-direction:column}body.co_tk #qt_nut{margin:8px 12px}#qt_f{border:0;width:100%;flex:1;min-height:0}#qt_nut{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}#qt_nut button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--pn);border:1px solid var(--ln,#30343c);border-radius:9px;padding:7px 14px;color:var(--tx);cursor:pointer;font:inherit}#qt_nut span{color:var(--mu);font-size:12px}#qt_nut button.on{border-color:#e0463c;background:#2c1d1c}
 .row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .card{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px 16px}
@@ -229,6 +229,7 @@ body.co_dock #viec{bottom:72px}
     <button data-t="khac">Công cụ khác</button>
     <button data-t="kq">Kết quả</button>
     <button data-t="bst">Bộ sưu tập</button>
+    <button data-t="st">Ráp sơn, mua hàng</button>
   </nav>
   <span style="flex:1"></span>
   <button class="b s" id="wf_nut" onclick="moWifi()" title="Gửi ảnh từ điện thoại vào máy tính, xem video trên điện thoại">📱 Nối điện thoại</button>
@@ -239,6 +240,7 @@ body.co_dock #viec{bottom:72px}
 </header>
 <main>
 <div id="thieu"></div>
+<section class="tab" id="t_st"><iframe id="st_f" title="Ráp sơn, mua hàng"></iframe></section>
 <section class="tab" id="t_tk"><iframe id="tk_f" title="Bàn thiết kế"></iframe></section>
 
 <!-- ================= DUNG VIDEO ================= -->
@@ -672,13 +674,14 @@ const tenNgan=f=>{ const st=f.replace(/\.[^.]+$/,''); return st.length<=16?st:st
 const fmt=t=>(+t).toFixed(2)+'s';
 
 /* Ban thiet ke: trang rieng nam trong khung, mo lan dau moi nap, doi the khong mat ban dang lam */
+function sangST(m){ const f=$('st_f'); if(f.src&&f.contentWindow.S9)f.contentWindow.S9.muc(m); else f.src='/tep?p=_tools/so_tay.html&muc='+m; moTab('st'); }
 function sangTK(p){ const f=$('tk_f'); if(p&&f.src&&f.contentWindow.SAN)f.contentWindow.nhanAnh(p); else if(p)f.src='/tep?p=_tools/thiet_ke.html&them='+encodeURIComponent(p); moTab('tk'); }
 let QT=localStorage.getItem('anh_qt')!=='0'; window.qtTM=()=>TM.a;      // the Chinh anh: 1 = theo quy trinh, 0 = tung cong cu
 function cheDoQT(b,giu){ QT=!!b; if(!giu)localStorage.setItem('anh_qt',QT?'1':'0'); const f=$('qt_f'); if(QT&&!f.getAttribute('src'))f.src='/tep?p=_tools/quy_trinh.html'; f.style.display=QT?'':'none'; $('qt_cu').style.display=QT?'none':''; if(QT)$('anh_kq').style.display='none';
   document.querySelectorAll('[data-qt]').forEach(x=>x.classList.toggle('on',(x.dataset.qt=='1')==QT)); if($('t_anh').classList.contains('on')){ document.body.classList.toggle('co_tk',QT); if(!QT)setTimeout(veCA,30); } }
 document.querySelectorAll('[data-qt]').forEach(x=>x.onclick=()=>cheDoQT(x.dataset.qt=='1'));
 async function tuQT(k,p){ if(k=='tk')return sangTK(p); if(k=='al')return vaoAlbum([p]); if(k=='mo')return moThuMuc(p); TM.a=p.replace(/\/[^/]*$/,''); $('a_tm').textContent=TM.a; cheDoQT(0,1); moTab('anh'); await taiAnhCC(); ACHON=[p]; chonCC(k); await moAnhCA(); $('a_opt').scrollIntoView({behavior:'smooth',block:'center'}); }      // tu quy trinh sang cong cu khac voi anh vua luu
-function moTab(t){ if(t=='anh')cheDoQT(QT,1); if(t=='tk'&&!$('tk_f').src)$('tk_f').src='/tep?p=_tools/thiet_ke.html'; document.body.classList.toggle('co_tk',t=='tk'||(t=='anh'&&QT)); $('dock').style.display=t=='dung'?'flex':'none'; document.body.classList.toggle('co_dock',t=='dung');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+function moTab(t){ if(t=='anh')cheDoQT(QT,1); if(t=='tk'&&!$('tk_f').src)$('tk_f').src='/tep?p=_tools/thiet_ke.html'; if(t=='st'&&!$('st_f').src)$('st_f').src='/tep?p=_tools/so_tay.html'; document.body.classList.toggle('co_tk',t=='tk'||t=='st'||(t=='anh'&&QT)); $('dock').style.display=t=='dung'?'flex':'none'; document.body.classList.toggle('co_dock',t=='dung');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id=='t_'+t));
   if(t=='nhac'&&!NHAC.length)taiNhac(); if(t=='kq')taiVideo(); if(t=='bst')veBST(); if(t=='nha')veNha(); if(t=='raw'){ if(!RAW.length)taiRaw(); else setTimeout(veR,30); } if(t=='anh'&&ACC.length)setTimeout(veCA,30);
   if(t=='tach'){ if(!TACH.length)taiTach(); else setTimeout(()=>{doCo();veXV()},30); } if(t=='anh'&&!ACC.length)taiAnhCC(); if(t=='khac')taiKhac();}
@@ -1553,7 +1556,7 @@ addEventListener('keydown',e=>{ if(!$('xa').classList.contains('on'))return; if(
 const diCC=k=>async()=>{ cheDoQT(0,1); moTab('anh'); if(!ACC.length)await taiAnhCC(); chonCC(k); $('a_opt').scrollIntoView({behavior:'smooth',block:'center'}); };
 /* chuyen qua lai voi game: moi trang 1 tab co ten, tab dang mo thi nhay sang chu khong tai lai (khoi mat viec dang lam) */
 window.name='xuong_edit'; function quaGame(){ const w=window.open('','dau_the_game'); if(!w){ location.href='/tep?p=_tools/dau_the.html'; return; } try{ if(!w.location.pathname.startsWith('/tep'))w.location.href='/tep?p=_tools/dau_the.html'; }catch(e){ w.location.href='/tep?p=_tools/dau_the.html'; } w.focus(); }
-const VIEC=[['🎬','Dựng video','Máy chọn ảnh, nhạc, kiểu rồi dựng',()=>{moTab('dung');$('am').scrollIntoView({block:'center'});}],['📖','Vẽ truyện tranh','Một trang hoặc cả tập có bìa',diCC('truyen_tranh')],['🃏','Làm thẻ bài','Thẻ sưu tầm, tờ in, video lật thẻ',diCC('the_bai')],['🎮','Đấu thẻ mô hình','Chơi game bằng ảnh của bạn',quaGame],['🎨','Bàn thiết kế','Tự sắp ảnh, chữ, mô hình tách nền',()=>moTab('tk')],['🎞️','Kiểu phim','Clip như trailer điện ảnh',diCC('phim')],['🎴','Làm poster','1 ảnh ra 6 mẫu',diCC('poster')],['📷','Rửa RAW','Ảnh .dng từ điện thoại',()=>moTab('raw')],['🧽','Xóa vật, xóa chân đế','Tô lên chỗ thừa',()=>{moTab('tach');cheDoX('xoa');}],['🎤','Lấy lyric','Chữ chạy theo bài hát',()=>moTab('nhac')],['📚','Bộ sưu tập','Kệ thẻ bài của bạn',()=>moTab('bst')]];
+const VIEC=[['🎬','Dựng video','Máy chọn ảnh, nhạc, kiểu rồi dựng',()=>{moTab('dung');$('am').scrollIntoView({block:'center'});}],['📖','Vẽ truyện tranh','Một trang hoặc cả tập có bìa',diCC('truyen_tranh')],['🃏','Làm thẻ bài','Thẻ sưu tầm, tờ in, video lật thẻ',diCC('the_bai')],['🎮','Đấu thẻ mô hình','Chơi game bằng ảnh của bạn',quaGame],['🎨','Bàn thiết kế','Tự sắp ảnh, chữ, mô hình tách nền',()=>moTab('tk')],['🎞️','Kiểu phim','Clip như trailer điện ảnh',diCC('phim')],['🎴','Làm poster','1 ảnh ra 6 mẫu',diCC('poster')],['📷','Rửa RAW','Ảnh .dng từ điện thoại',()=>moTab('raw')],['🧽','Xóa vật, xóa chân đế','Tô lên chỗ thừa',()=>{moTab('tach');cheDoX('xoa');}],['🔧','Nhật ký ráp sơn','Từng buổi làm, màu đã pha',()=>sangST('rap')],['🛒','Mua hàng, chi tiêu','Đơn Shopee, Facebook, tiền mỗi tháng',()=>sangST('mua')],['🎤','Lấy lyric','Chữ chạy theo bài hát',()=>moTab('nhac')],['📚','Bộ sưu tập','Kệ thẻ bài của bạn',()=>moTab('bst')]];
 const baoLau=t=>{ const s=Date.now()/1000-t; return s<3600?Math.max(1,Math.round(s/60))+' phút trước':s<86400?Math.round(s/3600)+' giờ trước':Math.round(s/86400)+' ngày trước'; };
 async function veNha(){ const o=$('h_o'), h=new Date().getHours(); if(!o.innerHTML)o.innerHTML='<p class="mu">Đang mở…</p>'; const r=await api('/api/nha'); if(!r.gan)return;
   o.innerHTML=`<h1 class="hc">${h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'}. Hôm nay làm gì?</h1><div class="hv">${VIEC.map((v,i)=>`<button data-v="${i}"><span class="ic">${v[0]}</span><b>${v[1]}</b><span>${v[2]}</span></button>`).join('')}</div>

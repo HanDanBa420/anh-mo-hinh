@@ -125,8 +125,8 @@ def main():
     ghi("AndroidManifest.xml", MANIFEST); ghi("res/values/s.xml", STYLE); ghi("res/mipmap-anydpi-v26/icon.xml", ICON); ghi("src/Man.java", JAVA); icon()
     h = open(os.path.join(T, "goc_chup_dt.html"), encoding="utf-8").read()
     a = '<button class="nut dk" id="nin" onclick="print()">'; assert h.count(a) == 1   # app khong in duoc
-    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")).replace("<script>\n// canvas nam", '<script src="pose/ds.js"></script><script src="wifi_dt.js"></script><script>\n// canvas nam', 1))
-    shutil.copy(os.path.join(GOC, "_tools", "wifi_dt.js"), os.path.join(W, "assets"))
+    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")).replace("<script>\n// canvas nam", '<script src="pose/ds.js"></script><script src="wifi_dt.js"></script><script src="so_tay.js"></script><script>\n// canvas nam', 1))
+    for f in ("wifi_dt.js", "so_tay.js"): shutil.copy(os.path.join(GOC, "_tools", f), os.path.join(W, "assets"))
     if os.path.isdir(POSE): shutil.copytree(POSE, os.path.join(W, "assets", "pose"))   # anh dang mau: chi nam trong app, khong dua len link
     p = lambda *x: os.path.join(W, *x)
     chay(os.path.join(BT, "aapt2.exe"), "compile", "--dir", p("res"), "-o", p("res.zip"))
