@@ -54,8 +54,8 @@ public class Man extends Activity {
     });
     w.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> c, FileChooserParams p) {
-        traLoi(null); cho = c; nhieu = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE; loai = "image/*"; for (String x : p.getAcceptTypes()) if (x.startsWith("video")) loai = "*/*"; else if (x.contains("json")) loai = "application/octet-stream";
-        if (!nhieu && !coCam() && !loai.startsWith("app")) { choTep = true; requestPermissions(new String[]{Manifest.permission.CAMERA}, 2); } else moTep();
+        traLoi(null); cho = c; nhieu = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE; loai = "image/*"; for (String x : p.getAcceptTypes()) if (x.startsWith("video")) loai = "*/*";
+        if (!nhieu && !coCam()) { choTep = true; requestPermissions(new String[]{Manifest.permission.CAMERA}, 2); } else moTep();
         return true; }
       @Override public void onPermissionRequest(PermissionRequest r) { runOnUiThread(() -> {
         boolean cam = false; for (String x : r.getResources()) if (x.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) cam = true;
@@ -69,9 +69,9 @@ public class Man extends Activity {
     if (ma == 2 && choTep) { choTep = false; moTep(); }
     if (ma == 3 && xin != null) { if (coCam()) xin.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else xin.deny(); xin = null; } }
   private void moTep() {
-        Intent chon = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(loai.startsWith("app") ? "*/*" : loai); if (nhieu) chon.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); if (loai.equals("*/*")) chon.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-        Intent hop = Intent.createChooser(chon, loai.startsWith("app") ? "Chọn file sao lưu" : nhieu ? "Chọn ảnh, clip" : "Chụp hoặc chọn ảnh");
-        if (!nhieu && coCam() && !loai.startsWith("app")) try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, "goc_chup_" + System.currentTimeMillis() + ".jpg"); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        Intent chon = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(loai); if (nhieu) chon.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); if (loai.equals("*/*")) chon.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        Intent hop = Intent.createChooser(chon, nhieu ? "Chọn ảnh, clip" : "Chụp hoặc chọn ảnh");
+        if (!nhieu && coCam()) try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, "goc_chup_" + System.currentTimeMillis() + ".jpg"); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
           anh = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, t);
           Intent chup = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, anh).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
           chup.setClipData(ClipData.newRawUri("", anh)); hop.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{chup});
@@ -84,12 +84,6 @@ public class Man extends Activity {
       Uri u = null; try { ContentValues t = new ContentValues(); t.put(MediaStore.Images.Media.DISPLAY_NAME, ten); t.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); t.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GocChup");
         u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, t); try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(Base64.decode(b64, Base64.DEFAULT)); } return true;
       } catch (Exception e) { if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception x) { } return false; } }
-    /** file sao luu so: mo, ghi tung doan, dong. Luu vao Download */
-    private Uri tepU; private OutputStream tepO;
-    @JavascriptInterface public synchronized boolean moTep(String ten) { dongTep(false); try { ContentValues t = new ContentValues(); t.put(MediaStore.MediaColumns.DISPLAY_NAME, ten.replaceAll("[^A-Za-z0-9._-]", "_")); t.put(MediaStore.MediaColumns.MIME_TYPE, "application/json"); t.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-        tepU = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, t); tepO = new java.io.BufferedOutputStream(getContentResolver().openOutputStream(tepU)); return true; } catch (Exception e) { dongTep(false); return false; } }
-    @JavascriptInterface public synchronized boolean ghiTep(String s) { try { tepO.write(s.getBytes("UTF-8")); return true; } catch (Exception e) { return false; } }
-    @JavascriptInterface public synchronized boolean dongTep(boolean xong) { boolean ok = xong; try { if (tepO != null) tepO.close(); } catch (Exception e) { ok = false; } if (!ok && tepU != null) try { getContentResolver().delete(tepU, null, null); } catch (Exception e) { } tepO = null; tepU = null; return ok; }
     @JavascriptInterface public boolean taiVe(String url, String ten) { Uri u = Uri.parse(url); if (!"http".equals(u.getScheme()) || !trongNha(u.getAuthority())) return false;
       try { ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(new DownloadManager.Request(u).setTitle(ten).setMimeType("video/mp4").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "GocChup/" + ten.replaceAll("[^A-Za-z0-9._-]", "_"))); return true; } catch (Exception e) { return false; } }
     @JavascriptInterface public void sang(boolean bat) { runOnUiThread(() -> { WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = bat ? 1f : -1f; getWindow().setAttributes(p);

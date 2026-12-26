@@ -15,10 +15,9 @@ def _ms(v):                                                       # gio sua (ms)
 _anh = lambda v: [x for x in (v if isinstance(v, list) else [])[:40] if re.fullmatch(r"a[a-z0-9]{6,30}\.jpg", str(x))]
 _mau = lambda v: [{"cho": _c(80)(x.get("cho")), "ten": _c(80)(x.get("ten")), "ma": _c(60)(x.get("ma")), "pha": _c(120)(x.get("pha")), "hex": x.get("hex") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(x.get("hex"))) else ""} for x in (v if isinstance(v, list) else [])[:80] if isinstance(x, dict)]
 LOAI = {
-    "mua": {"ten": _c(160), "ngay": _ng, "noi": _c(20), "shop": _c(80), "loai": _c(20), "gia": _t, "sl": lambda v: max(1, min(_t(v), 999)), "ship": _t, "giam": _t, "coc": _t, "ngay_tra": _ng, "ngay_ve": _ng, "hen": _ng, "tt": lambda v: v if v in ("dat", "ve", "huy") else "ve", "ghi": _c(2000), "bst": _c(90)},
+    "mua": {"ten": _c(160), "ngay": _ng, "noi": _c(20), "shop": _c(80), "loai": _c(20), "gia": _t, "sl": lambda v: max(1, min(_t(v), 999)), "ship": _t, "giam": _t, "coc": _t, "ngay_tra": _ng, "ngay_ve": _ng, "tt": lambda v: v if v in ("dat", "ve", "huy") else "ve", "ghi": _c(2000), "bst": _c(90)},
     "rap": {"ten": _c(100), "bst": _c(90), "tt": lambda v: v if v in ("dang", "xong", "nghi") else "dang", "ngay": _ng, "ghi": _c(2000), "mau": _mau},
     "buoi": {"rap": _c(40), "ngay": _ng, "phut": lambda v: min(_t(v), 1440), "viec": lambda v: [_c(12)(x) for x in (v if isinstance(v, list) else [])[:12]], "ghi": _c(3000), "anh": _anh},
-    "kho": {"ten": _c(160), "ma": _c(60), "loai": lambda v: v if v in ("son", "dungcu") else "son", "con": lambda v: v if v in ("nhieu", "sap", "het") else "nhieu", "sl": lambda v: max(0, min(_t(v), 999)), "hex": lambda v: v if re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)) else "", "ghi": _c(500)},
     "cd": {"ngan_sach": _t}}
 KE = ("ten", "nhat", "loai", "hang", "tinh_trang", "gia", "ngay_mua", "phu_kien", "ghi")
 
