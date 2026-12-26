@@ -15,7 +15,7 @@ css += """h2{font-size:20px;margin:26px 0 2px}label{display:block}input[type=tex
 @media(max-width:700px){.mo{place-items:start center}.moi{padding:24px 18px}.duoi{padding-bottom:18px}.mo .lat{width:min(230px,60vw)}}@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}"""
 h = """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Triệu hồi thẻ mô hình</title>
 <meta name="claude:search" content="Game thẻ bài mô hình: chụp ảnh Gundam, robot hay figure, Claude nhìn ảnh rồi đặt biệt danh, hệ, chiêu, lai lịch và chỉ số thành thẻ sưu tầm. Chọn 3 thẻ leo tháp kiểu roguelike: bản đồ rẽ nhánh, bảo vật, trùm có luật riêng, thẻ lên cấp, tháp vô tận. Giao diện tối, thẻ dọc tràn ảnh. Card battler, trading card maker, gunpla card game.">
-<style>%s</style></head><body><header><b>Triệu hồi thẻ</b><span id="hd"></span><i></i><button id="am"></button><button id="luat_">Luật chơi</button></header><main id="m"></main>
+<style>%s</style></head><body><header><b>Triệu hồi thẻ</b><span id="hd"></span><i></i><button id="nhanh"></button><button id="am"></button><button id="luat_">Luật chơi</button></header><main id="m"></main>
 <script>
 %s
 %s
