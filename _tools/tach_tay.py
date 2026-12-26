@@ -213,7 +213,7 @@ def vien(I, a):
     m = (a > .03) & (a < .97); d = (F - B)[m]; n = (d * d).sum(-1); est = np.clip(((I - B)[m] * d).sum(-1) / np.maximum(n, 1e-4), 0, 1); c = np.clip((np.sqrt(n) - .04) / .1, 0, 1); a = a.copy(); a[m] += c * (est - a[m])
     import tach_nen as TN
     a = np.clip(cv2.GaussianBlur(TN.lam_gon(a, max(4., 6. * W / 3072)), (0, 0), .6), 0, 1); m = (a > .01) & (a < .97); X = I.copy(); X[m] = np.clip(B[m] + (I[m] - B[m]) / np.maximum(a[m], .5)[:, None], 0, 1); return X, a
-def luu(p, B, cat=False):
+def luu(p, B, cat=False, nen=""):
     M = tinh(p, B)
     if (M > 128).sum() < 200: raise ValueError("Chưa có phần nào được giữ lại. Khoanh quanh mô hình trước đã.")
     img = ImageOps.exif_transpose(Image.open(p)).convert("RGB"); W, H = img.size; a = cv2.resize(M.astype(np.float32) / 255, (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1)
@@ -221,9 +221,11 @@ def luu(p, B, cat=False):
     a[:] = 0; a[o] = ao; X = np.dstack([I, (a * 255 + .5).astype(np.uint8)]); X[o][..., :3] = (F * 255 + .5).astype(np.uint8)
     if cat:
         ys, xs = np.where(a > .04); m = int(.02 * max(W, H)); X = X[max(0, ys.min() - m):ys.max() + m, max(0, xs.min() - m):xs.max() + m]
-    os.makedirs(RA, exist_ok=True); t = os.path.join(RA, os.path.splitext(os.path.basename(p))[0] + "_tay"); r = t + ".png"; i = 2
+    os.makedirs(RA, exist_ok=True); t = os.path.join(RA, os.path.splitext(os.path.basename(p))[0] + "_tay" + ("_nen" if nen else "")); r = t + ".png"; i = 2
     while os.path.exists(r): r = "%s_%d.png" % (t, i); i += 1
-    Image.fromarray(X, "RGBA").save(r, compress_level=2); return r
+    im = Image.fromarray(X, "RGBA")
+    if nen: n = Image.new("RGB", im.size, nen); n.paste(im, mask=im.getchannel("A")); im = n
+    im.save(r, compress_level=2); return r
 def dung_chung(p, B, bo=False):
     """ban tach nay thanh mat na chung cua anh (poster, thiet ke, truyen tranh, the bai...); giu ban may tach o .goc de tra lai"""
     f = os.path.join(MC.KHO, MC.khoa(p) + ".png"); g = f + ".goc"; os.makedirs(MC.KHO, exist_ok=True)
@@ -242,7 +244,7 @@ def lam(d, p):
     c = dict(_con)
     if v == "ve" and c and c.get("anh") != p: c["p"].kill()
     with KHOA:
-        if v == "luu": return {"p": os.path.relpath(luu(p, B, d.get("cat")), ROOT).replace("\\", "/")}
+        if v == "luu": return {"p": os.path.relpath(luu(p, B, d.get("cat"), d["nen"] if __import__("re").fullmatch(r"#[0-9a-f]{6}", str(d.get("nen") or "")) else ""), ROOT).replace("\\", "/")}
         if v == "chung": dung_chung(p, B, d.get("bo")); return {"ok": 1}
         import base64
         M = tinh(p, B); return {"m": "data:image/png;base64," + base64.b64encode(anh_ra(M)).decode(), "ma": ma_buoc(MC.khoa(p), B), "phan": round(float((M > 128).mean()), 4)}
