@@ -54,7 +54,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button,label,in
 </script>"""
 r("</style></head>", "</style>" + DAU + "</head>")
 i = s.index("nutSo(); vePs();\ntry{"); j = s.index("</script>", i)
-s = s[:i] + doc("goc_chup_dt_ve.js") + doc("goc_chup_dt_them.js") + """
+s = s[:i] + doc("goc_chup_dt_ve.js") + doc("goc_chup_dt_them.js").replace("/*#BAITAP*/", doc("goc_chup_dt_bt.js")) + """
 [...$('xem').children].forEach(b=>b.dataset.k&&(b.onclick=()=>doiXem(b.dataset.k)));
 nutSo(); vePs(); coLai(); veGoi(1); coLai(); { let w=innerWidth; addEventListener('resize',()=>{ if(innerWidth!=w||$('kch').classList.contains('toan')){ w=innerWidth; coLai(); lam(); } }); } nutBuoc(); khung();
 """ + s[j:]
