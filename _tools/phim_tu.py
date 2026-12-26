@@ -93,7 +93,7 @@ def lap(fs, a):
     if len(chu) < len(cho) and k == "lang": cho = [cho[int(round(x))] for x in np.linspace(0, len(cho) - 1, len(chu) + 2)[1:-1]] if chu else []
     for q in C: q.pop("i")
     ten = (a.tieu_de.strip() or "MODEL"); import title_card as TC; a.nhat = a.nhat.strip() or TC.DICH.get(ten.upper(), "模型撮影")      # dau va cuoi clip cung 1 tieu de
-     s0 = "".join(c if c.isalnum() else "_" for c in ten.upper()).strip("_")[:30]
+    s0 = "".join(c if c.isalnum() else "_" for c in ten.upper()).strip("_")[:30]
     P.update(tieu_de=ten, tieu_de_nhat=a.nhat, tai_khoan=a.tk, ra="%s_phim_%s%s_%s" % (s0, k, "_3d" if a.ba_d else "", time.strftime("%H%M%S")), anh_sang=SANG[k], kieu_anh="3d" if a.ba_d else "tinh", nhac=m, bung=b0, canh=C, phu_de=[dict(chu=c, tu=x, den=y) for c, (x, y) in zip(chu, cho)])
     return P
 
