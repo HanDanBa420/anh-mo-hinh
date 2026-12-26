@@ -194,7 +194,7 @@ def bo_nho():
     return r
 
 
-SAN_PHAM = {"poster": ["poster", "thiet ke"], "truyen": ["truyen tranh"], "the": ["sang tao"], "anh": ["chinh anh", "xoa vat", "tach nen", "hau ky", "bo cuc", "ghep net", "lam net", "spotlight", "doi nen", "chen chu"], "raw": ["raw"]}
+SAN_PHAM = {"poster": ["poster", "thiet ke"], "truyen": ["truyen tranh"], "the": ["sang tao"], "anh": ["chinh anh", "xoa vat", "tach nen", "hau ky", "bo cuc", "ghep net", "nhat ky rap", "lam net", "spotlight", "doi nen", "chen chu"], "raw": ["raw"]}
 
 
 def san_pham(loai, toi_da=300):
@@ -558,6 +558,7 @@ def tao_plan(d, xem_truoc=None):
             "vien": "mong", "zoom_can": 1.7, "hieu_ung": [], "seed": int(d.get("seed") or time.time() % 1000),
             "tu_do_mat": True, "lop_phu": bool(d.get("lop_phu", True)), "do_dai": do_dai, "so_kieu": 0, "ti_le_chuyen": 1.0,
             "chuyen_canh": "manh", "phong_cach": False if pc == "cu" else pc}
+    if tuong_doi(thu_muc).startswith("_work/rap_clip/"): plan["lap_toi_da"] = 1      # clip tu hop toi ke: moi anh 1 lan, dung thu tu buoi rap
     if d.get("nhac"):
         plan["nhac"] = d["nhac"]
         if d.get("nhac_tu") not in (None, "", "tu_dong"):
@@ -1170,7 +1171,7 @@ class H(BaseHTTPRequestHandler):
                 self._json(thiet_ke.lam(d, vao_thung_rac))
             elif u.path == "/api/so_tay":             # nhat ky rap son + mua hang
                 import so_tay
-                self._json(so_tay.lam(d))
+                self._json(so_tay.lam_may(d))
             elif u.path == "/api/dau_the":
                 import dau_the
                 self._json(dau_the.them(d))

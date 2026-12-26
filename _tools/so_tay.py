@@ -15,9 +15,10 @@ def _ms(v):                                                       # gio sua (ms)
 _anh = lambda v: [x for x in (v if isinstance(v, list) else [])[:40] if re.fullmatch(r"a[a-z0-9]{6,30}\.jpg", str(x))]
 _mau = lambda v: [{"cho": _c(80)(x.get("cho")), "ten": _c(80)(x.get("ten")), "ma": _c(60)(x.get("ma")), "pha": _c(120)(x.get("pha")), "hex": x.get("hex") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(x.get("hex"))) else ""} for x in (v if isinstance(v, list) else [])[:80] if isinstance(x, dict)]
 LOAI = {
-    "mua": {"ten": _c(160), "ngay": _ng, "noi": _c(20), "shop": _c(80), "loai": _c(20), "gia": _t, "sl": lambda v: max(1, min(_t(v), 999)), "ship": _t, "giam": _t, "coc": _t, "ngay_tra": _ng, "ngay_ve": _ng, "tt": lambda v: v if v in ("dat", "ve", "huy") else "ve", "ghi": _c(2000), "bst": _c(90)},
+    "mua": {"ten": _c(160), "ngay": _ng, "noi": _c(20), "shop": _c(80), "loai": _c(20), "gia": _t, "sl": lambda v: max(1, min(_t(v), 999)), "ship": _t, "giam": _t, "coc": _t, "ngay_tra": _ng, "ngay_ve": _ng, "hen": _ng, "tt": lambda v: v if v in ("dat", "ve", "huy") else "ve", "ghi": _c(2000), "bst": _c(90)},
     "rap": {"ten": _c(100), "bst": _c(90), "tt": lambda v: v if v in ("dang", "xong", "nghi") else "dang", "ngay": _ng, "ghi": _c(2000), "mau": _mau},
     "buoi": {"rap": _c(40), "ngay": _ng, "phut": lambda v: min(_t(v), 1440), "viec": lambda v: [_c(12)(x) for x in (v if isinstance(v, list) else [])[:12]], "ghi": _c(3000), "anh": _anh},
+    "kho": {"ten": _c(160), "ma": _c(60), "loai": lambda v: v if v in ("son", "dungcu") else "son", "con": lambda v: v if v in ("nhieu", "sap", "het") else "nhieu", "sl": lambda v: max(0, min(_t(v), 999)), "hex": lambda v: v if re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)) else "", "ghi": _c(500)},
     "cd": {"ngan_sach": _t}}
 KE = ("ten", "nhat", "loai", "hang", "tinh_trang", "gia", "ngay_mua", "phu_kien", "ghi")
 
@@ -99,6 +100,39 @@ def anh(q):
         if not _anh([q.get("f")]): raise ValueError("Tên ảnh không đúng")
         p = os.path.join(ANH, q["f"]); n = max(80, min(_t(q.get("n")) or 1600, 1600))
     im = Image.open(p); im.draft("RGB", (n, n)); im = ImageOps.exif_transpose(im).convert("RGB"); im.thumbnail((n, n)); o = io.BytesIO(); im.save(o, "JPEG", quality=84); return o.getvalue()
+def _ten_tep(s): return re.sub(r'[<>:"/\\|?*\x00-\x1f.]+', " ", str(s or "")).strip()[:50] or "mo hinh"
+def anh_clip(i):
+    """gom anh cua 1 nhat ky rap theo ngay vao _work/rap_clip/<ma> (danh so 01_ 02_...) de the Dung video dung: anh hoan thien mo dau, roi tu buoi dau toi buoi cuoi"""
+    from PIL import Image, ImageOps
+    G = doc(); r = G.get(str(i)); 
+    if not r or r["k"] != "rap" or r.get("xoa"): raise ValueError("Không thấy nhật ký này")
+    B = sorted((b for b in G.values() if b["k"] == "buoi" and b.get("rap") == r["id"] and not b.get("xoa")), key=lambda b: (b["ngay"], b["sua"])); L = [os.path.join(ANH, a) for b in B for a in b["anh"] if os.path.isfile(os.path.join(ANH, a))]; nhat = ""
+    if r.get("bst"):
+        try: t = bst.trang(bst.tm(r["bst"]), False); nhat = t.get("nhat", ""); bia = os.path.join(ROOT, t["bia"]) if t["bia"] else None
+        except ValueError: bia = None
+        if bia: L.insert(0, bia)
+        elif len(L) > 2: L.insert(0, L.pop())
+    elif len(L) > 2: L.insert(0, L.pop())                         # chua co anh album: tam cuoi cung (gan xong nhat) lam mo dau va ket
+    if len(L) < 3: raise ValueError("Cần ít nhất 3 tấm ảnh trong nhật ký này mới dựng được clip")
+    od = os.path.join(ROOT, "_work", "rap_clip", r["id"]); os.makedirs(od, exist_ok=True)
+    for f in os.listdir(od):
+        if re.fullmatch(r"\d\d_buoc\.jpg", f): os.remove(os.path.join(od, f))
+    for n, p in enumerate(L[:40], 1): im = ImageOps.exif_transpose(Image.open(p)).convert("RGB"); im.thumbnail((2400, 2400)); im.save(os.path.join(od, "%02d_buoc.jpg" % n), quality=93)
+    return {"tm": os.path.relpath(od, ROOT).replace("\\", "/"), "so": min(len(L), 40), "ten": r["ten"], "nhat": nhat}
+def luu_trang(ten, ds):
+    od = os.path.join(ROOT, "ket qua", "nhat ky rap"); os.makedirs(od, exist_ok=True); ra = []; g = _ten_tep(ten); n = 1
+    while os.path.exists(os.path.join(od, "%s%s_1.jpg" % (g, "" if n == 1 else " (%d)" % n))): n += 1
+    for i, x in enumerate(ds[:40], 1):
+        b = base64.b64decode(str(x).split(",", 1)[-1])
+        if b[:2] != b"\xff\xd8": raise ValueError("Trang không phải ảnh JPG")
+        p = os.path.join(od, "%s%s_%d.jpg" % (g, "" if n == 1 else " (%d)" % n, i)); open(p, "wb").write(b); ra.append(os.path.relpath(p, ROOT).replace("\\", "/"))
+    return {"p": ra}
+def lam_may(d):
+    """viec chi phan mem tren may tinh duoc goi (dien thoai qua Wi-Fi chi goi duoc lam())"""
+    v = d.get("op")
+    if v == "anh_clip": return anh_clip(d.get("id"))
+    if v == "luu_trang": return luu_trang(d.get("ten"), d.get("ds") or [])
+    return lam(d)
 def lam(d):
     v = d.get("op")
     if v == "dong_bo": return dong_bo(d)
