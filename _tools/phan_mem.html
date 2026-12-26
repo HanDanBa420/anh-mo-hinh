@@ -64,7 +64,7 @@ video{max-width:100%;border-radius:8px;background:#000}
 .modal.on{display:flex}#m_tm{z-index:45}
 .modal .card{max-width:min(1100px,94vw);max-height:92vh;overflow:auto}
 #tl_wrap{overflow-x:auto;background:var(--pn2);border-radius:8px;padding:8px 0 4px;position:relative}
-#tl{position:relative;height:164px}
+#tl{position:relative;height:200px}#tl .lyk{position:absolute;top:168px;height:26px;line-height:24px;font-size:12px;padding:0 7px;border-radius:5px;background:#2c4a3a;border:1px solid #4d8a69;color:#dff5e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;touch-action:none}#tl .lyk.sel{background:#3f8a63;border-color:#bff0d3;color:#fff}#tl .lyk0{position:absolute;top:166px;left:20px}#ly_ed:not(:empty){border:1px solid #4d8a69;border-radius:9px;padding:10px 12px;margin-top:10px;display:flex;gap:9px;flex-wrap:wrap;align-items:end}#ly_ed label{display:block}#ly_ed label>span{display:block;color:var(--mu);font-size:12px;margin-bottom:3px}
 .sh{position:absolute;top:22px;height:96px;border-radius:5px;overflow:hidden;cursor:pointer;border:2px solid #000;background:#000 center/cover}
 .sh.sel{border-color:var(--ac);z-index:2}
 .sh .lb{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.9));font-size:10px;padding:8px 4px 2px;white-space:nowrap;overflow:hidden}
@@ -241,6 +241,7 @@ body.co_dock #viec{bottom:72px}
   <div class="stepnav" id="st_nav">
     <button data-s="1" class="on"><b>1</b><span>Ảnh<small id="st1">–</small></span></button>
     <button data-s="2"><b>2</b><span>Nhạc &amp; độ dài<small id="st2">–</small></span></button>
+    <button data-ly="1" title="Lời bài hát chạy chữ theo nhạc"><b>♪</b><span>Lyric chạy chữ<small id="stly">–</small></span></button>
     <button data-s="3"><b>3</b><span>Tiêu đề &amp; kiểu<small id="st3">–</small></span></button>
     <button data-s="4"><b>4</b><span>Xem trước &amp; dựng<small id="st4">–</small></span></button>
     <span style="flex:1"></span>
@@ -298,7 +299,7 @@ body.co_dock #viec{bottom:72px}
         <canvas id="d_doan_cv" height="58" style="width:100%;height:58px;border-radius:6px;background:var(--pn2);cursor:grab;touch-action:none"></canvas>
         <div class="mu small">Kéo khung sáng để chọn đoạn (tự bám phách 1 của ô nhịp, giữ Alt để kéo tự do). Vạch mảnh = phách 1, vạch đỏ = đang phát.</div></div>
       <details id="ly_hop" class="lyb"><summary>🎤 Lyric – lời bài hát chạy chữ <span class="mu" id="d_ly_dem"></span></summary>
-        <div class="mu small" id="d_ly_can">Chọn một bài nhạc có lời hát ở trên trước đã.</div>
+        <div class="mu small" id="d_ly_can">Chữ chạy theo từng bài nhạc nên cần chọn một bài có lời hát trước. <button class="b s" onclick="moChonNhac()">🎵 Chọn nhạc…</button></div>
         <div id="d_ly_box" style="display:none">
           <div class="two"><label class="f"><span>Kiểu chữ</span><select id="d_ly_k" onchange="veLY()"><option value="">Không hiện lyric</option><option value="bung" selected>01 Chữ to bung từng từ</option><option value="doc">03 Chữ dọc hai bên</option></select></label>
           <label class="f"><span>Tiếng hát</span><select id="d_ly_t"><option value="">Tự nhận (có thể trộn)</option><option value="en">Anh</option><option value="ja">Nhật</option><option value="vi">Việt</option><option value="zh">Trung</option><option value="ko">Hàn</option></select></label></div>
@@ -375,6 +376,7 @@ body.co_dock #viec{bottom:72px}
     <div class="leg"><span><i style="background:rgba(224,70,60,.6)"></i>chuyển cảnh</span><span><i style="background:rgba(255,180,80,.8)"></i>lớp phủ vệt sáng</span><span><i style="background:rgba(75,141,240,.6)"></i>tiêu đề</span><span><i style="background:#ff7a45;border-radius:50%"></i>beat có điểm cắt (đỏ = có chuyển cảnh)</span><span><i style="border:2px solid #ddd;border-radius:50%;background:none"></i>beat chưa cắt (to = mạnh) – bấm để thêm/bỏ cắt</span><span><i style="border:1px solid #8fb8ff;background:none"></i>viền xanh = phách 1 của ô nhịp</span><span><i style="background:#f0c040"></i>điểm cắt lệch beat</span><span>Góc phải mỗi cảnh: số hiệu ứng trong cảnh</span></div>
     <div class="mu" style="margin-top:4px">Kéo <b>vạch trắng giữa 2 cảnh</b> để đổi giây cắt (tự bám beat, giữ <span class="kbd">Alt</span> để kéo tự do) · Bấm cảnh để chỉnh · Phím tắt:
       <span class="kbd">Ctrl+Z</span> hoàn tác · <span class="kbd">Ctrl+Y</span> làm lại · <span class="kbd">←</span><span class="kbd">→</span> chọn cảnh · <span class="kbd">S</span> tách đôi · <span class="kbd">G</span> gộp với cảnh sau · <span class="kbd">P</span> nghe cảnh này · <span class="kbd">Cách</span> nghe/dừng</div>
+    <div id="ly_ed"></div>
     <div class="row" style="margin-top:12px">
       <div style="flex:1;min-width:380px" id="ed"></div>
       <div style="width:300px">
@@ -700,7 +702,7 @@ $('nav').innerHTML=MENU.map(n=>`<button data-n="${n[0]}">${n[1]}</button>`).join
 /* ---- TIM NHANH ---- */
 { const kd=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase(), sach=s=>s.replace(/^[^\p{L}\p{N}]+/u,'').trim(); let DS=null,ra=[],vt=0;
  const lap=()=>{ const L=[]; MENU.forEach(n=>n[2].forEach(x=>L.push({t:x[1]||n[1],p:x[1]?n[1]:'',k:x[3]||'',f:x[2]}))); Object.entries(TOOLS).forEach(([k,v])=>{ const m=mucCua(k); if(CUM[m]&&CUM[m].length==1)return; L.push({t:v.t,p:(nhomCua(m)||['',''])[1]+(m=='nhieu'?', Nhiều ảnh thành clip':', Từng công cụ'),k:v.n,f:()=>diMuc(m,k)}); });
-  document.querySelectorAll('#t_khac .tool').forEach(e=>L.push({t:sach(e.querySelector('b').textContent),p:'Công cụ khác',k:e.querySelector('.mu')?e.querySelector('.mu').textContent:'',f:()=>{ moTab('khac'); e.scrollIntoView({behavior:'smooth',block:'center'}); e.style.outline='2px solid var(--ac)'; setTimeout(()=>e.style.outline='',1800); }})); L.push({t:'Đấu thẻ mô hình',p:'Trò chơi',k:'game',f:quaGame},{t:'Nối điện thoại',p:'Gửi ảnh qua Wi-Fi',k:'wifi app ghép máy',f:moWifi}); return L.map(x=>({...x,a:kd(x.t),b:kd(x.t+' '+x.p+' '+x.k)})); };
+  document.querySelectorAll('#t_khac .tool').forEach(e=>L.push({t:sach(e.querySelector('b').textContent),p:'Công cụ khác',k:e.querySelector('.mu')?e.querySelector('.mu').textContent:'',f:()=>{ moTab('khac'); e.scrollIntoView({behavior:'smooth',block:'center'}); e.style.outline='2px solid var(--ac)'; setTimeout(()=>e.style.outline='',1800); }})); L.push({t:'Lyric chạy chữ trong video',p:'Video, Dựng video',k:'loi bai hat karaoke chinh lyric',f:()=>{ moTab('dung'); moLY(); }},{t:'Đấu thẻ mô hình',p:'Trò chơi',k:'game',f:quaGame},{t:'Nối điện thoại',p:'Gửi ảnh qua Wi-Fi',k:'wifi app ghép máy',f:moWifi}); return L.map(x=>({...x,a:kd(x.t),b:kd(x.t+' '+x.p+' '+x.k)})); };
  const o=$('tn'), d=$('tn_ds'), dong=()=>{ d.style.display='none'; }, di=i=>{ const x=ra[i]; if(!x)return; o.value=''; dong(); o.blur(); x.f(); }, ve=()=>{ DS=DS||lap(); const q=kd(o.value).trim(), w=q.split(/\s+/); if(!q)return dong(); const diem=x=>x.a.startsWith(q)?0:(' '+x.a).includes(' '+q)?1:w.every(y=>x.a.includes(y))?2:x.b.includes(q)?3:w.every(y=>x.b.includes(y))?4:9; ra=DS.map(x=>[diem(x),x]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,9).map(x=>x[1]); vt=0; d.innerHTML=ra.map((x,i)=>`<button data-i="${i}" class="${i?'':'on'}">${esc(x.t)}<span>${esc(x.p)}</span></button>`).join('')||'<p>Không thấy mục nào. Thử chữ khác, ví dụ “xóa đế”, “lyric”.</p>'; d.style.display='block'; };
  o.oninput=ve; o.onfocus=ve; o.onblur=()=>setTimeout(dong,150); d.onmousedown=e=>e.preventDefault(); d.onclick=e=>{ const b=e.target.closest('button'); if(b)di(+b.dataset.i); }; o.onkeydown=e=>{ if(e.key=='Enter')di(vt); else if(e.key=='Escape'){ o.value=''; dong(); o.blur(); } else if((e.key=='ArrowDown'||e.key=='ArrowUp')&&ra.length){ e.preventDefault(); vt=(vt+(e.key=='ArrowDown'?1:-1)+ra.length)%ra.length; d.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i==vt)); } else return; e.stopPropagation(); };
  addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){ e.preventDefault(); o.focus(); o.select(); } }); }
@@ -916,10 +918,12 @@ function veTL(){ if(!TL)return; const px=+$('tl_zoom').value, W=TL.tong*px+40; c
       h+=`<div class="trn" style="left:${(c.t0-d/2)*px+20}px;width:${d*px}px"></div>`;}
     if(c.lop_phu)h+=`<div class="lpk" style="left:${(c.t0-0.35)*px+20}px;width:${1.4*px}px">${esc(c.lop_phu.replace('vet_sang_',''))}</div>`;});
   TL.canh.forEach((c,i)=>{ if(i)h+=`<div class="cut" data-i="${i}" title="Kéo để đổi giây cắt" style="left:${c.t0*px+20}px"></div>`;});
+  h+=lyTL(px);
   h+='<div id="ph" style="left:20px;display:none"></div><div id="tip"></div>'; el.innerHTML=h;
   el.querySelectorAll('.cut').forEach(e=>e.onmousedown=ev=>{ev.preventDefault();ev.stopPropagation();luu();KEO={i:+e.dataset.i};});
   el.querySelectorAll('.sh').forEach(e=>e.onclick=()=>{SEL=+e.dataset.i;veTL();veED();});
-  el.querySelectorAll('.bm').forEach(e=>e.onclick=ev=>{ev.stopPropagation(); bamDauBeat(+e.dataset.b);});}
+  el.querySelectorAll('.bm').forEach(e=>e.onclick=ev=>{ev.stopPropagation(); bamDauBeat(+e.dataset.b);});
+  el.querySelectorAll('.lyk').forEach(e=>e.onpointerdown=ev=>keoLY(ev,+e.dataset.y,px)); const l0=el.querySelector('.lyk0'); if(l0)l0.onclick=()=>moLY(); veLYE(); }
 function bamDauBeat(k){ const b=TL.beat[k], ci=TL.canh.findIndex((c,j)=>j&&Math.abs(c.t0-b)<0.06);
   if(ci>0){ luu(); const p=TL.canh[ci-1]; p.t1=TL.canh[ci].t1; TL.canh.splice(ci,1); SEL=ci-1; veTL(); veED(); return;}
   const i=TL.canh.findIndex(c=>b>c.t0&&b<c.t1); if(i<0)return; const c=TL.canh[i];
@@ -1132,7 +1136,7 @@ function veLY(){ const co=!!ND; $('d_ly_can').style.display=co?'none':''; $('d_l
   $('d_ly_ds').querySelectorAll('.lyr').forEach(e=>{ const i=+e.dataset.i,c=LY[i]; e.querySelector('select').value=c.kieu||'';
     e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ const k=x.dataset.k; if(k=='t0'){const l=+x.value-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+x.value; if(c.het<=c.t0)c.het=c.t0+1;} else c[k]=k=='het'?+x.value:x.value; LY.sort((a,b)=>a.t0-b.t0); veLY(); luuLY(); });
     e.querySelector('[data-a=nghe]').onclick=()=>{ if(NCUR!=ND.file){NAU.src=tep('nhac/'+ND.file);NCUR=ND.file;} AU.pause(); const go=()=>{NAU.currentTime=Math.max(0,c.t0-0.3);NAU.play();}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true}); };
-    e.querySelector('[data-a=xoa]').onclick=()=>{LY.splice(i,1);veLY();luuLY();}; }); }
+    e.querySelector('[data-a=xoa]').onclick=()=>{LY.splice(i,1);veLY();luuLY();}; }); if(TL)veTL(); }
 async function napLY(f){ const o=await api('/api/loi_bai?f='+encodeURIComponent(f)); if(o.loi===undefined||!o.cau||!o.cau.length||!ND||ND.file!=f||LY.length)return; LY=o.cau; LYF=f; veLY(); }
 // sua o buoc 2 thi luu nguoc ve loi cua bai, chi thay phan nam trong doan nhac dang chon
 function luuLY(){ if(!ND||LYF!=ND.file)return; clearTimeout(luuLY.t); const d={f:LYF,cau:LY,doan:[ND.st,ND.st+ND.dai]}; luuLY.t=setTimeout(async()=>{ const o=await api('/api/loi_bai',d); const r=NHAC.find(x=>x.file==d.f); if(r&&o.cau)r.ly=o.cau.length; },700); }
@@ -1146,6 +1150,23 @@ async function xemChu(k){ const o=$(k+'_xt_o'),b=$(k+'_xt'); if(b.disabled){xemC
   const r=await api('/api/xem_khung',f); b.disabled=false; b.textContent=cu;
   o.innerHTML=r.loi?'<span class="small" style="color:#f77">'+esc(loiDeHieu(r.loi)[0])+'</span>':`<img src="/tep?p=${encodeURIComponent(r.p)}&v=${r.v}" style="width:230px;margin-top:8px;border-radius:6px;border:1px solid #333">`;
   if(xemChu.cho||doiCo[k]!=$('d_'+k+'_co').value){ const n=xemChu.cho||k; xemChu.cho=null; xemChu(n); } }
+// lyric tren dong thoi gian: keo de doi gio, bam de sua chu ngay duoi
+let LSEL=-1; const lyMoc=()=>TL&&TL.nhac_tu!=null?+TL.nhac_tu:ND?ND.st:0;
+function moLY(i){ moBuoc(2,true); $('ly_hop').open=true; setTimeout(()=>{ const r=i==null?null:$('d_ly_ds').querySelector(`[data-i="${i}"] input[type=text]`); (r||$('ly_hop')).scrollIntoView({behavior:'smooth',block:r?'center':'start'}); if(r)r.focus({preventScroll:true}); },380); }
+function lyTL(px){ const q=guiLY(), m=lyMoc(); if(!q){ LSEL=-1; return `<button class="b s lyk0">${LY.length&&!$('d_ly_k').value?'♪ Đang tắt lyric, bấm để bật':'♪ Thêm lyric chạy chữ'}</button>`; }
+  return LY.map((c,i)=>{ if(!q.cau.includes(c))return ''; const a=Math.max(0,c.t0-m), b=Math.min(TL.tong,c.het-m); return b>a?`<div class="lyk ${i==LSEL?'sel':''}" data-y="${i}" style="left:${a*px+20}px;width:${Math.max(16,(b-a)*px-2)}px" title="${esc(c.chu)} – kéo để đổi giờ, bấm để sửa">${esc(c.chu)}</div>`:''; }).join(''); }
+function keoLY(ev,i,px){ ev.preventDefault(); ev.stopPropagation(); const e=ev.currentTarget, c=LY[i], x0=ev.clientX, l0=parseFloat(e.style.left); let d=0; e.setPointerCapture(ev.pointerId);
+  e.onpointermove=v=>{ d=(v.clientX-x0)/px; e.style.left=l0+d*px+'px'; };
+  e.onpointerup=e.onpointercancel=v=>{ e.onpointermove=e.onpointerup=e.onpointercancel=null; LSEL=i; if(v.type=='pointerup'&&Math.abs(d)>0.04){ const m=lyMoc(), tr=LY[i-1], sa=LY[i+1], lo=Math.max(m,tr?tr.het:m)-c.t0, hi=Math.min(m+TL.tong,sa?sa.t0:1e9)-c.het; d=Math.max(Math.min(0,lo),Math.min(Math.max(0,hi),d)); doiLY(c,d); LY.sort((a,b)=>a.t0-b.t0); LSEL=LY.indexOf(c); veLY(); luuLY(); } else veTL(); }; }
+function doiLY(c,d){ c.t0=+(c.t0+d).toFixed(2); c.het=+(c.het+d).toFixed(2); if(c.gio)c.gio=c.gio.map(g=>+(g+d).toFixed(2)); }
+function veLYE(){ const o=$('ly_ed'), c=LY[LSEL]; if(!c||!guiLY()){ o.innerHTML=''; return; } const m=lyMoc();
+  o.innerHTML=`<label style="flex:1 1 260px"><span>Câu ${LSEL+1} trong ${LY.length}</span><input type="text" id="le_c" value="${esc(c.chu).replace(/"/g,'&quot;')}"></label><label style="width:96px"><span>Hiện ở giây</span><input type="number" step="0.1" id="le_a" value="${(c.t0-m).toFixed(2)}"></label><label style="width:96px"><span>Tắt ở giây</span><input type="number" step="0.1" id="le_b" value="${(c.het-m).toFixed(2)}"></label><label style="width:130px"><span>Kiểu chữ</span><select id="le_k"><option value="">Theo kiểu chung</option><option value="bung">Bung từng từ</option><option value="doc">Chữ dọc</option></select></label><button class="b" id="le_n">▶ Nghe câu này</button><button class="b" id="le_x">Bỏ câu này</button><button class="b" id="le_h">Sửa cả bài, cỡ chữ</button>`;
+  $('le_k').value=c.kieu||''; const xong=()=>{ LY.sort((a,b)=>a.t0-b.t0); LSEL=LY.indexOf(c); veLY(); luuLY(); };
+  $('le_c').onchange=()=>{ c.chu=$('le_c').value; xong(); }; $('le_k').onchange=()=>{ c.kieu=$('le_k').value; xong(); };
+  $('le_a').onchange=()=>{ const t=+$('le_a').value+m, l=t-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+t.toFixed(2); if(c.het<=c.t0)c.het=+(c.t0+1).toFixed(2); xong(); };
+  $('le_b').onchange=()=>{ const t=+(+$('le_b').value+m).toFixed(2); if(t<=c.t0){ $('le_b').value=(c.het-m).toFixed(2); return; } c.het=t; xong(); };
+  $('le_n').onclick=()=>{ if(NCUR!=ND.file){NAU.src=tep('nhac/'+ND.file);NCUR=ND.file;} AU.pause(); const go=()=>{NAU.currentTime=Math.max(0,c.t0-0.3);NAU.play();}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true}); };
+  $('le_x').onclick=()=>{ LY.splice(LSEL,1); LSEL=-1; veLY(); luuLY(); }; $('le_h').onclick=()=>moLY(LSEL); }
 function themLY(){ if(!ND)return; const c=LY[LY.length-1], t=c?c.het+0.1:ND.st+3; LY.push({chu:'',t0:+t.toFixed(2),het:+(t+2).toFixed(2)}); LYF=ND.file; veLY(); const x=$('d_ly_ds').querySelectorAll('input[type=text]'); x[x.length-1].focus(); }
 async function moFileLY(e){ const f=e.files[0]; if(!f)return; $('d_ly_loi').value=await f.text(); e.value=''; ngheLY(); }
 async function ngheLY(){ if(!ND)return; if(LY.length&&!confirm('Canh giờ lại sẽ thay các câu đang có. Tiếp tục?'))return;
@@ -1776,10 +1797,10 @@ function ketQua(j,kqbox){ if(j.trang_thai!='xong'||!j.ket_qua.length)return;
 // ================= 4 BUOC + THANH NUT DUOI
 function moBuoc(n,giuMo){ const el=$('s'+n), dangMo=el.classList.contains('open');
   document.querySelectorAll('#t_dung .step').forEach(x=>x.classList.toggle('open',x==el&&(giuMo||!dangMo)));
-  document.querySelectorAll('#st_nav>button').forEach(b=>b.classList.toggle('on',+b.dataset.s==n));
+  document.querySelectorAll('#st_nav>button[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s==n));
   if(giuMo||!dangMo)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),30);
   if(n==2&&typeof veDoan=='function')setTimeout(veDoan,50);}
-document.querySelectorAll('#st_nav>button').forEach(b=>b.onclick=()=>moBuoc(+b.dataset.s,true));
+document.querySelectorAll('#st_nav>button[data-s]').forEach(b=>b.onclick=()=>moBuoc(+b.dataset.s,true)); document.querySelector('#st_nav>[data-ly]').onclick=()=>moLY();
 const TEN_PC={tu_dong:'tự động theo nhạc',phonk:'phonk',hanh_dong:'hành động',cong_nghe:'công nghệ',dien_anh:'điện ảnh',chill:'chill',cu:'kiểu mạnh rải đều',phim_trailer:'phim: trailer',phim_lang:'phim lặng',phim_gioi_thieu:'phim: giới thiệu'};
 function tenBai(){ if($('d_nn').checked)return TL&&TL.nhac?'ngẫu nhiên: '+ten(TL.nhac).replace(/ \[\d+\].*$/,''):'nhạc ngẫu nhiên';
   const v=$('d_nhac').value.trim(); if(!v)return 'nhịp mẫu 7655'; const r=(NHAC||[]).find(x=>x.id==v||x.file==v); return r?(r.ten||r.file):v;}
@@ -1788,6 +1809,7 @@ function capNhatBuoc(){ const nc=ANH.filter(a=>a.clip&&CHON.has(a.file)).length,
   const doan=ND&&!$('d_nn').checked?' · từ '+ND.st.toFixed(1)+'s':'';
   const s2=dai+' giây · '+tenBai()+doan, s3=(td||'chưa có tiêu đề')+' · '+(TEN_PC[$('d_pc').value]||$('d_pc').value);
   const s4=TL?TL.canh.length+' cảnh · đã xem trước':'chưa xem trước';
+  { const q=guiLY(), nl=q?q.cau.length:0; $('stly').textContent=laPhim()?'kiểu phim không dùng lyric':nl?nl+' câu':ND?'chưa có lời':'chọn nhạc trước'; document.querySelector('#st_nav>[data-ly]').classList.toggle('ok',nl>0&&!laPhim()); }
   $('st1').textContent=s1; $('st2').textContent=s2; $('st3').textContent=s3; $('st4').textContent=s4;
   $('s2_sum').textContent='– '+s2; $('s3_sum').textContent='– '+s3; $('s4_sum').textContent='– '+s4;
   const ok={1:na+nc>=2,2:true,3:!!td,4:!!TL};
