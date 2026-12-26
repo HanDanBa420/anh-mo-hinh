@@ -253,6 +253,38 @@ def vao_thung_rac(paths):
     return loi
 
 
+TU_MAY = os.path.join(ROOT, "anh lam edit", "lay tu may")
+def nhan_tu_may(ten, dong, n):
+    """anh / clip nguoi dung chon hoac keo tha tu cho khac trong may: chep vao 'anh lam edit/lay tu may' (khong ghi de, trung noi dung thi dung ban cu)"""
+    import hashlib
+    ten = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", ten or "").strip(" .")[-120:]
+    goc, duoi = os.path.splitext(ten)
+    if duoi.lower() not in EXT_ANH + EXT_CLIP + (".dng",):
+        dong.read(min(n, 1 << 20))
+        raise ValueError("Không dùng được loại tệp này (%s). Cần JPG, PNG, WebP, DNG hoặc video." % (duoi or ten))
+    os.makedirs(TU_MAY, exist_ok=True)
+    tam, h, con = os.path.join(TU_MAY, "_dang_chep_%s.tam" % os.urandom(4).hex()), hashlib.md5(), n
+    try:
+        with open(tam, "wb") as f:
+            while con > 0:
+                b = dong.read(min(con, 1 << 20))
+                if not b:
+                    raise ValueError("Tệp gửi chưa đủ, thử lại.")
+                f.write(b); h.update(b); con -= len(b)
+        p, k = os.path.join(TU_MAY, (goc or "anh") + duoi), 2
+        while os.path.exists(p):
+            if os.path.getsize(p) == n:
+                with open(p, "rb") as f:
+                    if hashlib.md5(f.read()).digest() == h.digest():
+                        return p
+            p, k = os.path.join(TU_MAY, "%s_%d%s" % (goc or "anh", k, duoi)), k + 1
+        os.replace(tam, p)
+        return p
+    finally:
+        if os.path.exists(tam):
+            os.remove(tam)
+
+
 def ds_anh(thu_muc):
     from PIL import Image, ImageOps
     out = []
@@ -1152,6 +1184,15 @@ class H(BaseHTTPRequestHandler):
             return self._json({"loi": "không được phép"}, 403)
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
+        if u.path == "/api/tu_may":                        # anh lay tu may tinh: noi dung tep gui thang, khong phai JSON
+            if not 0 < n < 3 << 30:
+                self.close_connection = True
+                return self._json({"loi": "Tệp trống hoặc quá lớn."}, 400)
+            try:
+                return self._json({"p": tuong_doi(nhan_tu_may((parse_qs(u.query).get("ten") or [""])[0], self.rfile, n))})
+            except Exception as e:
+                self.close_connection = True
+                return self._json({"loi": str(e)}, 400)
         if u.path == "/api/thiet_ke_dong_khung":            # Thiet ke dong: khung hinh JPEG noi duoi nhau, khong phai JSON
             import thiet_ke_dong
             b = self.rfile.read(n)
