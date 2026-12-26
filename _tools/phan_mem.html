@@ -149,6 +149,7 @@ video{max-width:100%;border-radius:8px;background:#000}
 .kqx .small{padding:4px 6px;background:var(--pn2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stepnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
 .stepnav>button{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;color:var(--tx);border-radius:10px;padding:6px 12px 6px 6px;cursor:pointer;text-align:left;font:inherit}
+.stepnav{flex-wrap:nowrap;overflow-x:auto}.stepnav>*{flex:none}.stepnav small{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:1500px){.stepnav{gap:2px}.stepnav small{max-width:112px}}
 .stepnav>button:hover{background:var(--pn2)}
 .stepnav>button.on{background:var(--pn2);border-color:var(--ac)}
 .stepnav>button b,.step .sn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--pn3);font-size:13px;flex:none}
@@ -180,6 +181,8 @@ body.co_dock #viec{bottom:72px}
 .job .ler{margin-top:8px;background:#3a1717;border:1px solid #7a2a2a;border-radius:8px;padding:8px 10px;font-size:13px}
 .job .ler span{display:block;color:#f3c7a0;font-size:12px;margin-top:3px}
 .job .ct{font-size:11px;color:var(--mu);cursor:pointer;margin-top:6px;display:inline-block;text-decoration:underline}
+.chay{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;z-index:6;background:var(--pn);border-top:1px solid var(--ln);margin:8px -16px -14px;padding:10px 16px;border-radius:0 0 10px 10px}
+.vlist .act .thm{display:none}.vlist .act.mo .thm{display:contents}
 .vlist .act{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .vlist .act .b{padding:3px 7px;font-size:12px}
 .vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
@@ -245,8 +248,7 @@ body.co_dock #viec{bottom:72px}
     <button data-s="3"><b>3</b><span>Tiêu đề &amp; kiểu<small id="st3">–</small></span></button>
     <button data-s="4"><b>4</b><span>Xem trước &amp; dựng<small id="st4">–</small></span></button>
     <span style="flex:1"></span>
-    <span class="mu small">Công thức</span>
-    <select id="cthuc" style="width:auto;max-width:230px" onchange="apCongThuc(this.value)" title="Đặt sẵn phong cách, độ dày cắt, hiệu ứng, lớp phủ… bằng 1 lần chọn"></select>
+    <select id="cthuc" style="width:auto;max-width:185px" onchange="apCongThuc(this.value)" title="Đặt sẵn phong cách, độ dày cắt, hiệu ứng, lớp phủ… bằng 1 lần chọn"></select>
     <button class="b s" onclick="luuCongThuc()" title="Lưu phong cách, độ dày, hiệu ứng, LUT, lớp phủ, độ dài, chống rung đang chọn thành công thức của bạn">＋ Lưu công thức</button>
     <button class="b s" id="cthuc_xoa" onclick="xoaCongThuc()" style="display:none" title="Xóa công thức của bạn đang chọn">🗑</button>
     <button class="b s" onclick="luuDuAn()" title="Lưu ảnh, thứ tự, cài đặt, nhạc và dòng thời gian đã chỉnh">💾 Lưu dự án</button>
@@ -301,7 +303,7 @@ body.co_dock #viec{bottom:72px}
       <details id="ly_hop" class="lyb"><summary>🎤 Lyric – lời bài hát chạy chữ <span class="mu" id="d_ly_dem"></span></summary>
         <div class="mu small" id="d_ly_can">Chữ chạy theo từng bài nhạc nên cần chọn một bài có lời hát trước. <button class="b s" onclick="moChonNhac()">🎵 Chọn nhạc…</button></div>
         <div id="d_ly_box" style="display:none">
-          <div class="two"><label class="f"><span>Kiểu chữ</span><select id="d_ly_k" onchange="veLY()"><option value="">Không hiện lyric</option><option value="bung" selected>01 Chữ to bung từng từ</option><option value="doc">03 Chữ dọc hai bên</option></select></label>
+          <div class="two"><label class="f"><span>Kiểu chữ</span><select id="d_ly_k" onchange="veLY()"><option value="">Không hiện lyric</option><option value="bung" selected>01 Chữ to bung từng từ</option><option value="xep">02 Chữ đứng, xếp từ trên xuống</option><option value="doc">03 Chữ dọc hai bên, xoay ngang</option></select></label>
           <label class="f"><span>Tiếng hát</span><select id="d_ly_t"><option value="">Tự nhận (có thể trộn)</option><option value="en">Anh</option><option value="ja">Nhật</option><option value="vi">Việt</option><option value="zh">Trung</option><option value="ko">Hàn</option></select></label></div>
           <label class="f"><span>Cỡ chữ lyric: <b id="ly_cov">100%</b> <button class="b s" onclick="event.preventDefault();d_ly_co.value=100;doiCo()" title="Về cỡ mặc định">↺</button></span><input type="range" id="d_ly_co" min="50" max="150" step="5" value="100" oninput="doiCo()"></label>
           <div id="ly_xt_h" style="display:none;margin:-4px 0 10px"><button class="b s" id="ly_xt" onclick="xemChu('ly')">👁 Xem thử chữ</button> <span class="mu small">vẽ câu dài nhất, đúng như video sẽ ra; mở rồi thì kéo cỡ chữ là tự vẽ lại</span><div id="ly_xt_o"></div></div>
@@ -461,7 +463,7 @@ body.co_dock #viec{bottom:72px}
 <!-- ================= TACH NEN / XOA VAT ================= -->
 <section class="tab" id="t_tach">
   <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap">
-    <div class="seg"><button id="xm_xoa" class="on" onclick="cheDoX('xoa')">🧽 Xóa vật thể</button><button id="xm_tach" onclick="cheDoX('tach')">✂ Tách nền (bỏ nền, bỏ đế)</button></div>
+    <div class="seg" style="display:none"><button id="xm_xoa" class="on" onclick="cheDoX('xoa')">🧽 Xóa vật thể</button><button id="xm_tach" onclick="cheDoX('tach')">✂ Tách nền (bỏ nền, bỏ đế)</button></div>
     <span class="mu" id="xm_mo">Tô lên vật thừa trong ảnh (dây, hộp, logo, đồ vật phía sau) – máy vẽ lại nền chỗ đó, mô hình giữ nguyên.</span>
   </div>
   <div class="row">
@@ -524,7 +526,7 @@ body.co_dock #viec{bottom:72px}
     <div class="card" style="flex:1;min-width:320px;max-width:560px">
       <h2>Ảnh <span class="mu" id="a_dem"></span></h2>
       <div class="pathbar"><span class="mu">Thư mục:</span><code id="a_tm">anh lam edit</code>
-        <button class="b" onclick="chonThuMuc('a')">Đổi thư mục</button><button class="b" onclick="taiAnhCC()">Tải lại</button></div>
+        <button class="b" onclick="chonThuMuc('a')">Đổi thư mục</button><button class="b" onclick="taiAnhCC()">Tải lại</button><button class="b" onclick="ACHON=ACC.map(a=>a.p);veCC();moAnhCA()">Chọn hết</button></div>
       <div class="mu small" style="margin-bottom:8px">Bấm để chọn (nhiều ảnh được, số = thứ tự). Ảnh số 1 hiện ở khung xem bên phải.</div>
       <div class="grid" id="a_grid"></div>
     </div>
@@ -535,7 +537,7 @@ body.co_dock #viec{bottom:72px}
       <div id="a_opt" class="ogrp"></div>
       <div id="a_veb" style="display:none;margin:4px 0 6px;gap:8px;align-items:center;flex-wrap:wrap"><span class="mu small">🖌 Tô lên mắt / đèn (mỗi nét = 1 vùng)</span><span class="mu small">Cỡ cọ</span><input type="range" id="a_size" min="1" max="8" step="0.5" value="2.5" style="width:100px" oninput="veCA()"><button class="b s" onclick="AN.net.pop();veCA()">↶ Hoàn tác</button><button class="b s" onclick="AN.net=[];veCA()">Xóa hết nét</button></div>
       <div class="cvk"><canvas id="a_cv" width="10" height="10"></canvas><div class="mu small" id="a_trong" style="position:absolute;top:45%;text-align:center;width:100%">Chọn ảnh bên trái để xem ở đây.</div></div>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span class="mu small" id="a_ss">&nbsp;</span><span style="flex:1"></span>
+      <div class="chay"><span class="mu small" id="a_ss">&nbsp;</span><span style="flex:1"></span>
         <button class="b s" id="a_lai" style="display:none" onclick="veGocCA()">↩ Về ảnh gốc</button>
         <button class="b s" id="a_mo" style="display:none" onclick="moThuMuc(AN.kq)">📂 Mở thư mục</button>
         <button class="b p" onclick="chayCC()" id="a_chay">Chạy</button></div>
@@ -1132,7 +1134,7 @@ function veLY(){ const co=!!ND; $('d_ly_can').style.display=co?'none':''; $('d_l
   if(co&&LY.length&&LYF&&LYF!=ND.file){ LY=[]; LYF=null; }       // doi bai -> gio cu khong con dung
   if(co&&!LY.length&&napLY.f!=ND.file){ const f=napLY.f=ND.file; if(Date.now()-(napLY.bo||0)>6000)napLY(f); }       // bai da lay loi o the Nhac -> nap san
   const n=(guiLY()||{cau:[]}).cau.length; $('d_ly_dem').textContent=n?`· ${n} câu`:''; $('d_ly_gc').style.display=LY.length?'':'none'; $('ly_xt_h').style.display=n?'':'none'; if(!n)$('ly_xt_o').innerHTML='';
-  $('d_ly_ds').innerHTML=LY.map((c,i)=>`<div class="lyr ${trongDoan(c)?'':'ngoai'}" data-i="${i}" title="${trongDoan(c)?'':'Nằm ngoài đoạn nhạc đang chọn – không hiện'}"><button class="b s" data-a="nghe" title="Nghe từ câu này">▶</button><input type="number" step="0.1" data-k="t0" title="Giây bắt đầu (trong bài)" value="${(+c.t0).toFixed(2)}"><input type="number" step="0.1" data-k="het" title="Giây tắt" value="${(+c.het).toFixed(2)}"><input type="text" data-k="chu" value="${esc(c.chu).replace(/"/g,'&quot;')}"><select data-k="kieu" title="Kiểu riêng cho câu này"><option value="">chung</option><option value="bung">01</option><option value="doc">03</option></select><button class="b s" data-a="xoa" title="Bỏ câu này">✕</button></div>`).join('');
+  $('d_ly_ds').innerHTML=LY.map((c,i)=>`<div class="lyr ${trongDoan(c)?'':'ngoai'}" data-i="${i}" title="${trongDoan(c)?'':'Nằm ngoài đoạn nhạc đang chọn – không hiện'}"><button class="b s" data-a="nghe" title="Nghe từ câu này">▶</button><input type="number" step="0.1" data-k="t0" title="Giây bắt đầu (trong bài)" value="${(+c.t0).toFixed(2)}"><input type="number" step="0.1" data-k="het" title="Giây tắt" value="${(+c.het).toFixed(2)}"><input type="text" data-k="chu" value="${esc(c.chu).replace(/"/g,'&quot;')}"><select data-k="kieu" title="Kiểu riêng cho câu này"><option value="">chung</option><option value="bung">01</option><option value="xep">02</option><option value="doc">03</option></select><button class="b s" data-a="xoa" title="Bỏ câu này">✕</button></div>`).join('');
   $('d_ly_ds').querySelectorAll('.lyr').forEach(e=>{ const i=+e.dataset.i,c=LY[i]; e.querySelector('select').value=c.kieu||'';
     e.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ const k=x.dataset.k; if(k=='t0'){const l=+x.value-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+x.value; if(c.het<=c.t0)c.het=c.t0+1;} else c[k]=k=='het'?+x.value:x.value; LY.sort((a,b)=>a.t0-b.t0); veLY(); luuLY(); });
     e.querySelector('[data-a=nghe]').onclick=()=>{ if(NCUR!=ND.file){NAU.src=tep('nhac/'+ND.file);NCUR=ND.file;} AU.pause(); const go=()=>{NAU.currentTime=Math.max(0,c.t0-0.3);NAU.play();}; NAU.readyState>0?go():NAU.addEventListener('loadedmetadata',go,{once:true}); };
@@ -1160,7 +1162,7 @@ function keoLY(ev,i,px){ ev.preventDefault(); ev.stopPropagation(); const e=ev.c
   e.onpointerup=e.onpointercancel=v=>{ e.onpointermove=e.onpointerup=e.onpointercancel=null; LSEL=i; if(v.type=='pointerup'&&Math.abs(d)>0.04){ const m=lyMoc(), tr=LY[i-1], sa=LY[i+1], lo=Math.max(m,tr?tr.het:m)-c.t0, hi=Math.min(m+TL.tong,sa?sa.t0:1e9)-c.het; d=Math.max(Math.min(0,lo),Math.min(Math.max(0,hi),d)); doiLY(c,d); LY.sort((a,b)=>a.t0-b.t0); LSEL=LY.indexOf(c); veLY(); luuLY(); } else veTL(); }; }
 function doiLY(c,d){ c.t0=+(c.t0+d).toFixed(2); c.het=+(c.het+d).toFixed(2); if(c.gio)c.gio=c.gio.map(g=>+(g+d).toFixed(2)); }
 function veLYE(){ const o=$('ly_ed'), c=LY[LSEL]; if(!c||!guiLY()){ o.innerHTML=''; return; } const m=lyMoc();
-  o.innerHTML=`<label style="flex:1 1 260px"><span>Câu ${LSEL+1} trong ${LY.length}</span><input type="text" id="le_c" value="${esc(c.chu).replace(/"/g,'&quot;')}"></label><label style="width:96px"><span>Hiện ở giây</span><input type="number" step="0.1" id="le_a" value="${(c.t0-m).toFixed(2)}"></label><label style="width:96px"><span>Tắt ở giây</span><input type="number" step="0.1" id="le_b" value="${(c.het-m).toFixed(2)}"></label><label style="width:130px"><span>Kiểu chữ</span><select id="le_k"><option value="">Theo kiểu chung</option><option value="bung">Bung từng từ</option><option value="doc">Chữ dọc</option></select></label><button class="b" id="le_n">▶ Nghe câu này</button><button class="b" id="le_x">Bỏ câu này</button><button class="b" id="le_h">Sửa cả bài, cỡ chữ</button>`;
+  o.innerHTML=`<label style="flex:1 1 260px"><span>Câu ${LSEL+1} trong ${LY.length}</span><input type="text" id="le_c" value="${esc(c.chu).replace(/"/g,'&quot;')}"></label><label style="width:96px"><span>Hiện ở giây</span><input type="number" step="0.1" id="le_a" value="${(c.t0-m).toFixed(2)}"></label><label style="width:96px"><span>Tắt ở giây</span><input type="number" step="0.1" id="le_b" value="${(c.het-m).toFixed(2)}"></label><label style="width:130px"><span>Kiểu chữ</span><select id="le_k"><option value="">Theo kiểu chung</option><option value="bung">Bung từng từ</option><option value="xep">Chữ đứng xếp dọc</option><option value="doc">Chữ dọc xoay ngang</option></select></label><button class="b" id="le_n">▶ Nghe câu này</button><button class="b" id="le_x">Bỏ câu này</button><button class="b" id="le_h">Sửa cả bài, cỡ chữ</button>`;
   $('le_k').value=c.kieu||''; const xong=()=>{ LY.sort((a,b)=>a.t0-b.t0); LSEL=LY.indexOf(c); veLY(); luuLY(); };
   $('le_c').onchange=()=>{ c.chu=$('le_c').value; xong(); }; $('le_k').onchange=()=>{ c.kieu=$('le_k').value; xong(); };
   $('le_a').onchange=()=>{ const t=+$('le_a').value+m, l=t-c.t0; if(c.gio)c.gio=c.gio.map(g=>+(g+l).toFixed(2)); c.t0=+t.toFixed(2); if(c.het<=c.t0)c.het=+(c.t0+1).toFixed(2); xong(); };
@@ -1206,12 +1208,14 @@ setTimeout(()=>{ const cv=$('d_doan_cv'); cv.addEventListener('pointerdown',batD
   setInterval(()=>{ if(ND&&NCUR==ND.file){ if(!NAU.paused&&NAU.currentTime>ND.st+ND.dai)NAU.pause(); veDoan(); $('d_doan_nghe').textContent=NAU.paused?'▶ Nghe đoạn này':'❚❚ Dừng'; }},120);},0);
 function moChonNhac(){ const c=document.querySelector('#t_nhac .card'); $('m_nhac_c').appendChild(c); $('m_nhac').classList.add('on');
   $('n_du').classList.add('on'); if(!NHAC.length)taiNhac(); else veNhac(); setTimeout(()=>$('n_tim').focus(),50);}
-function dongChonNhac(){ if(!$('m_nhac').classList.contains('on'))return; NAU.pause(); $('t_nhac').appendChild(document.querySelector('#m_nhac_c .card:not(#m_nhac_c)')||$('m_nhac_c').querySelector('.card')); $('m_nhac').classList.remove('on');}
+function dongChonNhac(){ chonNhacO.cho=null; if(!$('m_nhac').classList.contains('on'))return; NAU.pause(); $('t_nhac').appendChild(document.querySelector('#m_nhac_c .card:not(#m_nhac_c)')||$('m_nhac_c').querySelector('.card')); $('m_nhac').classList.remove('on');}
 function nutNhac(){ clearTimeout(nutNhac.t); nutNhac.t=setTimeout(taiDoan,400); const co=!!$('d_nhac').value.trim()&&!$('d_nn').checked; $('d_nhac_nghe').style.display=co?'':'none'; $('d_nhac_xoa').style.display=co?'':'none';}
 function boChonNhac(){ $('d_nhac').value=''; $('d_nhac_ten').textContent=''; NAU.pause(); TL=null; $('tl_card').style.display='none'; nutNhac();}
 async function ngheDangChon(){ if(!NHAC.length)await taiNhac(); const v=$('d_nhac').value.trim(); const r=NHAC.find(x=>x.id==v||x.file==v)||NHAC.find(x=>x.file.includes(v)); if(!r)return alert('Không tìm thấy bài này trong thư mục nhạc.'); ngheBai(r.file);
   $('d_nhac_nghe').textContent=(NCUR==r.file&&!NAU.paused)?'▶':'❚❚';}
-function dungBai(r){ $('d_nn').checked=false; $('d_nhac').disabled=false; $('d_nhac').value=r.id||r.file; $('d_nhac_ten').textContent='– '+(r.ten||r.file)+(r.bpm?' ('+Math.round(r.bpm)+' BPM, '+Math.round(r.dai||0)+'s)':''); NAU.pause(); TL=null; $('tl_card').style.display='none'; nutNhac();
+// chon nhac cho cong cu khac (Kieu phim, stop motion...) ngay tai cho, khong dung toi bai cua the Dung video
+function chonNhacO(id){ moChonNhac(); chonNhacO.cho=r=>{ const o=$(id); if(!o)return; const v=r.id||r.file; let x=[...o.options].find(y=>y.value==v); if(!x){ x=new Option((r.ten||r.file).slice(0,40),v); o.add(x); } o.value=v; o.dispatchEvent(new Event('change',{bubbles:true})); }; }
+function dungBai(r){ if(chonNhacO.cho){ const f=chonNhacO.cho; dongChonNhac(); return f(r); } $('d_nn').checked=false; $('d_nhac').disabled=false; $('d_nhac').value=r.id||r.file; $('d_nhac_ten').textContent='– '+(r.ten||r.file)+(r.bpm?' ('+Math.round(r.bpm)+' BPM, '+Math.round(r.dai||0)+'s)':''); NAU.pause(); TL=null; $('tl_card').style.display='none'; nutNhac();
   if($('m_nhac').classList.contains('on'))dongChonNhac(); else moTab('dung');}
 
 // ================= RAW
@@ -1319,7 +1323,7 @@ async function tachNen(){ if(!XCHON.size)return alert('Bấm ảnh bên trái đ
 
 // ================= KHUNG SO SANH TRUOC / SAU (dung chung)
 function veSoSanh(cv,o){ const a=o.truoc; if(!a)return; const box=cv.parentElement, W=Math.min(box.clientWidth||800,1100), iw=a.naturalWidth||a.width, ih=a.naturalHeight||a.height;
-  const H=Math.min(W*ih/iw, innerHeight*(o.cao||0.66)); cv.height=Math.round(H); cv.width=Math.round(H*iw/ih); const g=cv.getContext('2d'),w=cv.width,h=cv.height;
+  const H=Math.min(W*ih/iw, innerHeight*(o.cao||0.56)); cv.height=Math.round(H); cv.width=Math.round(H*iw/ih); const g=cv.getContext('2d'),w=cv.width,h=cv.height;
   g.drawImage(a,0,0,w,h);
   if(o.sau){ const x=o.chia*w; g.save(); g.beginPath(); g.rect(x,0,w-x,h); g.clip(); g.drawImage(o.sau,0,0,w,h); g.restore();
     g.fillStyle='#fff'; g.fillRect(x-1,0,2,h); g.font='600 12px Segoe UI'; g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(8,8,56,20); g.fillRect(w-48,8,40,20); g.fillStyle='#fff'; g.fillText('TRƯỚC',13,22); g.fillText('SAU',w-41,22); }
@@ -1334,7 +1338,7 @@ const taiAnh=src=>new Promise(r=>{const im=new Image(); im.onload=()=>r(im); im.
 let ACC=[],ACHON=[],CC='lut';
 const AN={truoc:null,sau:null,chia:0.5,kq:null,net:[],keo:null,phu:null,ar:1,lutCube:{}};
 const thanh=(id,ten,mn,mx,bc,gt,mo)=>`<label class="f"><span>${ten}: <b id="${id}_v">${gt}</b></span><input type="range" id="${id}" min="${mn}" max="${mx}" step="${bc}" value="${gt}" oninput="${id}_v.textContent=this.value;doiTuyChon()">${mo?`<span class="fmo">${mo}</span>`:''}</label>`;
-const oVid=()=>`<label class="f"><span>Tiêu đề (Anh)</span><input type="text" id="o_td" placeholder="vd TACTICAL MAID" value="${esc($('d_en').value)}"></label><label class="f"><span>Tiêu đề (Nhật)</span><input type="text" id="o_nh" placeholder="để trống = tự chọn" value="${esc($('d_jp').value)}"></label><label class="f"><span>Nhạc</span><select id="o_nhac"><option value="">Ngẫu nhiên</option>${$('d_nhac').value?`<option value="${esc($('d_nhac').value)}" selected>${esc($('d_nhac').value.slice(0,40))}</option>`:''}</select><span class="fmo">Muốn bài khác: chọn ở thẻ Dựng video, bước 2</span></label>`+thanh('o_dai','Độ dài (giây)',8,30,1,15,'')+`<label class="small"><input type="checkbox" id="o_nhap"> Bản nháp cho nhanh</label>`;
+const oVid=()=>`<label class="f"><span>Tiêu đề (Anh)</span><input type="text" id="o_td" placeholder="vd TACTICAL MAID" value="${esc($('d_en').value)}"></label><label class="f"><span>Tiêu đề (Nhật)</span><input type="text" id="o_nh" placeholder="để trống = tự chọn" value="${esc($('d_jp').value)}"></label><label class="f"><span>Nhạc</span><select id="o_nhac"><option value="">Ngẫu nhiên</option>${$('d_nhac').value?`<option value="${esc($('d_nhac').value)}" selected>${esc($('d_nhac').value.slice(0,40))}</option>`:''}</select><button class="b s" style="margin-top:5px" onclick="event.preventDefault();chonNhacO('o_nhac')">🎵 Chọn bài khác…</button></label>`+thanh('o_dai','Độ dài (giây)',8,30,1,15,'')+`<label class="small"><input type="checkbox" id="o_nhap"> Bản nháp cho nhanh</label>`;
 const gVid=()=>({tieu_de:$('o_td').value,nhat:$('o_nh').value,tk:$('d_tk').value.trim(),nhac:$('o_nhac').value,dai:+$('o_dai').value,nhap:$('o_nhap').checked});
 async function clipXoay(){ const r=await Promise.all([...new Set([TM.a,'clip lam edit'])].map(t=>api('/api/anh?thu_muc='+encodeURIComponent(t)))); if($('o_vid'))$('o_vid').innerHTML='<option value="">Các ảnh đã chọn bên trái</option>'+r.flatMap(x=>x.loi?[]:x.anh.filter(a=>a.clip)).map(a=>`<option value="${esc(a.p)}">${esc(a.file)}</option>`).join('');}
 // ================= TRUYEN TRANH: kho chuyen ngan (khung lon: 3 khung = khung 1, 4 = khung 4, 5 va 6 = khung 3)
@@ -1748,12 +1752,13 @@ async function taiVideo(){ let vs=await api('/api/video'); if(!Array.isArray(vs)
   const g=p=>p.replace(/\.mp4$/,'');
   $('k_list').innerHTML=vs.map((v,i)=>`<div class="card" data-i="${i}"><video preload="none" controls src="${tep(v.p)}" ${v.bia?`poster="${nho(g(v.p)+'_bia.jpg',360)}"`:''}></video>
     <div class="small" style="margin-top:6px;word-break:break-all" title="${esc(v.file)}"><b>${esc(v.file.replace(/\.mp4$/,'').replace(/_/g,' '))}</b></div><div class="mu small">${v.luc} · ${v.mb} MB${NKY[v.file]?` · <span style="color:#7fd48a">✔ ${esc(NKY[v.file].kenh)}${NKY[v.file].xem?' '+soV(NKY[v.file].xem)+' lượt xem':' đã đăng'}</span>`:''}</div>
-    <div class="act">${v.du_an?'<button class="b s p" data-a="sua" title="Mở lại đúng ảnh, nhạc, cài đặt và dòng thời gian đã dựng ra video này ở thẻ Dựng video">✏ Sửa tiếp</button>':''}<button class="b s" data-a="mo" title="Mở thư mục chứa video">📂 Mở</button>
+    <div class="act">${v.du_an?'<button class="b s p" data-a="sua" title="Mở lại đúng ảnh, nhạc, cài đặt và dòng thời gian đã dựng ra video này ở thẻ Dựng video">✏ Sửa tiếp</button>':''}<button class="b s" data-a="mo" title="Mở thư mục chứa video">📂 Mở</button><button class="b s" data-t="1" title="Caption, bìa, bản không nhạc, album…">⋯ Thêm</button><span class="thm">
       ${v.caption?'<button class="b s" data-a="tiktok" title="Chép 1 câu caption TikTok + hashtag để dán">📋 Caption TikTok</button><button class="b s" data-a="douyin" title="Chép câu Douyin + hashtag">📋 Douyin</button>':''}
       ${v.bia?`<a class="b s" href="${tep(g(v.p)+'_bia.jpg')}" target="_blank" title="Ảnh bìa">🖼 Bìa</a>`:''}
-      ${v.khong_nhac?`<a class="b s" href="${tep(g(v.p)+'_khong_nhac.mp4')}" target="_blank" title="Bản không nhạc – để gắn nhạc trong app TikTok">🔇 Không nhạc</a>`:''}${v.loai=='that'?`<button class="b s" data-a="album" title="Đưa video này vào Bộ sưu tập">📚 Album</button><button class="b s" data-a="dang" title="Ghi ngày đăng, lượt xem để so phong cách nào được xem nhiều">📈 ${NKY[v.file]?'Số liệu':'Đã đăng'}</button>`:''}<button class="b s" data-a="xoa" title="Đưa video + bìa, caption, bản không nhạc vào Thùng rác">🗑</button></div>
+      ${v.khong_nhac?`<a class="b s" href="${tep(g(v.p)+'_khong_nhac.mp4')}" target="_blank" title="Bản không nhạc – để gắn nhạc trong app TikTok">🔇 Không nhạc</a>`:''}${v.loai=='that'?`<button class="b s" data-a="album" title="Đưa video này vào Bộ sưu tập">📚 Album</button><button class="b s" data-a="dang" title="Ghi ngày đăng, lượt xem để so phong cách nào được xem nhiều">📈 ${NKY[v.file]?'Số liệu':'Đã đăng'}</button>`:''}</span><button class="b s" data-a="xoa" title="Đưa video + bìa, caption, bản không nhạc vào Thùng rác">🗑</button></div>
     <div class="mu small kqm"></div><div class="fdang"></div></div>`).join('')||'<span class="mu">Chưa có video.</span>';
   $('k_list').querySelectorAll('.card').forEach(c=>{ const v=vs[+c.dataset.i];
+    { const m=c.querySelector('[data-t]'); if(!c.querySelector('.thm').children.length)m.remove(); else m.onclick=()=>{ m.textContent=c.querySelector('.act').classList.toggle('mo')?'Thu gọn':'⋯ Thêm'; }; }
     c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.a; if(a=='mo')return moThuMuc(v.p); if(a=='dang')return formDang(v,c); if(a=='album')return vaoAlbum([v.p]);
       if(a=='xoa'){ if(!confirm('Đưa vào Thùng rác:\n'+v.file+'\n(kèm ảnh bìa, caption, bản không nhạc / bản nhẹ nếu có)\n\nKhôi phục được từ Thùng rác. Tiếp tục?'))return;
         const r=await api('/api/xoa_video',{p:v.p}); if(r.loi)return alert(r.loi); return taiVideo(); }

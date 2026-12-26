@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MAU = os.path.join(HERE, "models", "whisper-medium")
 GOI = os.path.join(HERE, "_goi_whisper")
 FD = r"C:\Windows\Fonts"
-KIEU = {"bung": "Chữ to bung từng từ", "sau": "Chữ nằm sau mô hình", "doc": "Chữ dọc hai bên", "dai": "Dải màu trên dưới"}
+KIEU = {"bung": "Chữ to bung từng từ", "sau": "Chữ nằm sau mô hình", "doc": "Chữ dọc hai bên", "xep": "Chữ đứng xếp từ trên xuống", "dai": "Dải màu trên dưới"}
 TAT = ["sau", "dai"]  # nguoi dung tat 02 (2026-12-22: dau mo hinh che mat chu) va 04 (2026-12-25: dai mau tren duoi); ham van giu, plan cu ghi 2 kieu nay thi ve bang chu bung
 
 
@@ -299,6 +299,33 @@ class Lyric:
                         o["chu"].append({"sp": sp, "x": cx - pad - cw / 2 + sp.shape[1] / 2, "y": y - pad + sp.shape[0] / 2,
                                          "t": t, "dx": 0, "dy": -0.35 * s, "goc": 0})
                         y += s * 1.08
+            elif self.kieu == "xep":                 # chu Latin dung thang, moi chu cai 1 hang, cot trai truoc roi cot phai
+                hoa = [dict(w, chu=w["chu"].upper()) for w in tu]
+                f0 = _font(100, False)
+                def do(ch): b = f0.getbbox(ch); return b[1], b[3] - b[1]
+                def dai(ws): return sum(max(do(ch)[1], 22) + 13 for w in ws for ch in w["chu"]) + 42 * (len(ws) - 1)
+                def chia(q):                         # chia tu thanh q cot lien tiep, cot dai nhat ngan nhat
+                    if q == 1 or len(hoa) == 1: return [hoa]
+                    import itertools
+                    return min(([hoa[a:b] for a, b in zip((0,) + c_, c_ + (len(hoa),))] for c_ in itertools.combinations(range(1, len(hoa)), min(q, len(hoa)) - 1)), key=lambda x: max(map(dai, x)))
+                cao = H * 0.64 * min(m, 1.1)
+                cot = chia(2)
+                s = min(150 * k * m, 100 * cao / max(map(dai, cot)))
+                if s < 92 * k * m and len(hoa) > 2:                       # cau dai: 2 cot sat nhau moi ben de chu khong be qua
+                    c4 = chia(4)
+                    s4 = min(104 * k * m, 100 * cao / max(map(dai, c4)))
+                    if s4 > s * 1.12: cot, s = c4, s4
+                X = {1: (0.13,), 2: (0.13, 0.87), 3: (0.10, 0.23, 0.88), 4: (0.10, 0.225, 0.775, 0.90)}[len(cot)]
+                for q, ws in enumerate(cot):
+                    y = H * (0.13 + 0.035 * (q % 2))
+                    for w in ws:
+                        for j, ch in enumerate(w["chu"]):
+                            sp, pad, cw = self._sprite(ch, s)
+                            tr, ca = (v * s / 100 for v in do(ch))
+                            o["chu"].append({"sp": sp, "x": W * X[q] - pad - cw / 2 + sp.shape[1] / 2, "y": y - tr - pad + sp.shape[0] / 2,
+                                             "t": w["t0"] + 0.035 * j, "dx": 0, "dy": -0.35 * s, "goc": 0})
+                            y += max(ca, 0.22 * s) + 0.13 * s
+                        y += 0.42 * s
             else:
                 n = len(tu)
                 nua = (n + 1) // 2 if n > 2 else n
@@ -377,13 +404,13 @@ class Lyric:
             if kieu == "sau" and mat_na is not None:
                 g = v[mat_na[y0:y1:4, x0:x1:4] < 0.5]
                 v = g if g.size else v
-            elif kieu == "doc":               # 2 cot: chi do 2 mep
+            elif kieu in ("doc", "xep"):               # 2 cot: chi do 2 mep
                 v = f[y0:y1:4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]].mean(2)
             c["toi"] = float(np.median(v)) > 150
             c["m"], c["tm"], c["o"] = float(c["toi"]), t, (x0, x1, y0, y1)
         else:                                      # sang anh khac ma nen duoi chu doi han thi chu doi mau theo (co do tre de khong nhap nhay), chuyen mem 0.2 giay
             a0, a1, b0, b1 = c["o"]
-            v = f[::4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]][b0 // 4:b1 // 4].mean(2) if kieu == "doc" else f[b0:b1:4, a0:a1:4].mean(2)
+            v = f[::4, np.r_[0:self.W // 5, self.W * 4 // 5:self.W]][b0 // 4:b1 // 4].mean(2) if kieu in ("doc", "xep") else f[b0:b1:4, a0:a1:4].mean(2)
             x = float(np.median(v))
             can = x > 150 if (x < 100 or x > 185) else c["toi"]
             c["cho"] = c.get("cho", 0.0) + abs(t - c["tm"]) if can != c["toi"] else 0.0

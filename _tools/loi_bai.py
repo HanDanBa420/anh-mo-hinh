@@ -16,7 +16,7 @@ def sach(ds):
         except (KeyError, TypeError, ValueError): continue
         x = {"chu": str(c.get("chu") or "")[:300], "t0": max(0, t), "het": max(h, t + .1)}
         if isinstance(c.get("gio"), list): x["gio"] = [round(float(g), 2) for g in c["gio"][:200]]
-        if c.get("kieu") in ("bung", "doc"): x["kieu"] = c["kieu"]
+        if c.get("kieu") in ("bung", "doc", "xep"): x["kieu"] = c["kieu"]
         r.append(x)
     return sorted(r, key=lambda c: c["t0"])
 def lay(f):
