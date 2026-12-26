@@ -22,6 +22,7 @@ CAN_GOI = {"Dựng video": ["numpy", "PIL", "cv2", "imageio_ffmpeg", "rembg"], "
            "Tách nền / Xóa vật": ["numpy", "PIL", "cv2", "onnxruntime", "rembg", "scipy"],
            "Học LUT từ mẫu": ["sklearn"]}
 JOBS, LOCK = {}, threading.Lock()
+NHO_MP, KHOA_MP = {}, threading.Lock()          # xem truoc mau phim
 DU_PHONG = os.path.join(TOOLS, "_du_phong")   # imageio_ffmpeg du phong (dung ffmpeg co san) khi chua cai goi
 MAT_TAY = os.path.join(ROOT, "_work", "mat_tay.json")   # vi tri mat cham tay, luu lai cho lan sau
 NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -765,6 +766,11 @@ def cong_cu(d):
         cmds = [[PY, T("anh_3d.py"), "@" + lp, "--kieu", k, "--luc", str(min(max(float(tc.get("luc") or 1), .3), 1.6)), "--chu=" + str(tc.get("chu", ""))[:24], "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")),
                  "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai") or 15), 6), 40))] + (["--nhap"] if tc.get("nhap") else [])]
         ra = [DIRS["video"]]
+    elif ten == "mau_phim":
+        if not fs:
+            raise ValueError("Chọn ít nhất 1 ảnh")
+        cmds = [[PY, T("mau_phim.py"), "--kieu", tc.get("kieu") if tc.get("kieu") in ("trailer", "am", "toi", "lo") else "trailer", "--manh", str(min(max(float(tc.get("manh") or 1), .1), 1)), "--toi", str(min(max(float(tc.get("toi", 1)), 0), 1.3))] + fs[i:i + 20] for i in range(0, len(fs), 20)]
+        ra = [os.path.join(KQ, "chinh anh")]
     elif ten == "phim":
         if len(fs) < 3:
             raise ValueError("Chọn ít nhất 3 ảnh, nên từ 6 ảnh trở lên")
@@ -882,6 +888,29 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _mau_phim(self, fp, q):
+        import mau_phim, video_nho
+        from PIL import Image
+        c = min(max(int(q.get("w") or 1000), 120), 1400)
+        st = os.stat(fp)
+        k = (fp, st.st_mtime_ns, st.st_size, c)
+        with KHOA_MP:                               # 4 o xem thu goi cung luc: chi tim mo hinh 1 lan
+            if k not in NHO_MP:
+                if len(NHO_MP) > 40:
+                    NHO_MP.clear()
+                NHO_MP[k] = video_nho.doc(fp, c)
+            im, t = NHO_MP[k], mau_phim.tam(fp)
+        o = mau_phim.loc(im, t, q["kieu"], min(max(float(q.get("manh") or 1), .1), 1), min(max(float(q.get("toi") or 1), 0), 1.3))
+        h = io.BytesIO()
+        Image.fromarray(o).save(h, "JPEG", quality=90)
+        b = h.getvalue()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(b)
+
     def _tep(self, fp):
         size = os.path.getsize(fp)
         ctype = mimetypes.guess_type(fp)[0] or "application/octet-stream"
@@ -967,6 +996,12 @@ class H(BaseHTTPRequestHandler):
                             "so_anh": dem_anh(os.path.join(tm, f) for f in os.listdir(tm))[0]})
             elif u.path == "/api/nhac":
                 self._json(ds_nhac())
+            elif u.path == "/mau_phim":                 # xem truoc bo loc mau phim (anh nho, khong luu)
+                import mau_phim
+                fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
+                if not fp or not os.path.isfile(fp) or q.get("kieu") not in mau_phim.TINH:
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                self._mau_phim(fp, q)
             elif u.path == "/api/du_an":
                 self._json(ds_du_an())
             elif u.path == "/api/du_an_mo":

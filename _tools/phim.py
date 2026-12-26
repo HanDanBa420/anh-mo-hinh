@@ -8,7 +8,7 @@ Plan: {"kieu_anh": "tinh" (mac dinh, giu nguyen tam anh) | "3d" (tach lop), "ra"
 import os, sys, json, types
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
-import video_nho as V, anh_3d as A3, beat as BT, clip_edit as CE, title_card as TC, lut as LUT
+import video_nho as V, anh_3d as A3, beat as BT, clip_edit as CE, title_card as TC, lut as LUT, mau_phim as MP
 W, H = V.W, V.H; GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); em = A3.em
 # nen: do sang nen xa mo hinh, quang sang sau lung, mau nen; mh: moi truong, den chinh, huong den, mau den; LUT + do manh; mo nen
 SANG = {"trailer": dict(nen=.13, quang=.40, mn=(.84, .95, 1.03), mt=.50, den=.62, huong=(-.75, -.45, .5), md=(1.05, 1., .94), lut="G", lm=.55, mo=5),
@@ -40,9 +40,6 @@ class Canh(A3.Canh):
         while luc > .15 and max(s.lo(s.cam(di, x, luc)) for x in (0, .5, 1)) > .02: luc *= .9
         return luc
 
-# anh tinh: sang giua, sang ria, ban kinh vung sang (theo be rong khung), gamma, mau, LUT + do manh
-TINH = {"trailer": (.90, .26, .95, 1.45, (.93, .99, 1.05), "G", .55), "am": (.98, .50, 1.10, 1.20, (1.05, .97, .86), "D", .25),
-        "toi": (.68, .045, .56, 1.55, (.94, .98, 1.05), "I", .35), "lo": (1.0, .24, 1.05, 1.45, (.95, .99, 1.05), "I", .35)}
 class CanhTinh:
     """giu nguyen tam anh (khong tach mo hinh, khong ve nen): chi chinh sang + mau ca tam, zoom cham quanh mat"""
     def __init__(s, path, tam=None, sang="trailer", mat=None):
@@ -51,11 +48,8 @@ class CanhTinh:
         if tam: x, y, r = tam; s.cw = min(r * w, w, h * W / H); s.cx, s.cy = x * w, y * h; s.dx, s.dy = s.cx, s.cy
         else: s.cw = min(w, h * W / H); s.cx = ((b[0] + b[2]) / 2 if b else .5) * w; s.cy = h / 2; s.dx, s.dy = (d[0] * w, d[1] * h) if d else (s.cx, h * .3)
         s.ch = s.cw * H / W; s.cx = float(np.clip(s.cx, s.cw / 2, w - s.cw / 2)); s.cy = float(np.clip(s.cy, s.ch / 2, h - s.ch / 2)); s.dx = float(np.clip(s.dx, s.cx - s.cw / 2, s.cx + s.cw / 2))
-        a, z, bk, gm, mau, l, lm = TINH[sang]; X = I[int(max(s.cy - s.ch * .35, 0)):int(s.cy + s.ch * .35), int(max(s.cx - s.cw * .35, 0)):int(s.cx + s.cw * .35)]; v = float(np.percentile(X.max(2), 60)) / 255
-        if v < .62: q = np.clip((.62 - v) / .42, 0, 1); gm += (.80 - gm) * q; a *= 1 + .18 * q; z = z * (1 + .5 * q)       # anh von toi san: bot keo toi, khong thi den sam
-        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); gy = s.cy if tam else .55 * s.dy + .45 * s.cy
-        g = np.exp(-(((xx - s.cx) / (bk * s.cw)) ** 2 + ((yy - gy) / (bk * s.cw * 1.45)) ** 2)); g = z + (a - z) * g
-        s.I = LUT.apply(np.clip((I.astype(np.float32) / 255) ** gm * g[..., None] * np.float32(mau) * 255, 0, 255).astype(np.uint8), l, lm)
+        X = I[int(max(s.cy - s.ch * .35, 0)):int(s.cy + s.ch * .35), int(max(s.cx - s.cw * .35, 0)):int(s.cx + s.cw * .35)]
+        s.I = MP.to(I, sang, s.cx, s.cy if tam else .55 * s.dy + .45 * s.cy, s.cw, X)
     def cam(s, di, u, luc, nhanh=False):
         e = 1 - (1 - u) ** 2.2 if nhanh else .55 * u + .45 * em(u); return 1 + .10 * luc * (1 - e if di in ("lui", "trai") else e)       # khong lia, khong nang: chi zoom vao / ra
     def vua(s, di, luc): return min(luc, 1.2)
