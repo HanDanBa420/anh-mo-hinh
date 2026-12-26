@@ -577,7 +577,8 @@ def tao_plan(d, xem_truoc=None):
     if d.get("co_tieu_de"):
         plan["co_tieu_de"] = float(d["co_tieu_de"])
     if (d.get("lyric") or {}).get("cau"):
-        plan["lyric"] = {"kieu": d["lyric"].get("kieu") or "bung", "cau": d["lyric"]["cau"], "co": float(d["lyric"].get("co") or 1)}
+        plan["lyric"] = {"kieu": d["lyric"].get("kieu") or "bung", "cau": d["lyric"]["cau"], "co": float(d["lyric"].get("co") or 1),
+                         "canh": d["lyric"].get("canh") if d["lyric"].get("canh") in ("giua", "cheo") else ""}
     if d.get("caption_tiktok"):
         plan["caption"] = {"tiktok": [x for x in d["caption_tiktok"].splitlines() if x.strip()], "douyin": []}
     # dong thoi gian chinh tay

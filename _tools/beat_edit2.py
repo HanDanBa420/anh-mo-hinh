@@ -809,7 +809,7 @@ def main(plan_path):
         # bo cau bat dau khi tieu de con hien (khong de chu nhay ra giua cau) va cau qua ngan
         cs = [c for c in cs if c["tu"][0]["t0"] >= t_lyric - 0.15 and c["het"] - c["tu"][0]["t0"] >= 0.5]
         if cs:
-            lyric = LYR.Lyric(cs, plan["lyric"].get("kieu") or "bung", W, H, co=plan["lyric"].get("co", 1.0))
+            lyric = LYR.Lyric(cs, plan["lyric"].get("kieu") or "bung", W, H, co=plan["lyric"].get("co", 1.0), canh=plan["lyric"].get("canh") or "")
         print("Lyric: %d cau (bo %d cau nam duoi tieu de / ngoai video)" % (len(cs), len(plan["lyric"]["cau"]) - len(cs)))
     leaks = []      # (t0, t1, frames)
     lp = plan.get("lop_phu", True)   # mac dinh: bat vet sang (nguoi dung chon 2026-12-10)

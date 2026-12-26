@@ -204,7 +204,8 @@ def _em(p):
 
 
 class Lyric:
-    def __init__(self, cau, kieu="bung", W=1080, H=1920, mau_dai=(138, 20, 24), xuoc=True, co=1.0):
+    def __init__(self, cau, kieu="bung", W=1080, H=1920, mau_dai=(138, 20, 24), xuoc=True, co=1.0, canh=""):
+        self.canh = canh                                    # cot chu doc: '' = tren | giua | cheo (trai goc duoi, phai goc tren)
         self.co = min(max(float(co or 1), 0.4), 1.6)       # co chu chung (1 = mac dinh)
         self.W, self.H, self.kieu, self.mau_dai = W, H, kieu, mau_dai
         self.k = W / 1080.0
@@ -215,6 +216,7 @@ class Lyric:
         self.dang, self.cau = None, []
         for i, c in enumerate(cau):
             self.kieu = c.get("kieu") if c.get("kieu") in KIEU else kieu        # moi cau co the co kieu rieng
+            self.canh = c.get("canh", canh)
             self.kieu = "bung" if self.kieu in TAT else self.kieu
             self.cau.append(dict(self._xep(c, i), kieu=self.kieu))
 
@@ -316,6 +318,7 @@ class Lyric:
                     s4 = min(104 * k * m, 100 * cao / max(map(dai, c4)))
                     if s4 > s * 1.12: cot, s = c4, s4
                 X = {1: (0.13,), 2: (0.13, 0.87), 3: (0.10, 0.23, 0.88), 4: (0.10, 0.225, 0.775, 0.90)}[len(cot)]
+                if self.canh == "cheo" and len(cot) in (2, 4): X = X[len(cot) // 2:] + X[:len(cot) // 2]      # cheo goc: doc goc tren phai truoc, roi goc duoi trai
                 for q, ws in enumerate(cot):
                     y = H * (0.13 + 0.035 * (q % 2))
                     for w in ws:
@@ -344,6 +347,23 @@ class Lyric:
                                              "dx": 0, "dy": -0.35 * s, "goc": 0})
                             y += cw
                         y += self.d.textlength(" ", font=f)
+            if self.canh in ("giua", "cheo"):
+                for ben in (0, 1):                   # doi ca nhom cot moi ben theo mep muc that
+                    q = [x for x in o["chu"] if (x["x"] > W / 2) == bool(ben)]
+                    if not q:
+                        continue
+                    mep = []
+                    for x in q:
+                        h = np.flatnonzero(x["sp"].max(1) > 60)
+                        if h.size:
+                            y0 = x["y"] - x["sp"].shape[0] / 2
+                            mep += [y0 + h[0], y0 + h[-1]]
+                    if not mep:
+                        continue
+                    a, b = min(mep), max(mep)
+                    d = H * 0.48 - (a + b) / 2 if self.canh == "giua" else H * 0.07 - a if ben else H * 0.86 - b
+                    for x in q:
+                        x["y"] += d
         return o
 
     def lop(self, t):
@@ -483,7 +503,7 @@ def mo(cau, lech=0.0):
         if len(g) != len(cs) or abs(g[0] - t0) > 0.02 or g[-1] >= het:
             b = min(0.4, 0.65 * (het - t0) / len(cs))
             g = [t0 + b * i for i in range(len(cs))]
-        out.append({"tu": [{"chu": x, "t0": a, "t1": a + 0.2} for x, a in zip(cs, g)], "het": het, "kieu": c.get("kieu")})
+        out.append({"tu": [{"chu": x, "t0": a, "t1": a + 0.2} for x, a in zip(cs, g)], "het": het, "kieu": c.get("kieu"), **({"canh": c["canh"]} if "canh" in c else {})})
     return sorted(out, key=lambda c: c["tu"][0]["t0"])
 
 
