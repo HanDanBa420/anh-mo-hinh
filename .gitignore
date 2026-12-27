@@ -35,7 +35,7 @@
 !/_work/plan_*.json
 
 # huong dan dan vao muc Chat
-!/chat claude/
+!/ghi chu/
 
 __pycache__/
 *.pyc

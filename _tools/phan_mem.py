@@ -168,7 +168,8 @@ def _tep_nhom(n):
     if n[4]:
         fp = os.path.join(ROOT, n[4][0])
         if os.path.isdir(fp):
-            out += [os.path.join(fp, x) for x in os.listdir(fp) if re.match(n[4][1], x, re.I) and os.path.isfile(os.path.join(fp, x))]
+            for g in [fp] + ([os.path.join(fp, x) for x in ("demo", "nhap")] if n[4][0] == "ket qua/video" else []):
+                out += [os.path.join(g, x) for x in (os.listdir(g) if os.path.isdir(g) else []) if re.match(n[4][1], x, re.I) and os.path.isfile(os.path.join(g, x))]
     return [x for x in out if trong_root(x)]
 
 
@@ -216,11 +217,19 @@ def san_pham(loai, toi_da=300):
     return sorted(r, key=lambda x: -x["luc"])[:toi_da]
 
 
+def tep_video():
+    """[(thu muc, ten)] video da dung: ngay trong 'ket qua/video' va cac ngan con (demo, nhap, highlight game)"""
+    g = DIRS["video"]
+    if not os.path.isdir(g):
+        return []
+    ds = [g] + [os.path.join(g, x) for x in sorted(os.listdir(g)) if os.path.isdir(os.path.join(g, x))]
+    return [(d, f) for d in ds for f in os.listdir(d) if f.lower().endswith(".mp4") and not re.search("_khong_nhac|_khong_tieng|_nhe", f)]
+
+
 def trang_nha():
     """thu vua lam gan day + anh moi trong thu muc lam viec"""
-    d = DIRS["video"]
-    v = [f for f in os.listdir(d) if f.lower().endswith(".mp4") and "_khong_nhac" not in f and "_nhe" not in f] if os.path.isdir(d) else []
-    gan = [{"p": tuong_doi(os.path.join(d, f)), "f": f, "loai": "video", "luc": os.path.getmtime(os.path.join(d, f)), "xem": tuong_doi(os.path.join(d, f[:-4] + "_bia.jpg")) if os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")) else None} for f in v] + san_pham("")
+    v = tep_video()
+    gan = [{"p": tuong_doi(os.path.join(d, f)), "f": f, "loai": "video", "luc": os.path.getmtime(os.path.join(d, f)), "xem": tuong_doi(os.path.join(d, f[:-4] + "_bia.jpg")) if os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")) else None} for d, f in v] + san_pham("")
     a = []
     for g, con, fs in os.walk(DIRS["anh"]):
         a += [{"p": tuong_doi(os.path.join(g, f)), "f": f, "tm": tuong_doi(g), "luc": os.path.getmtime(os.path.join(g, f))} for f in fs if f.lower().endswith(EXT_ANH)]
@@ -371,18 +380,16 @@ def ds_nhac():
 
 
 def ds_video():
-    d = DIRS["video"]
-    fs = [f for f in os.listdir(d) if f.lower().endswith(".mp4") and "_khong_nhac" not in f and "_nhe" not in f] if os.path.isdir(d) else []
-    fs.sort(key=lambda f: -os.path.getmtime(os.path.join(d, f)))
+    fs = sorted(tep_video(), key=lambda x: -os.path.getmtime(os.path.join(*x)))
     return [{"file": f, "p": tuong_doi(os.path.join(d, f)),
              "mb": round(os.path.getsize(os.path.join(d, f)) / 1e6, 1),
              **thong_tin_video(f),
              "bia": os.path.isfile(os.path.join(d, f[:-4] + "_bia.jpg")),
              "caption": os.path.isfile(os.path.join(d, f[:-4] + "_caption.txt")),
              "du_an": os.path.isfile(os.path.join(DU_AN_VIDEO, f[:-4] + ".json")),
-             "loai": "nhap" if "_NHAP" in f else ("demo" if re.search(r"^(DEMO|TEST|MAU)_|_thu(_|\.|$)|_thu_", f) else "that"),
+             "loai": "nhap" if "_NHAP" in f else ("demo" if os.path.basename(d) == "demo" or re.search(r"^(DEMO|TEST|MAU)_|_thu(_|\.|$)|_thu_", f) else "that"),
              "khong_nhac": os.path.isfile(os.path.join(d, f[:-4] + "_khong_nhac.mp4")),
-             "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for f in fs[:300]]
+             "luc": time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(os.path.join(d, f))))} for d, f in fs[:300]]
 
 
 NHAT_KY = os.path.join(ROOT, "_work", "nhat_ky_dang.json")      # {ten video: {ngay, kenh, xem, thich, giu, phong_cach, bpm, dai}}
@@ -1298,7 +1305,7 @@ class H(BaseHTTPRequestHandler):
                 self._json({"id": chay("sao_luu", [PY, os.path.join(TOOLS, "sao_luu.py"), o["dich"], "--nhom", ",".join(nh)], ten="Sao lưu ra ổ " + o["o"])})
             elif u.path == "/api/xoa_video":
                 fp = trong_root(os.path.join(ROOT, d.get("p", "")))
-                if not fp or not fp.lower().endswith(".mp4") or os.path.normcase(os.path.dirname(os.path.abspath(fp))) != os.path.normcase(os.path.abspath(DIRS["video"])):
+                if not fp or not fp.lower().endswith(".mp4") or os.path.normcase(os.path.abspath(DIRS["video"])) not in (os.path.normcase(os.path.dirname(os.path.abspath(fp))), os.path.normcase(os.path.dirname(os.path.dirname(os.path.abspath(fp))))):
                     return self._json({"loi": "Chỉ xóa được video trong ket qua/video"}, 400)
                 st = fp[:-4]
                 ds = [x for x in (fp, st + "_khong_nhac.mp4", st + "_nhe.mp4", st + "_bia.jpg", st + "_caption.txt",

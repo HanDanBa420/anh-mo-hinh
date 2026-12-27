@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageOps
 import imageio_ffmpeg
 
 ROOT = r"G:\anh mo hinh"
-GOC = os.path.join(ROOT, "goc")
+GOC = os.path.join(ROOT, "anh goc RAW")
 OUT = os.path.join(ROOT, "ket qua")
 PRESET = os.path.join(ROOT, "preset")
 ff = imageio_ffmpeg.get_ffmpeg_exe()
