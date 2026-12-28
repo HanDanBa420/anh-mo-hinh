@@ -730,7 +730,22 @@ def vung_sang(L):
                 ra.append({"k": "da", "v": P, "ca": 1})
         elif v.get("k") in ("tron", "vuong", "co") and len(v.get("a") or []) == 4:
             ra.append({"k": v["k"], "a": [so(x) for x in v["a"]], "ca": 1 if v.get("ca") else 0})
+            if v["k"] == "co" and v.get("p"):          # net co that (sua phan tach mo hinh)
+                ra[-1].update(p=[[so(a), so(b)] for a, b in v["p"][:3000]], w=so(v.get("w") or .01))
+        elif v.get("k") == "den" and len(v.get("a") or []) == 2:       # cho spotlight roi vao
+            ra.append({"k": "den", "a": [so(x) for x in v["a"]]})
     return ra
+
+
+def ghi_vung(L):
+    """cac cho nguoi dung bam tren anh: dai qua nen gui cho cong cu qua file"""
+    vf = os.path.join(ROOT, "_work", "phat_sang_%d.json" % int(time.time() * 1000))
+    for cu in os.listdir(os.path.dirname(vf)):
+        if re.match(r"phat_sang_\d+\.json$", cu) and time.time() - os.path.getmtime(os.path.join(ROOT, "_work", cu)) > 86400:
+            os.remove(os.path.join(ROOT, "_work", cu))
+    with open(vf, "w", encoding="utf-8") as h:
+        json.dump(vung_sang(L), h)
+    return vf
 
 
 def cong_cu(d):
@@ -756,6 +771,8 @@ def cong_cu(d):
             c = [PY, T("bo_cuc.py"), f, "--ti_le", tc.get("ti_le", "9:16"), "--vi_tri", tc.get("vi_tri", "tu_dong")]
             if str(tc.get("xoay", "")).strip():
                 c += ["--xoay", str(float(tc["xoay"]))]
+            if re.fullmatch(r"\d+(,\d+)*", str(tc.get("xuat") or "")) and f == fs[0]:
+                c += ["--xuat", tc["xuat"]]
             cmds.append(c)
         ra = [os.path.join(KQ, "bo cuc")]
     elif ten == "spotlight":
@@ -763,11 +780,9 @@ def cong_cu(d):
         os.makedirs(od, exist_ok=True)
         for f in fs:
             st = os.path.splitext(os.path.basename(f))[0]
-            mn = os.path.join(DIRS["tach_nen"], st + "_mat_na.png")
-            if not os.path.isfile(mn):
-                cmds.append([PY, T("tach_nen.py"), f, "--giu_de"])
-            cmds.append([PY, T("spotlight.py"), f, mn, os.path.join(od, st + "_spotlight.jpg"),
-                         "--mo", str(tc.get("mo", 0.3)), "--toi", str(tc.get("toi", 0.42))])
+            cmds.append([PY, T("spotlight.py"), f, "chung", os.path.join(od, st + "_spotlight.jpg"),
+                         "--mo", str(tc.get("mo", 0.3)), "--toi", str(tc.get("toi", 0.42))]
+                        + (["--vung_file", ghi_vung(tc["vung"])] if f == fs[0] and tc.get("vung") else []))
         ra = [od]
     elif ten in ("phat_sang", "keo_vet"):
         vf = ""
@@ -775,23 +790,21 @@ def cong_cu(d):
             c = [PY, T("hau_ky.py"), ten, f]
             if ten == "phat_sang":
                 if not vf:                      # danh sach vung (o tron, o vuong, mang bam chon) dai: gui qua file
-                    vf = os.path.join(ROOT, "_work", "phat_sang_%d.json" % int(time.time() * 1000))
-                    for cu in os.listdir(os.path.dirname(vf)):
-                        if re.match(r"phat_sang_\d+\.json$", cu) and time.time() - os.path.getmtime(os.path.join(ROOT, "_work", cu)) > 86400:
-                            os.remove(os.path.join(ROOT, "_work", cu))
-                    with open(vf, "w", encoding="utf-8") as h:
-                        json.dump(vung_sang(tc.get("vung")), h)
+                    vf = ghi_vung(tc.get("vung"))
                 c += ["--vung_file", vf]
                 if tc.get("mau"):
                     c += ["--mau", tc["mau"]]
                 c += ["--manh", str(tc.get("manh", 1.0))]
             else:
                 c += ["--goc", str(tc.get("goc", 0)), "--dai", str(tc.get("dai", 0.08))]
+                if f == fs[0] and tc.get("vung"):       # cho bam sua chi dung cho anh dang xem (anh so 1)
+                    c += ["--vung_file", ghi_vung(tc["vung"])]
             cmds.append(c)
         ra = [os.path.join(KQ, "hau ky")]
     elif ten == "doi_nen":
         for f in fs:
-            cmds.append([PY, T("doi_nen.py"), f, "--nen", tc.get("nen", "studio")])
+            cmds.append([PY, T("doi_nen.py"), f, "--nen", tc.get("nen", "studio")]
+                        + (["--vung_file", ghi_vung(tc["vung"])] if f == fs[0] and tc.get("vung") else []))
         ra = [os.path.join(KQ, "doi nen")]
     elif ten == "poster":
         if not fs:
@@ -1147,6 +1160,12 @@ class H(BaseHTTPRequestHandler):
                     xy = [] if q["can"] == "tu" else [float(t) for t in q["can"].split(",")[:2]]
                     return self._json(quy_trinh.do_can(fp, *xy))
                 self._json(quy_trinh.do(fp))      # khong giu KHOA_QT: anh van hien trong luc tim mo hinh
+            elif u.path == "/tong_xem":                 # xem truoc chinh cung tong: truoc | sau
+                import xem_cc
+                a, b = (trong_root(os.path.join(ROOT, unquote(q.get(x, "")))) for x in ("chuan", "p"))
+                if not (a and b and os.path.isfile(a) and os.path.isfile(b)):
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                self._anh(xem_cc.dong_tong(a, b, min(max(float(q.get("manh") or .8), 0), 1)))
             elif u.path == "/mau_phim":                 # xem truoc bo loc mau phim (anh nho, khong luu)
                 import mau_phim
                 fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
@@ -1415,6 +1434,22 @@ class H(BaseHTTPRequestHandler):
                 if not fp or not os.path.isfile(fp):
                     return self._json({"loi": "không thấy ảnh"}, 404)
                 self._phat_sang(fp, d)
+            elif u.path == "/api/xem_cc":              # xem truoc ngay: spotlight, vet, doi nen, bo cuc, lam net
+                fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
+                if not fp or not os.path.isfile(fp):
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                import xem_cc
+                tc = d.get("tuy_chon") or {}
+                if d.get("ten") == "bo_cuc":
+                    x = str(tc.get("xoay") or "").strip()
+                    tl = tc.get("ti_le") if re.fullmatch(r"\d+:\d+", str(tc.get("ti_le"))) else "9:16"
+                    vt = tc.get("vi_tri") if tc.get("vi_tri") in ("giua", "trai", "phai") else "tu_dong"
+                    self._json(xem_cc.bo_cuc(fp, tl, vt, float(x) if x else None))
+                elif d.get("ten") == "lam_net":
+                    self._anh(xem_cc.lam_net(fp, float(d["x"]), float(d["y"]), tc.get("mau") if tc.get("mau") in ("that", "anime", "tron") else "that"))
+                else:
+                    b, dau = xem_cc.lam(fp, d.get("ten"), tc, vung_sang(d.get("vung")), min(max(int(d.get("w") or 1000), 200), 2200))
+                    self._json({"anh": "data:image/jpeg;base64," + __import__("base64").b64encode(b).decode(), "dau": dau})
             elif u.path == "/api/tach_tay":             # tach nen tu chon vung: khoanh, to giu / bo
                 fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
                 if not fp or not os.path.isfile(fp):

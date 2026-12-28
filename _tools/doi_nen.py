@@ -37,6 +37,10 @@ def soft_alpha(img):
     if CS._sess is None:
         CS.cutout(img.resize((64, 64)))          # khoi tao phien AI
     m = np.asarray(remove(img, session=CS._sess, only_mask=True)).astype(np.float32) / 255
+    return gon(m)
+
+
+def gon(m):
     a = np.clip((m - 0.08) / 0.84, 0, 1)
     # bo dom nho le (nhieu) ben ngoai mo hinh
     n, lab, st, _ = cv2.connectedComponentsWithStats((a > 0.5).astype(np.uint8))
@@ -251,6 +255,7 @@ def main():
     ap.add_argument("--mau", default="tu_dong")
     ap.add_argument("--bong", type=float, default=0.6)
     ap.add_argument("--ra", default=None)
+    ap.add_argument("--vung_file", default="")
     a = ap.parse_args()
     files = [a.vao] if os.path.isfile(a.vao) else [os.path.join(a.vao, f) for f in sorted(os.listdir(a.vao))
                                                      if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
@@ -258,7 +263,12 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     for f in files:
         img = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
-        alpha = soft_alpha(img)
+        import mat_na_chu                       # kho mat na chung (BiRefNet, giu duoc sung, phu kien)
+        alpha = np.asarray(mat_na_chu.chung(f, img.size), np.float32) / 255
+        if a.vung_file:
+            import json, xem_cc
+            alpha = xem_cc.sua_mat_na(alpha, json.load(open(a.vung_file, encoding="utf-8")))[0]
+        alpha = gon(alpha)
         kinds = KIEU if a.nen == "tat_ca" else [a.nen]
         outs = []
         for k in kinds:

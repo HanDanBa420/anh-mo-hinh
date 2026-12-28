@@ -285,6 +285,39 @@ def o_luoi(x, y, W, H):
     return f'ô {r}-{c}'
 
 
+def ds_khung(H, W, ct, r0, vi_tri='tu_dong', lap_day=0.8, mo=0):
+    """cac khung cat de xuat [(ti le, vi tri, (x, y, w, h))], dung chung cho luc Chay va xem truoc"""
+    if r0 not in TI_LE:
+        a_, b_ = r0.split(':'); TI_LE[r0] = float(a_) / float(b_)
+    de_xuat = []
+    for vt in dict.fromkeys((vi_tri, 'tu_dong', 'giua', 'trai', 'phai')):
+        k, vt2 = khung(H, W, ct, TI_LE[r0], vt, lap_day, mo)
+        if vt == vi_tri:
+            de_xuat.append((r0, f'tu_dong({vt2})' if vt == 'tu_dong' else vt, k))
+        elif not any(d[0] == r0 and abs(d[2][0] - k[0]) < 0.04 * k[2] and abs(d[2][1] - k[1]) < 0.04 * k[3]
+                     for d in de_xuat):                          # bo khung gan trung (chu the to, khong dich duoc)
+            de_xuat.append((r0, f'tu_dong({vt2})' if vt == 'tu_dong' else vt, k))
+    for r in ('9:16', '3:4', '4:5', '1:1'):
+        if r != r0:
+            k, vt2 = khung(H, W, ct, TI_LE[r], 'tu_dong', lap_day, mo)
+            de_xuat.append((r, f'tu_dong({vt2})', k))
+    return de_xuat
+
+
+def goc_xoay(goc, tin, dat=None):
+    return dat if dat is not None else goc if tin >= 0.4 and abs(goc) >= 0.3 else 0
+
+
+def phan_tich(path, I, ti_le='9:16', vi_tri='tu_dong', dat=None):
+    A = mat_na(path, I); goc, tin = do_nghieng(I, A)[:2]; g = goc_xoay(goc, tin, dat)
+    if g:
+        I, A = xoay(I, A, g, lap=False)
+    ct = chu_the(I, A)
+    if ct is None:
+        raise ValueError('Không tìm thấy mô hình trong ảnh')
+    return dict(I=I, goc_x=g, tin=tin, de_xuat=ds_khung(I.shape[0], I.shape[1], ct, ti_le, vi_tri))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('anh')
@@ -355,21 +388,8 @@ def main():
 
     # 4. de xuat khung
     r0 = g.ti_le
-    if r0 not in TI_LE:
-        a_, b_ = r0.split(':'); TI_LE[r0] = float(a_) / float(b_)
     mo = 0 if g.khong_mo_rong else g.mo_rong
-    de_xuat = []
-    for vt in ('tu_dong', 'giua', 'trai', 'phai'):
-        k, vt2 = khung(H, W, ct, TI_LE[r0], vt, g.lap_day, mo)
-        if vt == 'tu_dong':
-            de_xuat.append((r0, f'tu_dong({vt2})', k))
-        elif not any(d[0] == r0 and abs(d[2][0] - k[0]) < 0.04 * k[2] and abs(d[2][1] - k[1]) < 0.04 * k[3]
-                     for d in de_xuat):                          # bo khung gan trung (chu the to, khong dich duoc)
-            de_xuat.append((r0, vt, k))
-    for r in ('9:16', '3:4', '4:5', '1:1'):
-        if r != r0:
-            k, vt2 = khung(H, W, ct, TI_LE[r], 'tu_dong', g.lap_day, mo)
-            de_xuat.append((r, f'tu_dong({vt2})', k))
+    de_xuat = ds_khung(H, W, ct, r0, g.vi_tri, g.lap_day, mo)
     bc.append(f'ĐỀ XUẤT KHUNG (tỉ lệ chính {r0}):')
     for i, (r, vt, (x, y, w, h)) in enumerate(de_xuat, 1):
         ra = max(0, -x) + max(0, -y) + max(0, x + w - W) + max(0, y + h - H)

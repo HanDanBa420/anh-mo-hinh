@@ -28,42 +28,23 @@ def luma(x):
     return x[..., 0] * 0.2126 + x[..., 1] * 0.7152 + x[..., 2] * 0.0722
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("anh"); ap.add_argument("alpha"); ap.add_argument("ra")
-    ap.add_argument("--chan", type=float, default=None)
-    ap.add_argument("--mo", type=float, default=0.4, help="do mo hau canh (nguoi dung thich 0.2-0.4; 1.0 la qua tay)")
-    ap.add_argument("--toi", type=float, default=0.42, help="do sang nen con lai (0..1)")
-    ap.add_argument("--den", type=float, default=1.0, help="cuong do spotlight")
-    ap.add_argument("--goc_den", type=float, default=24, help="goc nghieng chum den (do, 0 = ngang tu trai)")
-    ap.add_argument("--sang", type=float, default=0.45, help="phia duoc chieu sang them (0.2 = +20%%)")
-    ap.add_argument("--bong", type=float, default=0.30, help="phia khuat toi di (0.2 = -20%%)")
-    ap.add_argument("--net", type=float, default=1.0, help="tuong phan cuc bo + chi tiet chat lieu (khong lam net tan cao)")
-    ap.add_argument("--khu_nhieu", type=float, default=2.5, help="khu nhieu mo hinh (NLMeans h), 0 = tat")
-    a_ = ap.parse_args()
-
-    img = ImageOps.exif_transpose(Image.open(a_.anh)).convert("RGB")
-    I = np.asarray(img).astype(np.float32) / 255
+def lam(I, A, mo=0.4, toi=0.42, den=1.0, goc_den=24, sang=0.45, bong=0.30, net=1.0, khu_nhieu=2.5, chan=None, tam=None):
+    """I: RGB 0..1, A: mat na mo hinh 0..1. tam: (x, y) ti le = cho den roi vao (mac dinh nguc mo hinh)."""
     H, W = I.shape[:2]
-    if a_.alpha.lower().endswith(".npy"):
-        A = np.clip(np.load(a_.alpha).astype(np.float32), 0, 1)
-    else:                                                   # _mat_na.png / .png RGBA tu tach_nen.py
-        m = np.asarray(Image.open(a_.alpha))
-        A = (m[..., 3] if m.ndim == 3 and m.shape[2] == 4 else (m if m.ndim == 2 else m[..., 0])).astype(np.float32) / 255
-        if A.shape != (H, W):
-            A = cv2.resize(A, (W, H), interpolation=cv2.INTER_LINEAR)
     A = cv2.GaussianBlur(A, (0, 0), 0.8)                   # vien muot, khong rang cua
     ys, xs = np.where(A > 0.5)
+    if not len(ys):
+        raise ValueError("Không thấy mô hình trong ảnh này")
     top, bot = ys.min(), ys.max()
     cx = float(np.median(xs))
-    chan = a_.chan if a_.chan else bot
+    chan = chan if chan else bot
     hgt = bot - top
     Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
 
     # ---------------- 1. do sau truong anh: nen sau mo hinh mo manh, san quanh chan net
     d = np.clip((chan - 0.12 * hgt - Y) / (0.45 * hgt), 0, 1)       # phia sau (cao hon chan)
     d = np.maximum(d, np.clip((Y - chan - 0.05 * hgt) / (0.35 * hgt), 0, 1) * 0.45)  # tien canh
-    d = d ** 0.8 * a_.mo
+    d = d ** 0.8 * mo
     wbg = np.clip(1 - A * 1.2, 0, 1)
     levels = [(0, None), (5, 2), (14, 4), (32, 8), (60, 8)]
     stack = [I]
@@ -80,7 +61,9 @@ def main():
     # ---------------- 2. spotlight: nguon tren-trai ngoai khung, chieu cheo xuong mo hinh
     # huong den: tu trai sang phai, nghieng xuong ~24 do (goc --goc_den)
     tgt = np.array([cx, top + 0.42 * hgt])
-    gr = np.radians(a_.goc_den)
+    if tam is not None:                                     # nguoi dung bam cho muon roi den
+        tgt = np.array([min(max(tam[0] * W, 0), W - 1), min(max(tam[1] * H, 0), H - 1)])
+    gr = np.radians(goc_den)
     dv = np.array([np.cos(gr), np.sin(gr)])
     src = tgt - dv * 1.3 * W
     vx, vy = X - src[0], Y - src[1]
@@ -96,27 +79,27 @@ def main():
 
     # nen: toi di, chi con sang trong chum den + vung san
     vig = 1 - 0.35 * np.clip(np.sqrt(((X - cx) / W) ** 2 + ((Y - tgt[1]) / H) ** 2) / 0.6, 0, 1) ** 2
-    g_bg = a_.toi * vig + a_.den * (0.45 * L + 0.35 * pool)
+    g_bg = toi * vig + den * (0.45 * L + 0.35 * pool)
     g_bg = np.clip(g_bg, 0.12, 1.05)
     bgo = bg * g_bg[..., None]
     # hat bui trong chum den (rat nhe, trung tinh hoi am)
-    haze = (cone * np.clip(1 - along / (np.linalg.norm(tgt - src) * 1.6), 0, 1)) * 0.06 * a_.den
+    haze = (cone * np.clip(1 - along / (np.linalg.norm(tgt - src) * 1.6), 0, 1)) * 0.06 * den
     bgo += haze[..., None] * np.array([1.0, 0.97, 0.92], np.float32)
 
     # ---------------- 3. mo hinh: chieu sang theo huong den (trai-tren sang, phai-duoi toi)
     fw = float(np.percentile(xs, 95) - np.percentile(xs, 5))
     proj = (X - tgt[0]) / (0.5 * fw) * dv[0] + (Y - tgt[1]) / (0.5 * hgt) * dv[1]   # <0 phia den chieu, >0 phia khuat
     p = np.tanh(proj * 1.8)
-    g_fg = 1.0 + a_.den * np.where(p < 0, -a_.sang * p, -a_.bong * p)
+    g_fg = 1.0 + den * np.where(p < 0, -sang * p, -bong * p)
     # khu vien mau nen cu o mep (toc, ngon tay): uoc luong mau that F tu I = A*F + (1-A)*B
     Bc = masked_blur(I, (A < 0.05).astype(np.float32), 10 * W / 3072, 2)
     Ae = np.maximum(A, 0.5)[..., None]                     # khong khuech dai nhieu o mep
     F = np.clip(Bc + (I - Bc) / Ae, 0, 1)
     edge = ((A > 0.01) & (A < 0.97))[..., None]
     fg = np.where(edge, F, I)
-    if a_.khu_nhieu > 0:                                   # khu hat truoc khi tang chi tiet
+    if khu_nhieu > 0:                                   # khu hat truoc khi tang chi tiet
         u8 = (np.clip(fg, 0, 1) * 255 + 0.5).astype(np.uint8)
-        fg = cv2.fastNlMeansDenoisingColored(u8, None, a_.khu_nhieu, a_.khu_nhieu, 5, 15).astype(np.float32) / 255
+        fg = cv2.fastNlMeansDenoisingColored(u8, None, khu_nhieu, khu_nhieu, 5, 15).astype(np.float32) / 255
     # chi tiet chat lieu: tuong phan cuc bo + net 2 tang, tinh tren do sang roi nhan ty le de giu mau
     # (lam mo chi lay mau tren mo hinh -> khong ra quang sang/toi quanh vien)
     Ly = luma(fg) + 1e-4
@@ -127,7 +110,7 @@ def main():
     big = mblur(Ly, 22 * W / 3072)
     mid = mblur(Ly, 3.0 * W / 3072)
     fine = cv2.GaussianBlur(Ly, (0, 0), 1.2 * W / 3072)
-    s = a_.net
+    s = net
     md = fine - mid
     md = np.sign(md) * np.maximum(np.abs(md) - 0.006, 0)   # bo dao dong nho (hat) - chi giu chi tiet that
     det = 0.28 * s * (Ly - big) + 0.55 * s * md
@@ -146,6 +129,42 @@ def main():
     Af = A[..., None]
     out = fg * Af + bgo * (1 - Af)
     out = np.clip(out, 0, 1)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("anh"); ap.add_argument("alpha", help="file mat na, hoac chung = kho mat na dung chung"); ap.add_argument("ra")
+    ap.add_argument("--chan", type=float, default=None)
+    ap.add_argument("--mo", type=float, default=0.4, help="do mo hau canh (nguoi dung thich 0.2-0.4; 1.0 la qua tay)")
+    ap.add_argument("--toi", type=float, default=0.42, help="do sang nen con lai (0..1)")
+    ap.add_argument("--den", type=float, default=1.0, help="cuong do spotlight")
+    ap.add_argument("--goc_den", type=float, default=24, help="goc nghieng chum den (do, 0 = ngang tu trai)")
+    ap.add_argument("--sang", type=float, default=0.45, help="phia duoc chieu sang them (0.2 = +20%%)")
+    ap.add_argument("--bong", type=float, default=0.30, help="phia khuat toi di (0.2 = -20%%)")
+    ap.add_argument("--net", type=float, default=1.0, help="tuong phan cuc bo + chi tiet chat lieu (khong lam net tan cao)")
+    ap.add_argument("--khu_nhieu", type=float, default=2.5, help="khu nhieu mo hinh (NLMeans h), 0 = tat")
+    ap.add_argument("--vung_file", default="", help="json cac cho nguoi dung bam sua / cho roi den")
+    a_ = ap.parse_args()
+
+    img = ImageOps.exif_transpose(Image.open(a_.anh)).convert("RGB")
+    I = np.asarray(img).astype(np.float32) / 255
+    H, W = I.shape[:2]
+    if a_.alpha == "chung":
+        import mat_na_chu
+        A = np.asarray(mat_na_chu.chung(a_.anh, (W, H)), np.float32) / 255
+    elif a_.alpha.lower().endswith(".npy"):
+        A = np.clip(np.load(a_.alpha).astype(np.float32), 0, 1)
+    else:                                                   # _mat_na.png / .png RGBA tu tach_nen.py
+        m = np.asarray(Image.open(a_.alpha))
+        A = (m[..., 3] if m.ndim == 3 and m.shape[2] == 4 else (m if m.ndim == 2 else m[..., 0])).astype(np.float32) / 255
+        if A.shape != (H, W):
+            A = cv2.resize(A, (W, H), interpolation=cv2.INTER_LINEAR)
+    tam = None
+    if a_.vung_file:
+        import json, xem_cc
+        V = json.load(open(a_.vung_file, encoding="utf-8")); A = xem_cc.sua_mat_na(A, V)[0]; tam = xem_cc.diem_den(V)
+    out = lam(I, A, a_.mo, a_.toi, a_.den, a_.goc_den, a_.sang, a_.bong, a_.net, a_.khu_nhieu, a_.chan, tam)
     Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(a_.ra, quality=95, subsampling=0)
     print("xong", a_.ra)
 

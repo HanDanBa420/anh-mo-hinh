@@ -244,6 +244,8 @@ def main():
         so_sanh(I, R, os.path.join(RA, f'{ten}_{g.lenh}{g.duoi}_so_sanh.jpg'))
     elif g.lenh == 'keo_vet':
         A = mat_na(g.anh, I, g.mat_na)
+        if g.vung_file:
+            import xem_cc; A = xem_cc.sua_mat_na(A, json.load(open(g.vung_file, encoding='utf-8')))[0]
         R = keo_vet(I, A, g.goc, g.dai, g.mot_phia)
         ghi(R, out); so_sanh(I, R, os.path.join(RA, f'{ten}_{g.lenh}{g.duoi}_so_sanh.jpg'))
     else:
