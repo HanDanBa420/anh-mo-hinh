@@ -82,3 +82,49 @@ def dong_tong(chuan, fp, manh, w=300):
     import dong_tong as DT
     c = _nho(("dt",) + _dau(chuan), lambda: DT.do(anh(chuan, 900))); x = anh(fp, 900); y = np.asarray(DT.ap(x, c, DT.do(x), manh), np.float32); s = w / x.shape[1]; z = lambda a: cv2.resize(np.asarray(a, np.float32), None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
     a, b = z(x), z(y); return jpg(np.hstack([a, np.full((a.shape[0], 4, 3), 255, np.float32), b]))
+
+# ------------------------------------------------------------------ nhom Sang tao: ve bang dung ham luc Chay (du co), gui ve ban thu nho
+KHOA_ST = threading.Lock()
+def chinh_sach(c):
+    """vi tri nguoi dung keo tren anh xem truoc: chi giu so hop le"""
+    so = lambda v, a, b, m: min(max(float(v if v is not None else m), a), b); ra = {}
+    for k, q in list((c or {}).items())[:200]:
+        ra[str(k)[:300]] = dict(dx=so(q.get("dx"), -2, 2, 0), dy=so(q.get("dy"), -2, 2, 0), z=so(q.get("z"), .4, 4, 1), **({"a": int(so(q["a"], 0, 99, 0))} if q.get("a") is not None else {}))
+    return ra
+
+def _gui(T, h=1150):
+    T = T.convert("RGBA"); N = Image.new("RGBA", T.size, (13, 15, 17, 255)); N.alpha_composite(T); T = N.convert("RGB"); T.thumbnail((h, h), Image.LANCZOS); return "data:image/jpeg;base64," + base64.b64encode(jpg(np.asarray(T))).decode()
+
+def sang_tao(ten, fs, tc, trang):
+    """-> dict(anh, vung: [{k: khoa chinh, p: da giac 0..1}], so_trang)"""
+    import unicodedata, argparse, poster as PO, truyen_tranh as TT, sang_tao as ST
+    n = lambda s: unicodedata.normalize("NFC", str(s or "")).strip(); ch = chinh_sach(tc.get("chinh")); ca = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    for f in fs if ten != "truyen_tranh" else []: _tep(f)
+    with KHOA_ST:
+        mt = os.path.join(mat_na_chu.ROOT, "_work", "mat_tay.json"); d_ = tuple(_dau(f) for f in [mt] * os.path.isfile(mt) + fs)      # cham lai mat / thay anh thi doc lai
+        if d_[:1] != sang_tao.dau[:1] or any(x[0] == y[0] and x != y for x in d_ for y in sang_tao.dau): TT._FN.clear()
+        sang_tao.dau = d_
+        try:
+            if ten == "poster":
+                a = argparse.Namespace(anh=fs[0], tieu_de=str(tc.get("tieu_de") or ""), nhat=str(tc.get("nhat") or ""), phu=str(tc.get("phu") or ""), tk=str(tc.get("tk") or ""), mau=",".join(x for x in str(trang) if x in "123456") or "1", ti_le="3:4" if tc.get("ti_le") == "3:4" else "9:16", mau_nhan=str(tc.get("mau_nhan") or ""), chinh=ch)
+                L = [(j, _gui(i, 1150 if len(a.mau) == 1 else 420)) for j, i in PO.lam(a, lambda p: _nho(("po",) + _dau(p), lambda: PO.doc(p)))]
+                return dict(anh=L[0][1], ds=L, vung=[dict(k=os.path.basename(fs[0]), p=ca)])
+            if ten in ("the_bai", "ban_ve", "doi_dau"): ST.CHINH.clear(); ST.CHINH.update(ch)
+            if ten == "the_bai":
+                i = min(max(int(trang or 0), 0), len(fs) - 1); T = ST.mot_the(fs[i], i, ST.cac_ten(tc.get("ten")), tc.get("loai"), tc.get("chi_so"), tc.get("ky_nang"), int(tc.get("hang") or 5), "khung" if tc.get("kieu") == "khung" else "tran"); return dict(anh=_gui(T), vung=[dict(k=os.path.basename(fs[i]), p=ca)])
+            if ten == "ban_ve":
+                i = min(max(int(trang or 0), 0), len(fs) - 1); t = ST.cac_ten(tc.get("ten")); T = ST.ban_ve(fs[i], t[i % len(t)], n(tc.get("loai")), min(max(float(tc.get("cao") or 18), 1), 400), n(tc.get("chu_thich"))); return dict(anh=_gui(T), vung=[], map=ST.ban_ve.map)
+            if ten == "doi_dau":
+                t = [x.strip() for x in n(tc.get("ten")).upper().split(";")] + ["", ""]; T = ST.vs(fs[0], fs[1], t[0] or "PLAYER 1", t[1] or "PLAYER 2"); y0, y1 = .5 + .34 * 1440 / 2 / 2560, .5 - .34 * 1440 / 2 / 2560
+                return dict(anh=_gui(T), vung=[dict(k=os.path.basename(fs[0]), p=[[0, 0], [1, 0], [1, y1], [0, y0]]), dict(k=os.path.basename(fs[1]), p=[[0, y0], [1, y1], [1, 1], [0, 1]])])
+            loi = [n(x) for x in str(tc.get("loi") or "")[:12000].split("\n")]; kieu = tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "mot_mau"; g = 0; P = []
+            if str(tc.get("khung")) == "tap":
+                P = TT.chia_trang(fs[:24], loi); g = min(max(int(trang or 0), 0), len(P))
+                if g == 0: return dict(anh=_gui(TT.bia(fs[0], n(tc.get("tieu_de")) or "Chuyện trên kệ", min(max(int(tc.get("so_tap") or 1), 1), 99), tc.get("tk") and "@" + n(tc["tk"]).lstrip("@"))), vung=[], so_trang=len(P))
+                q, p = P[g - 1]; T = TT.trang(q, p, kieu, len(p), "", g, g % 2 == 0, g, ch); dau = sum(len(x[1]) + 1 for x in P[:g - 1])
+            else: T = TT.trang(fs[:6], loi, kieu, int(tc.get("khung") or 0), n(tc.get("tieu_de")), 1, chinh=ch); dau = 0
+            return dict(anh=_gui(T, 1400), vung=[dict(k="%d.%d" % (g, i), p=[[float(x) / TT.W, float(y) / TT.H] for x, y in q], d=dau + i) for i, q in enumerate(TT.trang.khung)], so_trang=len(P))
+        except SystemExit as e: raise ValueError(str(e).replace("LOI: khong tach duoc mo hinh trong anh nay", "Máy không tách được mô hình trong ảnh này"))
+        finally:
+            for k in list(TT._FN)[:-6]: TT._FN.pop(k, None)              # anh lon: chi giu vai tam gan nhat cho nhe RAM
+sang_tao.dau = ()

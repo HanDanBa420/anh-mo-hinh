@@ -748,6 +748,17 @@ def ghi_vung(L):
     return vf
 
 
+def ghi_chinh(tc):
+    """vi tri mo hinh nguoi dung da keo tren anh xem truoc (nhom Sang tao)"""
+    if not tc.get("chinh"):
+        return []
+    import xem_cc
+    vf = ghi_vung([])
+    with open(vf, "w", encoding="utf-8") as h:
+        json.dump(xem_cc.chinh_sach(tc["chinh"]), h)
+    return ["--chinh=" + vf]
+
+
 def cong_cu(d):
     ten = d.get("cong_cu")
     tc = d.get("tuy_chon") or {}
@@ -817,6 +828,7 @@ def cong_cu(d):
                  "--tk=" + str(tc.get("tk", "")), "--mau=" + mau, "--ti_le=" + ("3:4" if tc.get("ti_le") == "3:4" else "9:16")]
             if re.fullmatch(r"#[0-9a-fA-F]{6}", str(tc.get("mau_nhan", ""))):
                 c.append("--mau_nhan=" + tc["mau_nhan"])
+            c += ghi_chinh(tc)
             cmds.append(c)
         ra = [os.path.join(KQ, "poster")]
     elif ten == "truyen_tranh":
@@ -827,7 +839,7 @@ def cong_cu(d):
             h.write(str(tc.get("loi") or "")[:12000])
         tap = str(tc.get("khung")) == "tap"
         cmds = [[PY, T("truyen_tranh.py")] + fs[:24 if tap else 6] + ["--loi=" + lp, "--khung=" + str(0 if tap else int(tc.get("khung") or 0)), "--tap=" + str(min(max(int(tc.get("so_tap") or 1), 1), 99) if tap else 0), "--tk=" + str(tc.get("tk") or "")[:40], "--tieu_de=" + str(tc.get("tieu_de") or "")[:60],
-                "--kieu=" + (tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "mot_mau")]]
+                "--kieu=" + (tc.get("kieu") if tc.get("kieu") in ("den_trang", "mot_mau", "mau") else "mot_mau")] + ghi_chinh(tc)]
         ra = [os.path.join(KQ, "truyen tranh")]
         if tc.get("video") and not tap:
             c = [PY, T("truyen_dong.py")] + [x for x in cmds[0][2:] if not x.startswith(("--tap=", "--tk="))]
@@ -844,7 +856,7 @@ def cong_cu(d):
             c += [o("chi_so"), o("ky_nang", 3000), "--hang=%d" % min(max(int(tc.get("hang") or 5), 1), 5)]
         if ten == "ban_ve":
             c += [o("chu_thich"), "--cao=%.1f" % min(max(float(tc.get("cao") or 18), 1), 400)]
-        cmds = [c]
+        cmds = [c + ghi_chinh(tc)]
         ra = [os.path.join(KQ, "sang tao"), DIRS["video"]]
     elif ten in ("ghep_net", "dong_tong"):
         if len(fs) < 2:
@@ -1434,6 +1446,12 @@ class H(BaseHTTPRequestHandler):
                 if not fp or not os.path.isfile(fp):
                     return self._json({"loi": "không thấy ảnh"}, 404)
                 self._phat_sang(fp, d)
+            elif u.path == "/api/xem_st":              # xem truoc poster, truyen tranh, the bai, ban ve, VS
+                fs = [f for f in (trong_root(os.path.join(ROOT, str(x))) for x in (d.get("anh") or [])[:24]) if f and os.path.isfile(f)]
+                if len(fs) < (2 if d.get("ten") == "doi_dau" else 1) or d.get("ten") not in ("poster", "truyen_tranh", "the_bai", "ban_ve", "doi_dau"):
+                    return self._json({"loi": "Chọn đủ ảnh để xem trước"}, 400)
+                import xem_cc
+                self._json(xem_cc.sang_tao(d["ten"], fs, d.get("tuy_chon") or {}, d.get("trang")))
             elif u.path == "/api/xem_cc":              # xem truoc ngay: spotlight, vet, doi nen, bo cuc, lam net
                 fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
                 if not fp or not os.path.isfile(fp):

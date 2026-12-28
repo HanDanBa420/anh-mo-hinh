@@ -5,9 +5,9 @@ import argparse, re, unicodedata, numpy as np, cv2
 import truyen_tranh as TT, video_nho as VN
 W, H = VN.W, VN.H
 def main():
-    p = argparse.ArgumentParser(); p.add_argument("anh", nargs="+"); p.add_argument("--loi", default=""); p.add_argument("--kieu", default="mot_mau"); p.add_argument("--khung", type=int, default=0); p.add_argument("--ten_truyen", default=""); p.add_argument("--hat", type=int, default=1); VN.tham_so(p); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument("anh", nargs="+"); p.add_argument("--loi", default=""); p.add_argument("--kieu", default="mot_mau"); p.add_argument("--khung", type=int, default=0); p.add_argument("--ten_truyen", default=""); p.add_argument("--hat", type=int, default=1); p.add_argument("--chinh", default=""); VN.tham_so(p); a = p.parse_args()
     loi = [unicodedata.normalize("NFC", x.strip()) for x in open(a.loi, encoding="utf-8-sig").read().split("\n")] if a.loi else []; ten = unicodedata.normalize("NFC", a.ten_truyen.strip())
-    g = [np.asarray(TT.trang(a.anh[:6], l, a.kieu, a.khung, ten, a.hat)) for l in ([], loi)]; P = TT.trang.khung; n = len(P); ph, pw = g[0].shape[:2]; print("Trang: %d khung" % n, flush=True); vien = np.full((ph + 1600, pw + 1600, 3), 24, np.uint8); L = []
+    g = [np.asarray(TT.trang(a.anh[:6], l, a.kieu, a.khung, ten, a.hat, chinh=a.chinh)) for l in ([], loi)]; P = TT.trang.khung; n = len(P); ph, pw = g[0].shape[:2]; print("Trang: %d khung" % n, flush=True); vien = np.full((ph + 1600, pw + 1600, 3), 24, np.uint8); L = []
     for x in g: v = vien.copy(); v[800:800 + ph, 800:800 + pw] = x; L.append((v, cv2.resize(v, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)))
     M = []                                                            # mat na sang tung khung (phan con lai toi di)
     for i, q in enumerate(P):

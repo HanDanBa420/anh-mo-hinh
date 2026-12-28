@@ -40,17 +40,17 @@ def mau_nhan(a, m):
     k = 200 / max(a.shape[:2]); x = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); w = cv2.resize(m, (x.shape[1], x.shape[0])) > 160; h = cv2.cvtColor(x, cv2.COLOR_RGB2HSV)[w].astype(np.float32); h = h[(h[:, 1] > 90) & (h[:, 2] > 70)]
     if len(h) < 60: return (178, 34, 40)
     t = np.bincount((h[:, 0] / 7.5).astype(int) % 24, weights=(h[:, 1] / 255) ** 1.5 * h[:, 2] / 255, minlength=24); t = t + .6 * (np.roll(t, 1) + np.roll(t, -1)); H = int(np.argmax(t)); r = colorsys.hsv_to_rgb(((H + .5) * 7.5 / 180) % 1, .82, .72); return tuple(int(v * 255) for v in r)
-def main():
-    p = argparse.ArgumentParser(); p.add_argument("anh"); p.add_argument("--tieu_de", default=""); p.add_argument("--nhat", default=""); p.add_argument("--phu", default=""); p.add_argument("--tk", default=""); p.add_argument("--mau", default="1,2,3,4,5,6"); p.add_argument("--ti_le", default="9:16"); p.add_argument("--mau_nhan", default=""); a = p.parse_args()
+def lam(a, nap=None):
+    """ve tung mau, tra (so mau, anh). a: cac o tham so nhu dong lenh. nap(duong dan) -> (anh, mat na) de dung lai anh da doc"""
     N = lambda s: unicodedata.normalize("NFC", s).strip(); en = N(a.tieu_de).upper() or "GUNPLA"; jp = N(a.nhat) or TC.DICH.get(en, "") or ("模型" if en == "GUNPLA" else ""); phu = N(a.phu); tk = N(a.tk); tk = tk and "@" + tk.lstrip("@"); W, H = (1440, 2560) if a.ti_le == "9:16" else (1680, 2240)
-    im = ImageOps.exif_transpose(Image.open(a.anh)).convert("RGB"); im.thumbnail((3400, 3400), Image.LANCZOS); mk = mat_na(a.anh, im); M = np.asarray(mk); A = np.asarray(im); ys, xs = np.where(M > 128)
+    im, mk = (nap or doc)(a.anh); ch = chinh_cua(a.chinh, a.anh); M = np.asarray(mk); A = np.asarray(im); ys, xs = np.where(M > 128)
     if len(xs) < 500: raise SystemExit("LOI: khong tach duoc mo hinh trong anh nay")
     bx = [np.percentile(xs, .5), np.percentile(ys, .3), np.percentile(xs, 99.5), np.percentile(ys, 99.7)]; cot = M[int(bx[1]):int(bx[3])].astype(np.float32).sum(0); tx = float((cot ** 1.5 * np.arange(len(cot))).sum() / (cot ** 1.5).sum()); nh = tuple(int(a.mau_nhan[i:i + 2], 16) for i in (1, 3, 5)) if a.mau_nhan.startswith("#") and len(a.mau_nhan) == 7 else mau_nhan(A, M); print("Mau nhan: #%02x%02x%02x" % nh); toi = tuple(int(v * .22) for v in nh)
     def cat(w, h, dinh=None):
         """cat anh phu kin w x h; dinh = vi tri dinh dau mong muon (ti le cao). Tra ve anh, mat na, vi tri dau"""
-        k = max(w / im.width, h / im.height); cw, ch = w / k, h / k; x0 = min(max(tx - cw / 2, 0), im.width - cw); lo, hi = bx[0], bx[2]
+        k = max(w / im.width, h / im.height) * max(ch["z"], 1); cw, c_h = w / k, h / k; x0 = min(max(tx - cw / 2, 0), im.width - cw); lo, hi = bx[0], bx[2]
         if hi - lo < cw: x0 = min(max((lo + hi) / 2 * .5 + tx * .5 - cw / 2, 0), im.width - cw)
-        y0 = min(max(bx[1] - (dinh or .2) * ch, 0), im.height - ch); b = (max(0, x0), max(0, y0), min(im.width, x0 + cw), min(im.height, y0 + ch)); return im.resize((w, h), Image.LANCZOS, box=b), mk.resize((w, h), Image.LANCZOS, box=b), max(0, (bx[1] - y0) / ch)
+        y0 = min(max(bx[1] - (dinh or .2) * c_h, 0), im.height - c_h); x0 = min(max(x0 - ch["dx"] * cw, 0), im.width - cw); y0 = min(max(y0 - ch["dy"] * c_h, 0), im.height - c_h); b = (max(0, x0), max(0, y0), min(im.width, x0 + cw), min(im.height, y0 + c_h)); return im.resize((w, h), Image.LANCZOS, box=b), mk.resize((w, h), Image.LANCZOS, box=b), max(0, (bx[1] - y0) / c_h)
     def doc_mo(im1, tren, duoi, mau=(0, 0, 0)):
         t = np.linspace(0, 1, im1.height)[:, None]; g = np.clip((.3 - t) / .3, 0, 1) ** 1.6 * tren + np.clip((t - .62) / .38, 0, 1) ** 1.4 * duoi; im1.paste(mau, (0, 0), Image.fromarray((np.repeat(np.clip(g, 0, 1), im1.width, 1) * 255).astype(np.uint8)))
     def sang_vung(i, y0, y1): return float(np.asarray(i.convert("L").crop((0, int(y0), i.width, int(y1)))).mean())
@@ -65,7 +65,7 @@ def main():
         if jp:
             co = min(H * .74 / (n * 1.08), W * .4); y0 = H * .54 - (n - 1) * co * 1.08 / 2; sang_ = tuple(min(255, int(v * 1.0 + 38)) for v in nh); doc_chu(i, s[:6], 60 + co / 2, y0, "goth", co, sang_)
         else: chu(i, en, W / 2, H * .3, "imp", vua("imp", en, W * 1.02, H * .4), tuple(min(255, v + 38) for v in nh))
-        Y2, X2 = np.where(M > 60); b = [max(0, int(np.percentile(X2, .02)) - 6), max(0, int(Y2.min()) - 6), min(im.width, int(np.percentile(X2, 99.98)) + 6), min(im.height, int(Y2.max()) + 6)]; cr = im.crop(b); cm = mk.crop(b); k = min(W * .97 / cr.width, H * .76 / cr.height); z = (int(cr.width * k), int(cr.height * k)); cr, cm = cr.resize(z, Image.LANCZOS), cm.resize(z, Image.LANCZOS); e = np.asarray(cm).astype(np.float32) / 255; e = np.clip((cv2.erode(e, np.ones((3, 3))) - .08) / .84, 0, 1); cm = Image.fromarray((e * 255).astype(np.uint8)); px, py = min(W - z[0] - 20, max((W - z[0]) // 2, int(W * .58 - z[0] / 2))), int(H * .87 - z[1])
+        Y2, X2 = np.where(M > 60); b = [max(0, int(np.percentile(X2, .02)) - 6), max(0, int(Y2.min()) - 6), min(im.width, int(np.percentile(X2, 99.98)) + 6), min(im.height, int(Y2.max()) + 6)]; cr = im.crop(b); cm = mk.crop(b); k = min(W * .97 / cr.width, H * .76 / cr.height) * ch["z"]; z = (int(cr.width * k), int(cr.height * k)); cr, cm = cr.resize(z, Image.LANCZOS), cm.resize(z, Image.LANCZOS); e = np.asarray(cm).astype(np.float32) / 255; e = np.clip((cv2.erode(e, np.ones((3, 3))) - .08) / .84, 0, 1); cm = Image.fromarray((e * 255).astype(np.uint8)); px, py = min(W - z[0] - 20, max((W - z[0]) // 2, int(W * .58 - z[0] / 2))), int(H * .87 - z[1]); px, py = px + int(ch["dx"] * W), py + int(ch["dy"] * H)
         bg = Image.new("L", (W, H), 0); bg.paste(cm, (px + 26, py + 30)); i.paste(toi, (0, 0), bg.filter(ImageFilter.GaussianBlur(34)).point(lambda v: int(v * .62))); i.paste(cr, (px, py), cm)
         chu(i, en, 80, 118, "bahn", vua("bahn", en, W * .62, 96, .04), (255, 255, 255), .04, "t"); 
         if phu: chu(i, phu, 80, 196, "viet", 32, (255, 255, 255), 0, "t")
@@ -94,10 +94,21 @@ def main():
         if jp: chu(i, en, W / 2, y + r * .59, "bahn", vua("bahn", en, W * .6, 36, .32), (90, 88, 84), .32)
         if phu: chu(i, phu, W / 2, y + r * .75, "viet", 28, (125, 122, 116))
         return i
-    os.makedirs(RA, exist_ok=True); goc = os.path.splitext(os.path.basename(a.anh))[0][:40]; ds = [int(x) for x in a.mau.split(",") if x.strip() in "123456"]; L = []
+    ds = [int(x) for x in a.mau.split(",") if x.strip() in "123456"]
     for n, j in enumerate(ds):
         i = {1: m1, 2: m2, 3: m3, 4: m4, 5: m5, 6: m6}[j]()
         if tk: xx, yy, ne = {1: (W / 2, H - 66, "g"), 2: (W - 80, H - 72, "p"), 3: (W - 84, H - 100, "p"), 4: (W - 70, H - 96, "p"), 5: (W / 2, H - 185 if not phu else H - 178, "g"), 6: (W / 2, H - 62, "g")}[j]; chu(i, tk, xx, yy, "viet", 30, {4: (90, 90, 94), 6: (125, 122, 116), 1: (235, 235, 238) if sang_vung(i, H - 90, H - 45) < 160 else (70, 70, 76)}.get(j, (235, 235, 238))) if ne == "g" else chu(i, tk, xx, yy, "viet", 30, (70, 70, 76) if j == 3 and sang_vung(i, H - 140, H - 70) > 165 else {4: (90, 90, 94)}.get(j, (235, 235, 238)), 0, ne)
+        yield j, i
+def doc(p):
+    im = ImageOps.exif_transpose(Image.open(p)).convert("RGB"); im.thumbnail((3400, 3400), Image.LANCZOS); return im, mat_na(p, im)
+def chinh_cua(c, khoa):
+    """nguoi dung keo / phong to mo hinh trong khung: {khoa: {dx, dy, z}} (dx, dy theo ti le khung)"""
+    if isinstance(c, str): import json; c = json.load(open(c, encoding="utf-8")) if c else {}
+    q = (c or {}).get(str(khoa)) or (c or {}).get(os.path.basename(str(khoa))) or {}; return dict(dx=float(q.get("dx", 0)), dy=float(q.get("dy", 0)), z=min(max(float(q.get("z", 1)), .4), 4), a=q.get("a"))
+def main():
+    p = argparse.ArgumentParser(); p.add_argument("anh"); p.add_argument("--tieu_de", default=""); p.add_argument("--nhat", default=""); p.add_argument("--phu", default=""); p.add_argument("--tk", default=""); p.add_argument("--mau", default="1,2,3,4,5,6"); p.add_argument("--ti_le", default="9:16"); p.add_argument("--mau_nhan", default=""); p.add_argument("--chinh", default=""); a = p.parse_args()
+    os.makedirs(RA, exist_ok=True); goc = os.path.splitext(os.path.basename(a.anh))[0][:40]; ds = [x for x in a.mau.split(",") if x.strip() in "123456"]; L = []; W, H = (1440, 2560) if a.ti_le == "9:16" else (1680, 2240)
+    for n, (j, i) in enumerate(lam(a)):
         f = os.path.join(RA, "%s_poster%d.jpg" % (goc, j)); i.save(f, quality=94, subsampling=0); print("Xong: %s (%s)" % (f, TEN[j])); print("TIEN_DO %d/%d" % (n + 1, len(ds)), flush=True); L.append((j, i.resize((480, int(480 * H / W)), Image.LANCZOS)))
     if len(L) > 1:
         c = 3; hh = L[0][1].height + 50; v = Image.new("RGB", (c * 490, hh * ((len(L) + 2) // 3)), (18, 18, 20))
