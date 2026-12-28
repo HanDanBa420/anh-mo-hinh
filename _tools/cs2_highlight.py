@@ -38,7 +38,7 @@ def log(*a):
 
 def read_video(path, start, dur):
     p = subprocess.run([FF, "-loglevel", "error", "-ss", f"{max(0, start):.3f}", "-t", f"{dur:.3f}", "-i", path,
-                        "-vf", f"fps={FPS},scale={W}:{H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                        "-vf", f"fps={FPS},scale={W}:{H}:in_color_matrix=" + __import__("clip_fx").ma_tran(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                        capture_output=True)
     a = np.frombuffer(p.stdout, np.uint8)
     n = len(a) // (W * H * 3)
@@ -96,7 +96,7 @@ def load_leak(name, start, dur):
         ok, fr = cap.read()
         if not ok:
             break
-        fr = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
+        fr = __import__("clip_fx").cv2_709(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))   # giu dung ve cu cua vet sang
         h, w = fr.shape[:2]
         sc = max(960 / w, 540 / h)
         fr = cv2.resize(fr, (int(w * sc + .5), int(h * sc + .5)), interpolation=cv2.INTER_AREA)
@@ -168,7 +168,7 @@ def main(plan_path):
 
     tmp_v = out[:-4] + "_tmpv.mp4"
     proc = subprocess.Popen([FF, "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                             "-r", str(FPS), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                              "-pix_fmt", "yuv420p", tmp_v], stdin=subprocess.PIPE)
     fo = float(plan.get("fade_out", 1.2))
     for f in range(nfr):

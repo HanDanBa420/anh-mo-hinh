@@ -316,7 +316,7 @@ def main(plan_path):
     cmd = [CF.ff, "-hide_banner", "-loglevel", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-maxrate", "22M", "-bufsize", "44M",
-           "-pix_fmt", "yuv420p", "-vf", "scale=out_range=tv", "-movflags", "+faststart", vtmp]
+           "-pix_fmt", "yuv420p", *CF.XUAT709, "-movflags", "+faststart", vtmp]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     cache = {}

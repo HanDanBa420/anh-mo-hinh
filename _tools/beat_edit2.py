@@ -74,7 +74,7 @@ def load_leak(name, start, dur, fps=30, huong=0, muot=0.0):
         ok, fr = cap.read()
         if not ok:
             break
-        fr = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
+        fr = __import__("clip_fx").cv2_709(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))   # giu dung ve cu cua vet sang
         h, w = fr.shape[:2]
         sc = max(270 / w, 480 / h)
         fr = cv2.resize(fr, (int(w * sc + 0.5), int(h * sc + 0.5)), interpolation=cv2.INTER_AREA)
@@ -735,11 +735,12 @@ def main(plan_path):
                 t_a = t_a[..., None]
     out = plan["ra"]
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    import clip_fx as _CFM
     cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-ss", f"{a_start:.3f}", "-i", audio_src, "-map", "0:v", "-map", "1:a",
-           *((([] if W == 540 else ["-vf", "scale=540:960"]) + ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"]) if plan.get("nhap")
-             else ["-c:v", "libx264", "-preset", "slow", "-crf", "18"]), "-pix_fmt", "yuv420p",
+           *(((_CFM.XUAT709 if W == 540 else _CFM.XUAT709_NHO) + ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"]) if plan.get("nhap")
+             else _CFM.XUAT709 + ["-c:v", "libx264", "-preset", "slow", "-crf", "18"]), "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-af", audio_filter(plan, total),
            "-t", f"{total:.3f}", "-movflags", "+faststart", out]
     proc = None if (plan.get("xem_truoc") or XK) else subprocess.Popen(cmd, stdin=subprocess.PIPE)

@@ -37,7 +37,7 @@ def xem(p):
     r = subprocess.run([CF.ff, "-hide_banner", "-i", p], capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=KHONG_CS, stdin=subprocess.DEVNULL).stderr
     i = CF.probe(p); v = (re.search(r"Stream #\S+.*Video: (.*)", r) or [0, ""])[1]
     if not i["w"]: raise ValueError("Không đọc được video này: " + os.path.basename(p))
-    i["bt601"] = bool(re.search(r"smpte170m|bt470bg", v)) or ("bt709" not in v and min(i["w"], i["h"]) < 576); i["web"] = bool(re.match(r"(h264|vp9|vp8|av1)\b", v)) and "10le" not in v and not i["hdr"] and p.lower().endswith((".mp4", ".mov", ".m4v", ".webm")); return i
+    i["bt601"] = CF.ma_tran(p) == "bt601"; i["web"] = bool(re.match(r"(h264|vp9|vp8|av1)\b", v)) and "10le" not in v and not i["hdr"] and p.lower().endswith((".mp4", ".mov", ".m4v", ".webm")); return i
 
 def loc(i, cube=None, cao=0):
     """chuoi loc ffmpeg: ve SDR bt709, ap bang mau"""

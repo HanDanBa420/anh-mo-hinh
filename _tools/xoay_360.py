@@ -22,7 +22,7 @@ def main():
         while True:
             ok, x = c.read()
             if not ok: break
-            if i % buoc == 0: k = min(1, 1920 / max(x.shape[:2])); L.append(cv2.cvtColor(cv2.resize(x, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else x, cv2.COLOR_BGR2RGB))
+            if i % buoc == 0: k = min(1, 1920 / max(x.shape[:2])); x = cv2.cvtColor(cv2.resize(x, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else x, cv2.COLOR_BGR2RGB); L.append(VN.CF.cv2_709(x) if VN.CF.ma_tran(a.vao[0]) == "bt709" else x)
             i += 1
         if len(L) >= 24:                                           # video dai hon 1 vong: cat dung 1 vong; chua du vong: chay toi roi chay lui
             g = np.stack([cv2.resize(cv2.cvtColor(x, cv2.COLOR_RGB2GRAY), (60, 60 * x.shape[0] // x.shape[1]), interpolation=cv2.INTER_AREA) for x in L]).astype(np.float32); d = np.abs(g - g[0]).mean((1, 2)); lon = float(np.percentile(d, 90)); xa = int(np.argmax(d > lon * .6)); k = xa + int(np.argmin(d[xa:]))

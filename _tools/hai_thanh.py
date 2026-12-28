@@ -195,7 +195,7 @@ def _demo(ra, anh):
          ("05 Chuyển cảnh - có màu + chữ, giữ lâu", "ch", HaiThanh(W, H, "#8a1418", "MISSION", "START"), {"d": 1.5, "giu": 0.6})]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
-                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+                          "-r", str(F), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
     i = 0
     for nhan, loai, h, o in T:
         for lan in range(1 if loai == "phu" else 2):        # chuyen canh: chay 2 lan cho de nhin
@@ -278,7 +278,7 @@ def _demo_troi(ra, anh, zoom=False):
                           (ten[:2] + "b" + ten[2:] + " + chữ, đỏ", l, HaiThanh(W, H, "#8a1418", *c), dict(o, chu=1))]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
-                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+                          "-r", str(F), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
     i = 0
     for nhan, loai, h, o in T:
         hg = lambda m: o.get("xen", o["huong"]) if m % 2 else o["huong"]
@@ -355,7 +355,7 @@ def _demo_chuyen(ra, anh):
             T.append((so + duoi + " " + mo + " – " + g, ten, HaiThanh(W, H, mau, *c_)))
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
-                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+                          "-r", str(F), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
     for f in range(int(CANH * (len(T) + 1) * F)):
         t = f / F
         i = min(int(t / CANH), len(T))
@@ -421,7 +421,7 @@ def _demo_tong(ra, anh):
          ("6 Trượt ngang vào khe", "truot", do_("MISSION", "START")), ("7 Trượt dọc vào khe", "truot_doc", den()), ("8 Zoom xuyên trong khe", "xuyen", den("READY", "GO"))]
     fnt = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 26)
     p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
-                          "-r", str(F), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
+                          "-r", str(F), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ra], stdin=subprocess.PIPE)
     for i, (nhan, kieu, h) in enumerate(T):
         vao_canh = kieu in ("vao", "ra", "theo", "ngang", "doc")
         for f in range(int(CANH * F)):

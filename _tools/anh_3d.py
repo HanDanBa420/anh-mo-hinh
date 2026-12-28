@@ -131,7 +131,7 @@ def demo(ds, ra, giay=2.8):
     for i, k in enumerate(K): C[k].do(k, 1 if i % 2 == 0 else -1, 1.)
     def sinh(j):
         i, r = divmod(j, m); o = C[K[i]].khung(K[i], r / (m - 1), 1 if i % 2 == 0 else -1); a = nh[i]; b = cv2.GaussianBlur(a, (0, 0), 5)[..., None]; v = o[40:130].astype(np.float32); v = v * (1 - .7 * np.clip(b * 1.6, 0, 1)); o[40:130] = np.clip(v + (255 - v) * a, 0, 255); return o
-    v = os.path.join(V.RA, ra + ".mp4"); p = subprocess.Popen([CF.ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", "30", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", v], stdin=subprocess.PIPE)
+    v = os.path.join(V.RA, ra + ".mp4"); p = subprocess.Popen([CF.ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", "30", "-i", "-", *CF.XUAT709, "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", v], stdin=subprocess.PIPE)
     for o in chay(sinh, m * len(K)): p.stdin.write(np.ascontiguousarray(o).tobytes())
     p.stdin.close(); p.wait(); print("Xong:", v)
 

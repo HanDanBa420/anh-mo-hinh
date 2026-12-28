@@ -314,7 +314,7 @@ def demo(paths, fps=30):
     ff = "C:/teo/tools/ffmpeg/bin/ffmpeg.exe"
     out = os.path.join(out_dir, "DEMO_preset_douyin.mp4")
     pr = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                           "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                           "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-preset", "medium",
                            "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     # mo dau: chu gioi thieu tren anh goc
     c = Image.fromarray(khung(goc[0], None))
@@ -429,7 +429,7 @@ def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset", ds=None, the=None, mo_d
     ff = "C:/teo/tools/ffmpeg/bin/ffmpeg.exe"
     out = os.path.join(out_dir, ten + ".mp4")
     pr = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                           "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                           "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-preset", "medium",
                            "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     ghi = lambda fr, n: [pr.stdin.write(fr.tobytes()) for _ in range(n)]
     ghi(khung(goc[0], tieu_de=(mo_dau, VANG), dong_duoi="Trái vạch: đã chỉnh  •  Phải vạch: ảnh gốc"), int(1.6 * fps))

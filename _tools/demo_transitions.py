@@ -70,7 +70,7 @@ def main():
         out = os.path.join(ROOT, "ket qua", "video", "DEMO_thu_vien_chuyen_canh.mp4")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     proc = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "20",
+                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-crf", "20",
                              "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     sheet_rows = []
     for idx, (name, (fn, dur, group, desc)) in enumerate(items, 1):

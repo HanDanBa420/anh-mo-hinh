@@ -42,7 +42,7 @@ def xuat(a, ten, khung, total, m, st, t_td):
     os.makedirs(RA, exist_ok=True); goc = a.ra or "".join(x if x.isalnum() and ord(x) < 128 else "_" for x in en) + "_" + ten; v = os.path.join(RA, goc + ("_NHAP" if a.nhap else "") + ".mp4"); n = 2
     while os.path.exists(v) and not a.ra: v = os.path.join(RA, "%s_%d%s.mp4" % (goc, n, "_NHAP" if a.nhap else "")); n += 1
     wav = v[:-4] + "_tam.wav"; CE.build_audio({"fade_nhac": [0.6, 1.2]}, m, st, total, [], wav); fps = 15 if a.nhap else FPS
-    p = subprocess.Popen([CF.ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(fps), "-i", "-", "-i", wav] + (["-vf", "scale=540:960", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"] if a.nhap else ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]) + ["-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", v], stdin=subprocess.PIPE)
+    p = subprocess.Popen([CF.ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(fps), "-i", "-", "-i", wav] + (CF.XUAT709_NHO + ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "26"] if a.nhap else CF.XUAT709 + ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]) + ["-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", v], stdin=subprocess.PIPE)
     N = int(total * fps); base = None
     for f in range(N):
         t = f / fps; fr = khung(t)

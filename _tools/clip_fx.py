@@ -64,6 +64,37 @@ def probe(path):
     return info
 
 
+# ---- mau: moi video xuat ra theo bt709 va co ghi nhan (2026-12-28) ----
+# ffmpeg de mac dinh thi doi RGB <-> YUV theo bt601, con trinh duyet, dien thoai doc HD theo bt709 -> do nga cam, xanh la dam len.
+VF709 = ("scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p,"
+         "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
+XUAT709 = ["-vf", VF709, "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+XUAT709_NHO = ["-vf", VF709.replace("scale=", "scale=540:960:", 1)] + XUAT709[2:]      # ban nhap 540x960
+_MT = {}
+
+
+def ma_tran(path):
+    """Ma tran mau cua 1 video: bt601 hay bt709 (video khong ghi nhan: HD = bt709, nho = bt601 - giong trinh duyet)."""
+    if path not in _MT:
+        v = (re.search(r"Stream #\S+.*Video: (.*)", _run([ff, "-hide_banner", "-i", path]).stderr) or [0, ""])[1]
+        i = probe(path)
+        _MT[path] = "bt601" if re.search(r"smpte170m|bt470bg", v) or ("bt709" not in v and min(i["w"], i["h"]) < 576) else "bt709"
+    return _MT[path]
+
+
+# cv2.VideoCapture luon doc theo bt601: nhan ma tran nay (RGB) de ra dung mau bt709
+def _yuv(kr, kb):
+    kg = 1 - kr - kb
+    return np.array([[kr, kg, kb], [-kr / (2 - 2 * kb), -kg / (2 - 2 * kb), .5], [.5, -kg / (2 - 2 * kr), -kb / (2 - 2 * kr)]])
+
+
+_M709 = np.linalg.inv(_yuv(.2126, .0722)) @ _yuv(.299, .114)
+
+
+def cv2_709(rgb):
+    return cv2.transform(rgb, _M709)
+
+
 def detect_bars(path, dur=None):
     """Tim vien den bang cropdetect tren nhieu doan clip. Chi tra ve crop khi vien > 2%."""
     info = probe(path)
@@ -107,7 +138,7 @@ def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, lut_do_m
     work = os.path.dirname(os.path.abspath(dst))
     os.makedirs(work, exist_ok=True)
     base = os.path.splitext(os.path.basename(dst))[0]
-    pre = [f"fps={FPS}"]            # ha ve 30 truoc khi chong rung: clip 60 khung/giay nhanh gap doi
+    pre = [f"fps={FPS}"] + ([] if info["hdr"] else [f"scale=in_color_matrix={ma_tran(src)}:out_color_matrix=bt709:out_range=tv", VF709.split(",")[-1]])   # ha ve 30 truoc khi chong rung: clip 60 khung/giay nhanh gap doi
     bars = detect_bars(src) if bo_vien else None
     if bars:
         pre.append("crop=%d:%d:%d:%d" % bars)
@@ -164,7 +195,7 @@ def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, lut_do_m
             khung = "bam"
         else:
             khung = "nen_mo"
-    tail = ("," + lut_f[0] if lut_f else "") + ",scale=out_range=tv,format=yuv420p[v]"
+    tail = ("," + lut_f[0] if lut_f else "") + ","+ VF709 + "[v]"
     if khung == "nen_mo":
         graph = (f"[0:v]{head},split[a][b];"
                  f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
@@ -187,7 +218,7 @@ def prep(src, dst, chong_rung="vua", khung="tu_dong", cx=0.5, lut=None, lut_do_m
            "-filter_complex", graph, "-map", "[v]"]
     if info["audio"]:
         cmd += ["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "16", "-movflags", "+faststart",
+    cmd += XUAT709[2:] + ["-c:v", "libx264", "-preset", "medium", "-crf", "16", "-movflags", "+faststart",
             os.path.basename(dst)]
     r = _run(cmd, cwd=work)
     if r.returncode != 0:
@@ -250,7 +281,7 @@ def track_subject(src, head, sw, sh, work, step=0.1):
 def read_frames(path, start, dur, w=W, h=H, fps=FPS):
     """Doc khung hinh [start, start+dur] -> list numpy RGB."""
     cmd = [ff, "-hide_banner", "-loglevel", "error", "-ss", f"{max(start, 0):.3f}", "-i", path,
-           "-t", f"{dur:.3f}", "-vf", f"fps={fps},scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+           "-t", f"{dur:.3f}", "-vf", f"fps={fps},scale={w}:{h}:in_color_matrix={ma_tran(path)}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, capture_output=True).stdout
     n = len(raw) // (w * h * 3)
     a = np.frombuffer(raw[:n * w * h * 3], np.uint8).reshape(n, h, w, 3)
