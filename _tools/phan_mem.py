@@ -1093,6 +1093,9 @@ class H(BaseHTTPRequestHandler):
                 fp = trong_root(os.path.join(ROOT, unquote(q.get("p", ""))))
                 if not fp or not os.path.isfile(fp):
                     return self._json({"loi": "không thấy ảnh"}, 404)
+                if q.get("can"):                  # can mau: "tu" = may tu tim vung trang, "x,y" = cho nguoi dung bam
+                    xy = [] if q["can"] == "tu" else [float(t) for t in q["can"].split(",")[:2]]
+                    return self._json(quy_trinh.do_can(fp, *xy))
                 self._json(quy_trinh.do(fp))      # khong giu KHOA_QT: anh van hien trong luc tim mo hinh
             elif u.path == "/mau_phim":                 # xem truoc bo loc mau phim (anh nho, khong luu)
                 import mau_phim

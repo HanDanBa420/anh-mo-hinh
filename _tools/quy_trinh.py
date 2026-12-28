@@ -2,7 +2,7 @@
 """CHINH ANH THEO QUY TRINH: gop moi buoc (lam sach > nen > cat, xoay > anh sang > mau > toi vien) thanh 1 cong thuc Q, luon tinh lai tu anh goc
 nen quay lai sua buoc nao cung khong mat buoc khac, khong nen JPG nhieu lan.
   python quy_trinh.py <viec.json>       {"Q": {...}, "anh": [duong dan...]}  -> ket qua/chinh anh/<ten>_xong.jpg
-Q: {"goc","nguon" (ban da xoa vat, trong = goc), "cat":{"tl":"goc|9:16|3:4|4:5|1:1|16:9","cx","cy","z","xoay"}, "as":{sang,tp,vs,vt,am,dam,net} -1..1, "mau":{"k": "phim_trailer|lut_A|mau (giong anh "p")","m"}, "co": [net co sang toi], "nen":{"mo","toi"} 0..1, "vien": 0..1}"""
+Q: {"goc","nguon" (ban da xoa vat, trong = goc), "cat":{"tl":"goc|9:16|3:4|4:5|1:1|16:9","cx","cy","z","xoay"}, "as":{sang,tp,vs,vt,am,dam,net} -1..1, "can":{"g":[r,g,b],"m","k":"tay|tu"} (can mau), "mau":{"k": "phim_trailer|lut_A|mau (giong anh "p")","m"}, "co": [net co sang toi], "nen":{"mo","toi"} 0..1, "vien": 0..1}"""
 import os, sys, json, math, threading
 import numpy as np, cv2
 from PIL import Image
@@ -86,6 +86,38 @@ def giong_mau(I, p, m, b):
     I = np.vstack(o); r1 = float(np.median(_tong(tv(n), b)[1])); g = float(np.clip((ra + 7) / (r1 + 7), .24, 1.15)) ** m; cx, cy = (b[0] + b[2]) / 2 * W, (b[1] + b[3]) / 2 * H; rx, ry = max((b[2] - b[0]) * W * .62, W * .25), max((b[3] - b[1]) * H * .60, H * .3); yy, xx = np.ogrid[0:H, 0:W]
     q = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2).astype(np.float32); q = np.clip((q - .35) / 1.35, 0, 1); q = q * q * (3 - 2 * q); return np.clip(I * (1 + (g - 1) * q)[..., None] + .5, 0, 255).astype(np.uint8)
 
+_L = np.float32([.2126, .7152, .0722])
+def _tt(v): v = np.asarray(v, np.float32); return np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
+def _ng(v): v = np.clip(np.asarray(v, np.float32), 0, 1); return np.where(v <= .0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - .055)
+
+def do_can(p, x=None, y=None):
+    """CAN MAU: do 1 cho dang le trang / xam (x, y 0..1 theo anh goc), hoac de may tu tim vung trang tren mo hinh. Tra ve he so nhan tung kenh (anh sang that)"""
+    I = doc(p, 1400); H, W = I.shape[:2]; tay = x is not None
+    if tay:
+        r = max(int(max(H, W) * .007), 3); X, Y = int(np.clip(x, 0, 1) * (W - 1)), int(np.clip(y, 0, 1) * (H - 1)); v = I[max(Y - r, 0):Y + r + 1, max(X - r, 0):X + r + 1].reshape(-1, 3); v2 = v[v.max(1) < 252]
+        if len(v2) < len(v) * .3: return {"loi": "Chỗ này sáng quá, máy không còn đọc được màu. Bấm chỗ trắng hơi tối hơn, ví dụ phần có bóng nhẹ."}
+        c = np.median(v2, 0)
+        if c.max() < 38: return {"loi": "Chỗ này tối quá. Bấm chỗ trắng hoặc xám sáng hơn."}
+    else:
+        b = tam(p)[1]; v = I[int(b[1] * H):int(b[3] * H):2, int(b[0] * W):int(b[2] * W):2].reshape(-1, 3); l = cv2.cvtColor((v[None] / 255).astype(np.float32), cv2.COLOR_RGB2LAB)[0]; C = np.hypot(l[:, 1], l[:, 2]); k = (l[:, 0] > 42) & (v.max(1) < 251) & (C < 34); khong = {"loi": "Máy không tìm thấy vùng trắng hay xám đủ chắc trên mô hình. Bấm tay vào một chỗ trắng giúp nhé."}
+        if k.sum() < max(len(v) * .04, 200): return khong
+        k &= l[:, 0] >= np.percentile(l[k, 0], 45); h, xe, ye = np.histogram2d(l[k, 1], l[k, 2], bins=52, range=[[-34, 34]] * 2); h = cv2.GaussianBlur(h.astype(np.float32), (0, 0), 1.3); i, j = np.unravel_index(int(h.argmax()), h.shape); a0, b0 = (xe[i] + xe[i + 1]) / 2, (ye[j] + ye[j + 1]) / 2; k &= np.hypot(l[:, 1] - a0, l[:, 2] - b0) < 4.5
+        if k.sum() < len(v) * .025: return khong
+        c = np.median(v[k], 0)
+    l = cv2.cvtColor(np.float32([[c / 255]]), cv2.COLOR_RGB2LAB)[0, 0]; am = float(np.hypot(l[1], l[2])); t = _tt(c / 255); g = np.clip(float(t @ _L) / np.maximum(t, 1e-3), .35, 2.8)
+    if tay and am > 42: return {"loi": "Chỗ này có màu rõ, không phải trắng hay xám nên cân theo sẽ sai. Bấm chỗ khác nhé."}
+    goc = math.degrees(math.atan2(l[2], l[1])) % 360; mau = "hồng" if goc < 35 or goc >= 335 else "cam" if goc < 70 else "vàng" if goc < 115 else "xanh lá" if goc < 200 else "xanh dương" if goc < 290 else "tím"
+    return {"g": [round(float(q), 4) for q in g], "am": round(am, 1), "mau": mau, "c": [int(q) for q in c], "canh": bool(tay and am > 24)}
+
+def can_mau(I, c):
+    """nhan tung kenh trong anh sang that; cho trang da chay thi cho ve trang han, khong de am mau nguoc"""
+    g = (c or {}).get("g"); m = so(c, "m", 1)
+    if not g or len(g) != 3 or m <= 0: return I
+    g = np.clip(np.float32([float(q) for q in g]), .3, 3) ** m; t = np.stack([_ng(_tt(np.arange(256) / 255) * q) * 255 for q in g], 1).astype(np.float32); o = np.empty_like(I); mem = lambda q: q * q * (3 - 2 * q)
+    for y in range(0, I.shape[0], 600):
+        s = I[y:y + 600]; X = np.stack([t[:, i][s[..., i]] for i in range(3)], -1); a = s.max(2).astype(np.float32); w = mem(np.clip((a - 196) / 58, 0, 1)) ** 1.6 * mem(np.clip((s.min(2) - 130.) / 100, 0, 1)); o[y:y + 600] = np.clip(X + (a[..., None] - X) * w[..., None] + .5, 0, 255)
+    return o
+
 def anh_sang(I, a):
     v = {k: so(a, k) for k in ("sang", "tp", "vs", "vt", "am", "dam", "net")}
     if not any(v.values()): return I
@@ -105,7 +137,7 @@ def anh_sang(I, a):
 
 def ve(Q, w=None, tao=False):
     """w: canh dai toi da khi xem truoc (None = du do phan giai)"""
-    p = dd(Q.get("nguon") or Q["goc"]); I = doc(p, w); H, W = I.shape[:2]; n = Q.get("nen") or {}; mk = (Q.get("mau") or {}).get("k") or ""
+    p = dd(Q.get("nguon") or Q["goc"]); I = can_mau(doc(p, w), Q.get("can")); H, W = I.shape[:2]; n = Q.get("nen") or {}; mk = (Q.get("mau") or {}).get("k") or ""
     t, b = tam(dd(Q["goc"])) if mk.startswith("phim_") or mk == "mau" or so(n, "mo") > 0 or so(n, "toi") > 0 else ((.5, .4), [0, 0, 1, 1])      # khong can thi khong cho tim mo hinh
     if so(n, "mo") > 0 or so(n, "toi") > 0: I = lam_nen(I, mat_na(p, W, H, tao), so(n, "mo"), so(n, "toi"), b)
     if Q.get("co"): I = lam_co(I, Q["co"])
@@ -134,6 +166,7 @@ def main():
         q = json.loads(json.dumps(Q))
         if p != Q["goc"]:                    # anh khac trong loat: cung mau, anh sang, nen, ti le; khung thi canh theo mo hinh cua chinh anh do
             q.update(goc=p, nguon="", co=[]); b = tam(dd(p))[1]; c = q.get("cat") or {}; q["cat"] = {"tl": c.get("tl"), "cx": (b[0] + b[2]) / 2, "cy": (b[1] + b[3]) / 2, "z": 1, "xoay": 0}
+            if (Q.get("can") or {}).get("k") == "tu": g = do_can(dd(p)); q["can"] = {**Q["can"], "g": g["g"]} if g.get("g") else None      # may tu can: do rieng tung anh; bam tay: cung he so (cung buoi chup)
             if d.get("tu_sang"): a = do(dd(p))["as"]; q["as"] = {**(q.get("as") or {}), **{k: a[k] for k in ("sang", "tp", "vt", "vs")}}
         if so(q.get("nen"), "mo") > 0 or so(q.get("nen"), "toi") > 0: print("Tách mô hình khỏi nền (ảnh mới khoảng 20 giây)…", flush=True)
         o = ve(q, None, True); g = os.path.join(RA, os.path.splitext(os.path.basename(p))[0] + "_xong"); r = g + ".jpg"; n = 2
