@@ -825,6 +825,13 @@ def cong_cu(d):
         cmds = [[PY, T("anh_3d.py"), "@" + lp, "--kieu", k, "--luc", str(min(max(float(tc.get("luc") or 1), .3), 1.6)), "--chu=" + str(tc.get("chu", ""))[:24], "--tieu_de=" + str(tc.get("tieu_de", "")), "--nhat=" + str(tc.get("nhat", "")),
                  "--tk=" + str(tc.get("tk", "")), "--nhac=" + str(tc.get("nhac") or "ngau_nhien"), "--dai", str(min(max(float(tc.get("dai") or 15), 6), 40))] + (["--nhap"] if tc.get("nhap") else [])]
         ra = [DIRS["video"]]
+    elif ten == "can_mau":
+        if not fs:
+            raise ValueError("Chọn ít nhất 1 ảnh")
+        g = [min(max(float(x), .3), 3) for x in str(tc.get("g") or "").split(",") if x.strip()]
+        gg = ["--g=" + ",".join("%.4f" % x for x in g)] if tc.get("kieu") == "tay" and len(g) == 3 else []
+        cmds = [[PY, T("can_mau.py"), "--m", str(min(max(float(tc.get("m", 1)), 0), 1))] + gg + fs[i:i + 20] for i in range(0, len(fs), 20)]
+        ra = [os.path.join(KQ, "chinh anh")]
     elif ten == "mau_phim":
         if not fs:
             raise ValueError("Chọn ít nhất 1 ảnh")
