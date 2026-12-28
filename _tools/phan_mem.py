@@ -239,7 +239,7 @@ def trang_nha():
 
 def ban_may():
     """file ma may chu dang giu trong bo nho; doi thi phai mo lai phan mem (cac cong cu khac chay rieng, khong can)"""
-    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py", "thiet_ke_dong.py", "so_tay.py") if os.path.isfile(os.path.join(TOOLS, f))]
+    return [int(os.path.getmtime(os.path.join(TOOLS, f))) for f in ("phan_mem.py", "wifi_dt.py", "bst.py", "loi_bai.py", "thiet_ke.py", "thiet_ke_dong.py", "so_tay.py", "mau_video.py") if os.path.isfile(os.path.join(TOOLS, f))]
 
 
 BAN_CHAY = ban_may()
@@ -1383,6 +1383,33 @@ class H(BaseHTTPRequestHandler):
                 if d.get("khong_bao_ve") and not cde:
                     cmd.append("--khong_bao_ve")
                 self._json({"id": chay("xoa_vat", cmd, ra_dir=DIRS["xoa_vat"], ten="Xóa vật: " + os.path.basename(fp))})
+            elif u.path == "/api/mau_video":            # doi mau ca video bang LUT
+                import mau_video
+                v = d.get("viec")
+                if v == "ds":
+                    ds = [{"p": tuong_doi(os.path.join(a, f)), "f": f, "nhom": "Demo, bản thử" if os.path.basename(a) == "demo" else "Video đã dựng", "luc": os.path.getmtime(os.path.join(a, f))} for a, f in tep_video() if "_NHAP" not in f]
+                    for tm, ten in ((DIRS["clip"] if "clip" in DIRS else os.path.join(ROOT, "clip lam edit"), "Clip tự quay"), (DIRS["anh"], "Clip tự quay")):
+                        for a, _b, fs in os.walk(tm):
+                            ds += [{"p": tuong_doi(os.path.join(a, f)), "f": f, "nhom": "Lấy từ máy" if os.path.normcase(a) == os.path.normcase(TU_MAY) else ten, "luc": os.path.getmtime(os.path.join(a, f))} for f in fs if f.lower().endswith(EXT_CLIP)]
+                    return self._json(sorted(ds, key=lambda x: -x["luc"]))
+                if v == "lut":
+                    ls = ds_lut()
+                    return self._json({"ds": ls, "p": tuong_doi(mau_video.bang_lut(ls))})
+                fs = [trong_root(os.path.join(ROOT, str(x))) for x in (d.get("ds") or [])[:60]]
+                fs = [x for x in fs if x and os.path.isfile(x) and x.lower().endswith(EXT_CLIP)]
+                if not fs:
+                    return self._json({"loi": "Không thấy video"}, 400)
+                if v == "mo":
+                    o = mau_video.mo(fs[0])
+                    o["p"] = tuong_doi(o["p"])
+                    return self._json(o)
+                C = {k: mau_video.so(d.get("C") or {}, k) for k in ("sang", "tp", "dam", "am")}
+                C["manh"] = mau_video.so(d.get("C") or {}, "manh", 1.0, 0.0)
+                C["lut"] = next((x["ma"] for x in ds_lut() if x["ma"] == (d.get("C") or {}).get("lut")), "")
+                os.makedirs(mau_video.TAM, exist_ok=True)
+                vf = os.path.join(mau_video.TAM, "viec.json")
+                json.dump({"ds": fs, "C": C, "kem": bool(d.get("kem"))}, open(vf, "w", encoding="utf-8"), ensure_ascii=False)
+                self._json({"id": chay("mau_video", [PY, os.path.join(TOOLS, "mau_video.py"), vf], ra_dir=DIRS["video"], ten="Đổi màu %d video" % len(fs))})
             elif u.path == "/qt":                       # nhu GET, dung khi cong thuc dai (nhieu net co)
                 self._qt(d.get("q") or {}, d.get("w"))
             elif u.path == "/api/quy_trinh":            # luu ban du do phan giai, 1 anh hoac ca loat cung cong thuc
