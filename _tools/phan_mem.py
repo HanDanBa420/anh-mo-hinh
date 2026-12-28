@@ -719,6 +719,20 @@ def do_mat(thu_muc, files):
 
 
 # ---------------------------------------------------------------- cong cu anh / nhac / video
+def vung_sang(L):
+    """vung phat sang tu trang web: chi giu so hop le"""
+    so = lambda x: round(min(max(float(x), 0.), 1.), 5)
+    ra = []
+    for v in (L or [])[:60]:
+        if v.get("k") == "da":
+            P = [[[so(a), so(b)] for a, b in q[:3000]] for q in (v.get("v") or [])[:14] if len(q) > 2]
+            if P:
+                ra.append({"k": "da", "v": P, "ca": 1})
+        elif v.get("k") in ("tron", "vuong", "co") and len(v.get("a") or []) == 4:
+            ra.append({"k": v["k"], "a": [so(x) for x in v["a"]], "ca": 1 if v.get("ca") else 0})
+    return ra
+
+
 def cong_cu(d):
     ten = d.get("cong_cu")
     tc = d.get("tuy_chon") or {}
@@ -756,11 +770,18 @@ def cong_cu(d):
                          "--mo", str(tc.get("mo", 0.3)), "--toi", str(tc.get("toi", 0.42))])
         ra = [od]
     elif ten in ("phat_sang", "keo_vet"):
+        vf = ""
         for f in fs:
             c = [PY, T("hau_ky.py"), ten, f]
-            for v in tc.get("vung") or []:
-                c += ["--vung", ",".join("%.4f" % min(max(float(x), 0), 1) for x in v)]
             if ten == "phat_sang":
+                if not vf:                      # danh sach vung (o tron, o vuong, mang bam chon) dai: gui qua file
+                    vf = os.path.join(ROOT, "_work", "phat_sang_%d.json" % int(time.time() * 1000))
+                    for cu in os.listdir(os.path.dirname(vf)):
+                        if re.match(r"phat_sang_\d+\.json$", cu) and time.time() - os.path.getmtime(os.path.join(ROOT, "_work", cu)) > 86400:
+                            os.remove(os.path.join(ROOT, "_work", cu))
+                    with open(vf, "w", encoding="utf-8") as h:
+                        json.dump(vung_sang(tc.get("vung")), h)
+                c += ["--vung_file", vf]
                 if tc.get("mau"):
                     c += ["--mau", tc["mau"]]
                 c += ["--manh", str(tc.get("manh", 1.0))]
@@ -957,7 +978,7 @@ class H(BaseHTTPRequestHandler):
     def _mau_phim(self, fp, q):
         import mau_phim, video_nho
         from PIL import Image
-        c = min(max(int(q.get("w") or 1000), 120), 1400)
+        c = min(max(int(q.get("w") or 1000), 120), 2200)
         st = os.stat(fp)
         k = (fp, st.st_mtime_ns, st.st_size, c)
         with KHOA_MP:                               # 4 o xem thu goi cung luc: chi tim mo hinh 1 lan
@@ -969,6 +990,28 @@ class H(BaseHTTPRequestHandler):
         o = mau_phim.loc(im, t, q["kieu"], min(max(float(q.get("manh") or 1), .1), 1), min(max(float(q.get("toi") or 1), 0), 1.3))
         h = io.BytesIO()
         Image.fromarray(o).save(h, "JPEG", quality=90)
+        self._anh(h.getvalue())
+
+    def _phat_sang(self, fp, d):
+        """xem truoc mat / den phat sang tren anh nho"""
+        import hau_ky, video_nho
+        import numpy as np
+        from PIL import Image
+        c = min(max(int(d.get("w") or 1000), 300), 2200)
+        st = os.stat(fp)
+        k = (fp, st.st_mtime_ns, st.st_size, c)
+        with KHOA_MP:
+            if k not in NHO_MP:
+                if len(NHO_MP) > 40:
+                    NHO_MP.clear()
+                NHO_MP[k] = video_nho.doc(fp, c)
+            I = NHO_MP[k]
+        with Image.open(fp) as im:
+            goc = max(im.size)
+        mau = d.get("mau") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(d.get("mau") or "")) else None
+        o = hau_ky.phat_sang(I.astype(np.float32) / 255, vung_sang(d.get("vung")), mau, min(max(float(d.get("manh") or 1), .1), 3), tl=max(I.shape[:2]) / goc)[0]
+        h = io.BytesIO()
+        Image.fromarray((o * 255 + .5).astype(np.uint8)).save(h, "JPEG", quality=92)
         self._anh(h.getvalue())
 
     def _qt(self, Q, w):
@@ -1181,8 +1224,11 @@ class H(BaseHTTPRequestHandler):
                     else:
                         import rawpy
                         with rawpy.imread(fp) as r_:
-                            th = r_.extract_thumb()
-                        im = ImageOps.exif_transpose(Image.open(io.BytesIO(th.data))).convert("RGB") if th.format == rawpy.ThumbFormat.JPEG else Image.fromarray(th.data)
+                            try:
+                                th = r_.extract_thumb()
+                                im = ImageOps.exif_transpose(Image.open(io.BytesIO(th.data))).convert("RGB") if th.format == rawpy.ThumbFormat.JPEG else Image.fromarray(th.data)
+                            except rawpy.LibRawError:       # DNG khong co anh nhung: rua nhanh nua co
+                                im = Image.fromarray(r_.postprocess(half_size=True, use_camera_wb=True))
                     im.thumbnail((w, w * 2))
                     im.save(cp, quality=85)
                 if not os.path.isfile(cp):
@@ -1364,6 +1410,11 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"loi": "Chọn ít nhất 1 ảnh"}, 400)
                 cmd = [PY, os.path.join(TOOLS, "tach_nen.py")] + fs + (["--giu_de"] if d.get("giu_de") else [])
                 self._json({"id": chay("tach_nen", cmd, ra_dir=DIRS["tach_nen"], ten="Tách nền: %d ảnh" % len(fs))})
+            elif u.path == "/api/phat_sang_xem":
+                fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
+                if not fp or not os.path.isfile(fp):
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                self._phat_sang(fp, d)
             elif u.path == "/api/tach_tay":             # tach nen tu chon vung: khoanh, to giu / bo
                 fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
                 if not fp or not os.path.isfile(fp):

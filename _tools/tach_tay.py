@@ -173,9 +173,14 @@ def do(p, d):
     """re chuot: vien cua mang duoi con tro"""
     k, I = doc(p); H, W = I.shape[:2]; M = _mn.get(d.get("ma")); x, y = min(W - 1, max(0, int(d["x"] * W))), min(H - 1, max(0, int(d["y"] * H)))
     if M is None: M = np.zeros((H, W), np.uint8)
-    g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"), 640, d.get("xoa"))
-    if g is None: return {"v": []}
-    q, b, s = g; C, _ = cv2.findContours(q.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); ra = []
+    if d.get("ky"):                              # bam that: khoanh lai sat mep (cong cu Phat sang dung)
+        if mang(k, I, M, x, y, 1, d.get("v"), d.get("co", "vua"), 640) is None: return {"v": []}
+        q, b, s = mang_ky(k, I, M, {**d, "giu": 1}), [0, 0], 1.
+    else:
+        g = mang(k, I, M, x, y, d["giu"], d.get("v"), d.get("co", "vua"), 640, d.get("xoa"))
+        if g is None: return {"v": []}
+        q, b, s = g
+    C, _ = cv2.findContours(q.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); ra = []
     for c in sorted(C, key=cv2.contourArea, reverse=True)[:14]:
         if cv2.contourArea(c) > 8: ra.append([[round((b[0] + (u + .5) / s) / W, 4), round((b[1] + (w + .5) / s) / H, 4)] for u, w in cv2.approxPolyDP(c, .7, True)[:, 0]])
     return {"v": ra}

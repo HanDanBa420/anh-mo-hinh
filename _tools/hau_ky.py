@@ -18,7 +18,7 @@ Chi chay khi nguoi dung yeu cau. Toa do --vung la ti le 0..1: x0,y0,x1,y1 (goc t
 Mat na mo hinh: lay ket qua/tach nen/<ten>_mat_na.png neu da tach (tach_nen.py), khong thi tu tach.
 Ket qua: ket qua/hau ky/<ten>_<lenh>.jpg + _so_sanh.jpg
 """
-import os, sys, argparse
+import os, sys, json, argparse
 import numpy as np, cv2
 from PIL import Image, ImageOps
 
@@ -92,28 +92,55 @@ def chon_phan_sang(I, x0, y0, x1, y1, mau_mat=None):
     return full, hsv
 
 
-def phat_sang(I, vungs, mau=None, manh=1.0, ban_kinh=1.0, mau_mat=None):
+def vung_chon(v, H, W):
+    """1 vung nguoi dung chon -> (khung diem anh, mat na trong khung). v: chuoi x0,y0,x1,y1 (cu) hoac dict {"k": "vuong|tron|co|da", "a": [x0,y0,x1,y1], "v": [da giac..]}"""
+    if isinstance(v, str): v = {"k": "vuong", "a": [float(t) for t in v.split(",")]}
+    if v["k"] == "da":
+        P = [np.array(q, np.float64).reshape(-1, 2) * [W, H] for q in v["v"] if len(q) > 2]; T = np.vstack(P); x0, y0, x1, y1 = T[:, 0].min(), T[:, 1].min(), T[:, 0].max(), T[:, 1].max()
+    else: x0, y0, x1, y1 = np.array(v["a"], np.float64) * [W, H, W, H]
+    x0, y0, x1, y1 = max(int(x0), 0), max(int(y0), 0), min(int(np.ceil(x1)) + 1, W), min(int(np.ceil(y1)) + 1, H)
+    if x1 - x0 < 2 or y1 - y0 < 2: return None
+    m = np.zeros((y1 - y0, x1 - x0), np.uint8); h, w = m.shape
+    if v["k"] == "da": cv2.fillPoly(m, [np.round((q - [x0, y0]) * 8).astype(np.int32) for q in P], 1, cv2.LINE_8, 3)
+    elif v["k"] == "tron": cv2.ellipse(m, (int((w - 1) * 4), int((h - 1) * 4)), (int(w * 4), int(h * 4)), 0, 0, 360, 1, -1, cv2.LINE_8, 3)
+    else: m[:] = 1
+    return (x0, y0, x1, y1), m
+
+
+def phat_sang(I, vungs, mau=None, manh=1.0, ban_kinh=1.0, mau_mat=None, tl=1.0):
+    """tl: ti le anh dang ve / anh goc (ban xem truoc nho thi quang sang nho theo)"""
     H, W = I.shape[:2]
     out = I.copy(); sel_all = np.zeros((H, W), np.float32)
     for v in vungs:
-        x0, y0, x1, y1 = vung_px(v, H, W)
-        m, hsv = chon_phan_sang(I, x0, y0, x1, y1, mau_mat)
-        if m.sum() < 3:
-            print('  vung', v, ': khong thay phan sang co mau'); continue
+        z = vung_chon(v, H, W)
+        if z is None: continue
+        (x0, y0, x1, y1), hinh = z; c = I[y0:y1, x0:x1]; ca = isinstance(v, dict) and bool(v.get("ca"))
+        if not ca:
+            m, hsv = chon_phan_sang(c * hinh[..., None], 0, 0, x1 - x0, y1 - y0, mau_mat); m = m * hinh
+            if m.sum() < 3 * tl * tl:
+                if isinstance(v, str): print('  vung', v, ': khong thay phan sang co mau'); continue
+                ca = True; print('  Vùng này không có chỗ nào đang sáng, máy cho sáng cả vùng.')
+        if ca:                                                       # sang ca vung: phan toi trong vung sang it hon chut cho con thay khoi
+            if isinstance(v, dict) and v["k"] in ("vuong", "co") and not v.get("ca"): hinh = vung_chon({**v, "k": "tron"}, H, W)[1]; hinh = hinh[:y1 - y0, :x1 - x0]
+            V = c.max(2); m = hinh.astype(np.float32); t = np.percentile(V[m > 0], 90) if (m > 0).any() else 1; hsv = cv2.cvtColor(c, cv2.COLOR_RGB2HSV); m = cv2.GaussianBlur(m, (0, 0), max(.7, .02 * np.sqrt(m.sum()))) * (.45 + .55 * np.clip(V / max(t, .05), 0, 1))
         if mau:
             h_ = mau.lstrip('#'); col = np.array([int(h_[k:k + 2], 16) for k in (0, 2, 4)], np.float32) / 255
         else:
-            sel = m[y0:y1, x0:x1] > 0.5
-            hue = np.angle(np.mean(np.exp(1j * np.radians(hsv[..., 0][sel] * 1.0))), deg=True) % 360
-            col = cv2.cvtColor(np.array([[[hue, 0.80, 1.0]]], np.float32), cv2.COLOR_HSV2RGB)[0, 0]
-        R = ban_kinh * max(6.0, 0.7 * np.sqrt(m.sum()))
-        lop = np.zeros_like(I)
-        for r in [R, R / 2, R / 4, min(3.0, R / 8)]:                       # 4 lop mo giam dan, cong sang (Linear Dodge)
-            b = cv2.GaussianBlur(m, (0, 0), max(r, 0.6))
-            lop += b[..., None] * col
-        out = out + manh * lop
-        sel_all = np.maximum(sel_all, m)
-        print(f'  vung {v}: {int(m.sum())} px, mau #{"".join(f"{int(c * 255):02x}" for c in col)}, R={R:.0f}')
+            sel = m > 0.4
+            if not sel.any(): sel = m > 0
+            q = hsv[..., 1][sel] * hsv[..., 2][sel] + 1e-4
+            hue = np.angle(np.sum(q * np.exp(1j * np.radians(hsv[..., 0][sel]))) if ca else np.mean(np.exp(1j * np.radians(hsv[..., 0][sel] * 1.0))), deg=True) % 360; bh = 0.80
+            if ca: bh = 0.80 * float(np.clip((np.average(hsv[..., 1][sel], weights=hsv[..., 2][sel] + 1e-4) - .10) / .18, 0, 1))      # vung trang / xam: sang trang, khong bia mau
+            col = cv2.cvtColor(np.array([[[hue, bh, 1.0]]], np.float32), cv2.COLOR_HSV2RGB)[0, 0]
+        dt = float(m.sum()); R = ban_kinh * max(6.0 * tl, 0.7 * np.sqrt(dt))
+        e = int(R * 4) + 4; X0, Y0, X1, Y1 = max(x0 - e, 0), max(y0 - e, 0), min(x1 + e, W), min(y1 + e, H); M = np.zeros((Y1 - Y0, X1 - X0), np.float32); M[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0] = m     # chi tinh quanh vung cho nhanh
+        lop = np.zeros(M.shape + (3,), np.float32)
+        for r in [R, R / 2, R / 4, min(3.0 * tl, R / 8)]:                       # 4 lop mo giam dan, cong sang (Linear Dodge)
+            lop += cv2.GaussianBlur(M, (0, 0), max(r, 0.6 * tl, .3))[..., None] * col
+        lop *= manh * (.62 if ca else 1.)
+        out[Y0:Y1, X0:X1] += lop
+        sel_all[y0:y1, x0:x1] = np.maximum(sel_all[y0:y1, x0:x1], m)
+        print(f'  vung: {int(dt)} px, mau #{"".join(f"{int(c_ * 255):02x}" for c_ in col)}, R={R:.0f}')
     return np.clip(out, 0, 1), sel_all
 
 
@@ -189,13 +216,14 @@ def main():
     ap.add_argument('--goc', type=float, default=0.0); ap.add_argument('--dai', type=float, default=0.08)
     ap.add_argument('--mot_phia', action='store_true'); ap.add_argument('--mat_na')
     ap.add_argument('--rong', type=float, default=0.02); ap.add_argument('--toi', action='store_true'); ap.add_argument('--xoa_them', action='append', default=[])
-    ap.add_argument('--duoi', default='')
+    ap.add_argument('--duoi', default=''); ap.add_argument('--vung_file', default='')      # json: danh sach vung (tron, vuong, da giac...)
     g = ap.parse_args()
     I = doc(g.anh)
     ten = os.path.splitext(os.path.basename(g.anh))[0][:40]
     os.makedirs(RA, exist_ok=True)
     out = os.path.join(RA, f'{ten}_{g.lenh}{g.duoi}.jpg')
     if g.lenh == 'phat_sang':
+        if g.vung_file: g.vung = json.load(open(g.vung_file, encoding='utf-8'))
         if not g.vung: sys.exit('Can --vung quanh mat / den (ti le 0..1)')
         R, sel = phat_sang(I, g.vung, g.mau, g.manh, g.ban_kinh, g.mau_mat)
         ghi(R, out)
@@ -203,7 +231,9 @@ def main():
         H, W = I.shape[:2]
         xs = []; ys = []
         for v in g.vung:
-            x0, y0, x1, y1 = vung_px(v, H, W); xs += [x0, x1]; ys += [y0, y1]
+            z = vung_chon(v, H, W)
+            if z: x0, y0, x1, y1 = z[0]; xs += [x0, x1]; ys += [y0, y1]
+        if not xs: sys.exit('LOI: vùng chọn nhỏ quá, chọn lại to hơn một chút.')
         cx, cy = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
         s = int(max(max(xs) - min(xs), max(ys) - min(ys)) * 2.2) + 60
         x0 = int(np.clip(cx - s // 2, 0, max(0, W - s))); y0 = int(np.clip(cy - s // 2, 0, max(0, H - s)))
