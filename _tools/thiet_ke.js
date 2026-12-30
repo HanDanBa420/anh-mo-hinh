@@ -96,7 +96,7 @@ function datSau(){ const T=D&&D.lop.filter(l=>l.tu&&l.t=='chu'); if(!T||!T.lengt
  const chep=(x0,y0,w,h)=>{ let t=0,k=0; for(let j=Math.max(0,y0/u|0);j<=Math.min(m-1,(y0+h)/u|0);j++)for(let i=Math.max(0,x0/u|0);i<=Math.min(n-1,(x0+w)/u|0);i++){ t+=C[j][i]; k++; } return k?t/k:1; };
  const dinh=(()=>{ for(let j=0;j<m;j++)if(C[j].filter(v=>v>.5).length>=n*.12)return j*u; return D.h*.2; })(), le=D.w*.045; let duoi=le;
  for(const l of T){ if(l.tx!=null&&(Math.abs(l.x-l.tx)>.5||Math.abs(l.y-l.ty)>.5)){ delete l.tu; continue; } doChu(l); let nx=l.x,ny=l.y; const w=l.vua||l.tu!='canh'?l.w:Math.min(l.w,Math.max(...l.s.split('\n').map(s=>{ M_.font=kieu(l,l.c); return M_.measureText(s).width; }))*1.04); if(l.tu=='dau'){ nx=D.w/2; ny=Math.max(le+l.h/2,Math.min(D.h*.4,dinh-l.h*.12)); duoi=ny+l.h/2; }
-  else if(l.tu=='canh'){ let b=null; for(let y=duoi;y+l.h<D.h*.93;y+=u)for(const x0 of [le,D.w-le-w]){ const g=chep(x0,y,w,l.h)*3+(y-duoi)/D.h*.1; if(!b||g<b[0]-1e-6)b=[g,x0,y]; } if(b){ l.w=w; nx=b[1]+w/2; ny=b[2]+l.h/2; } }
+  else if(l.tu=='canh'){ let b=null; for(let y=duoi;y+l.h<D.h*.93;y+=u)for(const x0 of [le,D.w-le-w]){ const g=chep(x0,y,w,l.h)*7+(y-duoi)/D.h*.1; if(!b||g<b[0]-1e-6)b=[g,x0,y]; } if(b){ l.w=w; nx=b[1]+w/2; ny=b[2]+l.h/2; } }
   if(l.tu!='mau')for(let j=Math.max(0,(ny-l.h/2-u)/u|0);j<=Math.min(m-1,(ny+l.h/2+u)/u|0);j++)for(let i=Math.max(0,(nx-l.w/2)/u|0);i<=Math.min(n-1,(nx-l.w/2+w)/u|0);i++)C[j][i]=1;
   if(Math.abs(nx-l.x)>.5||Math.abs(ny-l.y)>.5){ l.x=nx; l.y=ny; doi=1; } l.tx=l.x; l.ty=l.y;
   l.m0=l.m0||l.m; if(l.m==l.m0||l.m=='@0'){ const N=nenSau(l); if(N){ const ro=k=>N.filter(x=>tuongPhan(col(k),x)>=2.4).length,v=ro('@0')>ro(l.m0)?'@0':l.m0; if(v!=l.m){ l.m=v; doi=1; } } } }
