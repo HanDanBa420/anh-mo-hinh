@@ -108,7 +108,7 @@ def find(lut):
 
 
 CU = "ABCDEFGHIJK"      # so 1-11 (bo cu)
-MOI = "LMNOPQRS"        # MOI 1-8 (chep tu huong dan Lightroom Douyin)
+MOI = "LMNOPQRSUVWX"    # MOI 1-12 (chep tu huong dan Lightroom Douyin)
 
 
 def giai_ma(ten):

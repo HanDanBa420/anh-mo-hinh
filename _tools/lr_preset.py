@@ -56,6 +56,26 @@ PRESETS = {
               mo_ta="Cong thuc tieng Viet cu: nang bong, mau ruc (bao hoa +74, rung dong -100), vien toi",
               exp=-0.42, con=38, hl=-14, sh=57, wh=34, bl=0, temp=11, tint=28, vib=-100, sat=74,
               tex=9, cla=8, dhz=16, vig=(-39, 0, 33, 90, 0)),
+    # 2026-12-31: hoc tu dot bai huong dan moi
+    "U": dict(ten="nen_den_gat", tac_gia="小小没话说", bai="7651966088175321329",
+              mo_ta="Nen den: toi han, vung sang noi, lanh, ket cau manh",
+              exp=-1.34, con=29, hl=68, sh=-50, wh=42, bl=-28, temp=-20, vib=-33, sat=24,
+              tex=40, cla=60, dhz=-30, sharp=(91, 2.0, 85, 72),
+              lut_exp=-0.75),   # LUT ha it hon XMP: anh von toi ma ha 1.34 stop thi mat mo hinh
+    "V": dict(ten="trong_lanh_chi_tiet", tac_gia="湖南李市民", bai="7719512611812903653",
+              mo_ta="Giam tuong phan, trang keo cao, hoi lanh, ket cau rat manh",
+              exp=-0.61, con=-62, hl=-17, sh=24, wh=65, bl=0, temp=-10, tint=5, vib=-23, sat=20,
+              tex=75, cla=47, dhz=17, vig=(-6, 34, 50, 0, 0), sharp=(68, 1.0, 25, 0)),
+    "W": dict(ten="ruc_lanh_giu_sang", tac_gia="灰尘铺满了", bai="7674630051921769306",
+              mo_ta="Ha vung sang rat manh, mau dam, hoi lanh, xanh duong sau",
+              exp=0.06, con=6, hl=-93, sh=23, wh=39, bl=-32, temp=-10, tint=2, vib=-28, sat=41,
+              tex=34, cla=11, sharp=(83, 1.0, 25, 0), nr=(48, 50, 0),
+              ghi_chu="Bai goc con keo rieng mau xanh duong: bao hoa +51, do sang -7"),
+    "X": dict(ten="mo_mang_tim", tac_gia="薛定猫", bai="7703136045067408762",
+              mo_ta="Sang, mem, den nang len, toi nga tim, sang nga xanh. Gan dung bai Photoshop",
+              exp=0.28, con=-7, hl=-10, sh=20, wh=10, temp=-22, tint=9, vib=5, sat=-5,
+              tex=10, cla=-45, vig=(-8, 50, 50, 0, 0), grain=(16, 25, 50),
+              nang=0.07, nhuom=((0.05, -0.02, 0.05), (-0.02, 0.0, 0.05)), chi_lut=True),
 }
 
 
@@ -135,7 +155,7 @@ def _bell(y, c, w):
 def lut_fn(p):
     def fn(x):
         # 1) phoi sang + can bang trang trong khong gian tuyen tinh
-        L = _lin(x) * 2 ** p.get("exp", 0)
+        L = _lin(x) * 2 ** p.get("lut_exp", p.get("exp", 0))
         t, m = p.get("temp", 0) / 100, p.get("tint", 0) / 100
         g = np.array([1 + 0.22 * t, 1 - 0.18 * m, 1 - 0.22 * t])
         g = g / (0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2])
@@ -161,6 +181,11 @@ def lut_fn(p):
         ks = 1 + p.get("sat", 0) / 100 * 0.85 + 0.15 * d
         yy = _luma(x)
         x = yy + (x - yy) * ks * kv
+        if "nhuom" in p:                       # nhuom rieng vung toi / vung sang
+            import lut
+            x = lut._split(np.clip(x, 0, 1), *p["nhuom"])
+        if "nang" in p:                        # den nang len kieu film
+            x = p["nang"] + x * (1 - p["nang"])
         return np.clip(x, 0, 1)
     return fn
 
@@ -185,6 +210,9 @@ def tao():
     os.makedirs(LR_DIR, exist_ok=True)
     files = []
     for k, p in PRESETS.items():
+        if p.get("chi_lut"):
+            print(write_cube(k))
+            continue
         fp = os.path.join(LR_DIR, f"{k}_{p['ten']}.xmp")
         with open(fp, "w", encoding="utf-8") as f:
             f.write(xmp_text(k))
@@ -239,6 +267,10 @@ MO_TA_VI = {
     "Q": "Hạ vùng sáng rất mạnh, trong và nét",
     "R": "Giảm tương phản, trắng sáng, đen sâu",
     "S": "Nâng bóng, màu rực, viền tối đậm",
+    "U": "Nền đen: tối hẳn, vùng sáng nổi, lạnh",
+    "V": "Dịu tương phản, trắng cao, chi tiết rất rõ",
+    "W": "Giữ vùng sáng, màu đậm, hơi lạnh",
+    "X": "Mơ màng: sáng, mềm, ám tím nhẹ",
 }
 
 
