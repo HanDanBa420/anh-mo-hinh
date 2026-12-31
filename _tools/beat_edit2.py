@@ -816,7 +816,8 @@ def main(plan_path):
     lp = plan.get("lop_phu", True)   # mac dinh: bat vet sang (nguoi dung chon 2026-12-10)
     if lp:
         names = LOP_PHU if lp is True or lp == "tat_ca" else ([lp] if isinstance(lp, str) else list(lp))
-        n_lp = int(plan.get("so_lop_phu", 4))
+        names = [n for n in names if os.path.isfile(os.path.join(LOP_PHU_DIR, n + ".mp4"))]      # may khac khong co file vet sang thi bo qua
+        n_lp = int(plan.get("so_lop_phu", 4)) if names else 0
         dur = float(plan.get("lop_phu_giay", 1.4))
         t_lo = (bounds[2] if show_title else 0.0) + 0.5
         t_hi = total - dur - 1.0

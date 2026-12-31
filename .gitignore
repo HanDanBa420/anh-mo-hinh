@@ -6,6 +6,10 @@
 !/rua_raw.bat
 !/dung_video.bat
 !/mo_phan_mem.bat
+!/cai_dat.bat
+!/README.md
+!/.gitattributes
+!/requirements.txt
 
 # cong cu (chi file code)
 !/_tools/

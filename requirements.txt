@@ -1,0 +1,11 @@
+# Cac goi Python can cho phan mem (Python 3.9 - 3.12, ban 64-bit). cai_dat.bat tu cai file nay.
+numpy==2.0.2
+pillow==11.3.0
+opencv-python-headless==4.10.0.84
+imageio-ffmpeg==0.6.0
+onnxruntime==1.19.2
+rembg==2.0.61
+scipy==1.13.1
+scikit-learn==1.6.1
+scikit-image==0.24.0
+rawpy==0.27.1

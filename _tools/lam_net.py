@@ -9,11 +9,12 @@
 Trong code: ensure(path, mau="that", x=2) -> duong dan anh da lam net (co luu cache trong _work/net)
 """
 import os, sys, argparse, subprocess, hashlib
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 from PIL import Image, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXE = os.path.join(HERE, "realesrgan", "realesrgan-ncnn-vulkan.exe")
-CACHE = r"G:\anh mo hinh\_work\net"
+CACHE = os.path.join(_GOC, r"_work\net")
 MODELS = {"that": "realesrgan-x4plus", "anime": "realesrgan-x4plus-anime"}
 IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
@@ -66,7 +67,7 @@ def main():
     a = ap.parse_args()
     files = [a.vao] if os.path.isfile(a.vao) else [os.path.join(a.vao, f) for f in sorted(os.listdir(a.vao))
                                                      if f.lower().endswith(IMG_EXT)]
-    out_dir = a.ra or os.path.join(r"G:\anh mo hinh\ket qua", "lam net")
+    out_dir = a.ra or os.path.join(os.path.join(_GOC, r"ket qua"), "lam net")
     os.makedirs(out_dir, exist_ok=True)
     for i, f in enumerate(files, 1):
         dst = os.path.join(out_dir, os.path.splitext(os.path.basename(f))[0][:40] + f"_NET_{a.mau}.jpg")

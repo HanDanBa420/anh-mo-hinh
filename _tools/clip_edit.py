@@ -39,6 +39,7 @@ plan.json (bat buoc: "thu_muc", "ra", va "nhac" HOAC "video_mau"). Duong dan dun
 }
 """
 import os, sys, json, subprocess, random
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 import clip_fx as CF
 import transitions as TL
@@ -128,7 +129,7 @@ def tim_nhac(ten, seed=1, dai=None):
         return ten
     fs = sorted(f for f in os.listdir(NHAC_DIR) if f.lower().endswith(NHAC_DUOI)) if os.path.isdir(NHAC_DIR) else []
     if not fs:
-        raise SystemExit("Thu muc 'nhac' dang trong - chep file nhac vao G:/anh mo hinh/nhac")
+        raise SystemExit("Thu muc 'nhac' dang trong - chep file nhac vao thu muc nhac cua du an")
     if ten in ("ngau_nhien", "random"):
         try:
             import phan_loai_nhac as PL
@@ -254,7 +255,7 @@ def build_audio(plan, music, m_start, total, events, out_wav, with_music=True):
 def main(plan_path):
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
     rng = random.Random(plan.get("seed", 1))
-    work = os.path.join(r"G:\anh mo hinh\_work", "prep")
+    work = os.path.join(os.path.join(_GOC, r"_work"), "prep")
     log("1) So che clip (bo vien den, chong rung, bam mo hinh, 9:16)...")
     clips = prep_all(plan, work)
     sync = plan.get("dong_bo_mau", 0.7)

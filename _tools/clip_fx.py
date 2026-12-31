@@ -27,13 +27,14 @@ PHAN C - HIEU UNG KHUNG HINH (ap tung khung):
        ctx: t (giay), since_cut (giay tu diem cat gan nhat), shot (so canh), seed, beats (giay cac beat)
 """
 import os, re, json, math, shutil, subprocess
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 import cv2
 import imageio_ffmpeg
 
 ff = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 1080, 1920, 30
-PRESET_DIR = r"G:\anh mo hinh\preset"
+PRESET_DIR = os.path.join(_GOC, r"preset")
 
 
 # =====================================================================

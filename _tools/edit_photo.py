@@ -2,12 +2,13 @@
 sau do ap tung LUT trong preset/. Xuat ra "ket qua/<ten anh>/" va bang so sanh.
 Cach dung: python edit_photo.py [ten_file ...]   (bo trong = tat ca anh trong goc)"""
 import os, sys, glob, subprocess
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 import cv2
 from PIL import Image, ImageDraw, ImageOps
 import imageio_ffmpeg
 
-ROOT = r"G:\anh mo hinh"
+ROOT = _GOC
 GOC = os.path.join(ROOT, "anh goc RAW")
 OUT = os.path.join(ROOT, "ket qua")
 PRESET = os.path.join(ROOT, "preset")

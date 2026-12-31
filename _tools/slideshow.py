@@ -7,11 +7,12 @@
 Cach dung: python slideshow.py [--giay 3] [--chuyen 0.6] [--lut B] [--ra ten.mp4]
 Anh duoc sap theo ten file (01.jpg, 02.jpg...)."""
 import os, sys, glob, subprocess, argparse, tempfile, shutil
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 import imageio_ffmpeg
 
-ROOT = r"G:\anh mo hinh"
+ROOT = _GOC
 SRC = os.path.join(ROOT, "ghep video")
 PRESET = os.path.join(ROOT, "preset")
 ff = imageio_ffmpeg.get_ffmpeg_exe()

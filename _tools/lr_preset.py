@@ -343,7 +343,7 @@ def demo(paths, fps=30):
                    fill=(230, 230, 230), anchor="mm")
         return np.asarray(c)
 
-    ff = "C:/teo/tools/ffmpeg/bin/ffmpeg.exe"
+    ff = __import__("imageio_ffmpeg").get_ffmpeg_exe()
     out = os.path.join(out_dir, "DEMO_preset_douyin.mp4")
     pr = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-preset", "medium",
@@ -458,7 +458,7 @@ def demo_tat_ca(paths, fps=30, ten="DEMO_tat_ca_preset", ds=None, the=None, mo_d
             d.text((FW // 2, TOP + PH + 120), dong_duoi, font=vua(d, dong_duoi, 40, FW - 80), fill=(230, 230, 230), anchor="mm")
         return np.asarray(c)
 
-    ff = "C:/teo/tools/ffmpeg/bin/ffmpeg.exe"
+    ff = __import__("imageio_ffmpeg").get_ffmpeg_exe()
     out = os.path.join(out_dir, ten + ".mp4")
     pr = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{FW}x{FH}", "-r", str(fps), "-i", "-", *__import__("clip_fx").XUAT709, "-c:v", "libx264", "-preset", "medium",

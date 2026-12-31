@@ -16,13 +16,14 @@ Kieu nen:
 Trong code: replace(img, nen, mau, bong) -> PIL.Image
 """
 import os, sys, argparse
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 import cv2
 from PIL import Image, ImageOps
 
 import chu_sau as CS
 
-NEN_DIR = r"G:\anh mo hinh\nen"
+NEN_DIR = os.path.join(_GOC, r"nen")
 KIEU = ["studio", "neon", "khoi", "mo", "toi", "phong_xanh", "phong_am"]
 
 
@@ -259,7 +260,7 @@ def main():
     a = ap.parse_args()
     files = [a.vao] if os.path.isfile(a.vao) else [os.path.join(a.vao, f) for f in sorted(os.listdir(a.vao))
                                                      if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
-    out_dir = a.ra or os.path.join(r"G:\anh mo hinh\ket qua", "doi nen")
+    out_dir = a.ra or os.path.join(os.path.join(_GOC, r"ket qua"), "doi nen")
     os.makedirs(out_dir, exist_ok=True)
     for f in files:
         img = ImageOps.exif_transpose(Image.open(f)).convert("RGB")

@@ -1,13 +1,14 @@
 """Demo thu vien chuyen canh: video (toc do that + cham 3 lan) va bang anh tung kieu.
 Cach dung: python demo_transitions.py [anhA] [anhB]"""
 import os, sys, subprocess
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import imageio_ffmpeg
 sys.path.insert(0, os.path.dirname(__file__))
 from transitions import LIB, THE_LOAI, NHOM, TEN_NHOM
 
-ROOT = r"G:\anh mo hinh"
+ROOT = _GOC
 ff = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 720, 1280, 30
 FONT = r"C:\Windows\Fonts\arial.ttf"

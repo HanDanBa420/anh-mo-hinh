@@ -10,6 +10,7 @@ Trong code:  render(img_rgb, mask, lines, phu, bo_cuc, mau, font) -> PIL.Image
              cutout(img) -> mask 0..1 (rembg isnet-anime, chay tren may)
 """
 import os, sys, argparse, colorsys
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 
@@ -298,7 +299,7 @@ def main():
     res, col = compose(img, mask, lay), lay["mau"]
     n = sum(1 for it in lay["items"] if it["kieu"] == "vien")
     a.bo_cuc = lay["bo_cuc"]
-    out = a.ra or os.path.join(r"G:\anh mo hinh\ket qua", os.path.splitext(os.path.basename(a.anh))[0][:40] + f"_CHU_{a.bo_cuc}.jpg")
+    out = a.ra or os.path.join(os.path.join(_GOC, r"ket qua"), os.path.splitext(os.path.basename(a.anh))[0][:40] + f"_CHU_{a.bo_cuc}.jpg")
     res.save(out, quality=95)
     print(f"Xong: {out}  mau chu {'#%02x%02x%02x' % col}, {n} chu cai de len mo hinh -> vien")
 

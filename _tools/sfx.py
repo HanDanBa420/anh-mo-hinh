@@ -5,6 +5,8 @@ Moi ham tra ve mang float32 (n, 2) o 44100 Hz va vi tri "dinh" (giay) - dinh dat
     for_transition(ten_chuyen_canh) -> ten sfx phu hop
     mix(track, sfx_list, sr)        -> tron vao nhac
 """
+import os
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 
 SR = 44100
@@ -175,7 +177,7 @@ def soft_limit(x, ceil=0.97):
 
 if __name__ == "__main__":
     import subprocess, imageio_ffmpeg, sys
-    out = sys.argv[1] if len(sys.argv) > 1 else r"G:\anh mo hinh\_work\demo_sfx.wav"
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(_GOC, r"_work\demo_sfx.wav")
     tr = np.zeros((int(SR * 1.2 * len(SFX)), 2), np.float32)
     for i, k in enumerate(SFX):
         place(tr, SFX[k][0](i), i * 1.2 + 0.6)

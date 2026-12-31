@@ -5,6 +5,7 @@ Cach dung: python cs2_kills.py <clip.mp4> [vien_do|tat_ca] ...
 In ra va luu _work/cs2/kills.json
 """
 import sys, json, subprocess, os
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 import imageio_ffmpeg
 
@@ -99,7 +100,7 @@ def detect(path, mode):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    out_p = "G:/anh mo hinh/_work/cs2/kills.json"
+    out_p = os.path.join(_GOC, "_work", "cs2", "kills.json")
     out = json.load(open(out_p)) if os.path.exists(out_p) else {}
     i = 0
     while i < len(a):

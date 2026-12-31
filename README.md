@@ -1,0 +1,69 @@
+# Xưởng edit mô hình
+
+Phần mềm dựng video dọc 9:16 theo nhạc và chỉnh ảnh mô hình (Gundam, figure). Chạy trên máy bằng CPU, mở trong trình duyệt. Ảnh của bạn không gửi đi đâu.
+
+Làm được: dựng video tự cắt theo nhịp nhạc, chuyển cảnh, chữ lyric, chỉnh ảnh từng bước, màu LUT, tách nền, xóa vật, poster, bàn thiết kế, rửa ảnh RAW.
+
+## Cần có
+
+- Windows 10 hoặc 11, bản 64-bit
+- Khoảng 5 GB trống
+- **Python 3.9 đến 3.12**, bản 64-bit. Phần mềm được làm và thử trên 3.9, bản 3.13 trở lên chưa dùng được.
+
+## Cài đặt (làm 1 lần)
+
+1. **Cài Python.** Vào [trang tải Python 3.9.13](https://www.python.org/downloads/release/python-3913/), kéo xuống cuối, bấm **Windows installer (64-bit)**. Mở file vừa tải, nhớ tích ô **Add Python 3.9 to PATH** rồi bấm **Install Now**.
+2. **Tải phần mềm.** Ở đầu trang này bấm nút xanh **Code**, chọn **Download ZIP**.
+3. **Giải nén** ra một thư mục, ví dụ `D:\anh mo hinh`. Đừng chạy ngay trong file ZIP.
+4. **Nhấp đúp `cai_dat.bat`** và chờ. Nó tải các gói cần thiết và mẫu AI (vài trăm MB). Thấy chữ `XONG` là được. Đang tải mà rớt mạng thì nhấp đúp lại, phần đã tải vẫn giữ.
+
+Windows hiện bảng xanh "Windows protected your PC" thì bấm **More info**, rồi **Run anyway**.
+
+## Dùng hằng ngày
+
+1. Nhấp đúp **`mo_phan_mem.bat`**. Trình duyệt tự mở; không thấy thì vào http://127.0.0.1:8765
+2. Để yên cửa sổ đen trong lúc dùng. Đóng cửa sổ đó là tắt phần mềm.
+
+## Dựng video đầu tiên
+
+1. Chép ảnh **dọc** vào thư mục `anh lam edit`, nên có 8 đến 15 tấm.
+2. Chép vài file nhạc `.mp3` vào thư mục `nhac`.
+3. Trong phần mềm vào mục **Video**, gõ tiêu đề và **chọn một bài nhạc**. Phải chọn nhạc: để trống thì phần mềm tìm video mẫu không có trong bản tải về và báo lỗi.
+4. Bấm dựng. Video 20 giây mất vài phút.
+5. Video nằm trong `ket qua\video`.
+
+## Kho này không kèm
+
+- Ảnh, nhạc, video mẫu: bạn dùng của mình.
+- Vệt sáng phủ lên video: không có thì phần mềm tự bỏ qua. Muốn có thì chép clip vệt sáng nền đen vào `_tools\lop_phu`, đặt tên `vet_sang_nhieu_mau.mp4`, `vet_sang_am_1.mp4`, `vet_sang_am_6.mp4`.
+- Lần đầu dựng video hoặc tách nền, máy tải thêm mẫu tách nền (khoảng 1 GB) nên lâu hơn hẳn. Các lần sau không phải tải lại.
+
+## Tự nghe lời bài hát (không bắt buộc)
+
+Cần thêm khoảng 2 GB. Mở thư mục phần mềm, gõ `cmd` vào thanh địa chỉ rồi Enter, dán dòng này:
+
+```
+.venv\Scripts\python.exe _tools\tai_mau.py --lyric
+```
+
+## Hay gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `Chua thay Python 3.9 - 3.12` | Cài Python theo bước 1, nhớ tích **Add Python to PATH**, rồi chạy lại `cai_dat.bat` |
+| Báo thiếu gói | Chạy lại `cai_dat.bat` |
+| Mở trang không lên | Xem cửa sổ đen còn mở không, rồi vào http://127.0.0.1:8765 |
+| Windows hỏi quyền mạng | Chỉ cần bấm cho phép nếu muốn nối điện thoại qua Wi-Fi nhà |
+| Zoom không trúng mặt | Chấm vị trí mặt bằng tay ngay trên ảnh |
+
+## Cập nhật bản mới
+
+Tải ZIP mới, giải nén đè lên thư mục cũ. Ảnh, nhạc và video của bạn vẫn còn. Xong nhấp đúp `cai_dat.bat` một lần nữa.
+
+## Công cụ khác trong kho
+
+- `pixel gif\pixel_maker_gopro.html`: vẽ pixel, làm ảnh động GIF. Mở thẳng bằng trình duyệt, không cần cài gì.
+- `gif convert\index.html`: đổi ảnh, video sang GIF.
+- `preset`: màu LUT `.cube` và preset Lightroom `.xmp`.
+
+Các mẫu AI tải về là của tác giả gốc và có giấy phép riêng: [LaMa](https://huggingface.co/Carve/LaMa-ONNX), [MobileSAM](https://huggingface.co/Acly/MobileSAM), [lbpcascade_animeface](https://github.com/nagadomi/lbpcascade_animeface), [rembg](https://github.com/danielgatis/rembg), [faster-whisper](https://huggingface.co/Systran/faster-whisper-medium).

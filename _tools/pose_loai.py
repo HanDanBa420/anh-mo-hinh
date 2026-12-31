@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Phan loai anh pose bang mat (so = thu tu trong _work/pose/ds.json) -> _work/pose/app/<i>.jpg + ds.js"""
 import json,os
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 from PIL import Image,ImageOps
-os.chdir(r"G:\anh mo hinh\_work\pose"); ds=json.load(open("ds.json",encoding="utf-8")); GOC=r"G:\anh mo hinh"
+os.chdir(os.path.join(_GOC, r"_work\pose")); ds=json.load(open("ds.json",encoding="utf-8")); GOC=_GOC
 R=lambda *a:[i for x in a for i in (range(x[0],x[1]+1) if isinstance(x,tuple) else [x])]
 bo=set(R(0,7,19,33,46,60,71,86,95,107,122,136,149,175,181,185,188,232,235,241,242))
 vk={"sung":R((20,32),(96,121)),"ngam":R((137,148)),"phao":R((166,169),(209,231),(237,240),(243,246)),"kiem":R((8,18),(34,45),(61,70),(170,174),178,179,186,(194,208),233,234,236),"giao":R((47,59),(123,135),(150,165),176,177,182,183,184,187),"bua":R((72,85)),"dan":R((87,94)),"khong":R((1,6),180,(189,193))}

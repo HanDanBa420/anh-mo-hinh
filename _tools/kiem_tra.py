@@ -11,6 +11,8 @@ import json, os, shutil, subprocess, sys
 SKILL = os.path.join(os.path.expanduser("~"), ".claude", "skills", "ffmpeg-skill", "scripts")
 FF_DIR = os.path.join(os.path.expanduser("~"), "tools", "ffmpeg", "bin")
 FF = os.path.join(FF_DIR, "ffmpeg.exe")
+if not os.path.exists(FF):                    # may khac: dung ffmpeg cua goi imageio-ffmpeg
+    FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
 
 
 def _env():
@@ -43,8 +45,12 @@ def _num(s):
 
 
 def main(video, nhe=True):
-    if not os.path.exists(video) or not os.path.exists(SKILL):
-        print("Kiem tra: bo qua (thieu video hoac ffmpeg-skill)")
+    if not os.path.exists(video):
+        print("Kiem tra: khong thay video")
+        return 0
+    if not os.path.exists(SKILL):              # may khac khong co skill: bo buoc cham, van xuat ban khong nhac
+        subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-i", video, "-an", "-c:v", "copy",
+                        video[:-4] + "_khong_nhac.mp4"], check=False)
         return 0
     d, rows = check(video)
     if not rows:

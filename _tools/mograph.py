@@ -13,6 +13,7 @@
     python mograph.py intro <anh> "TOKIWA|KAZUNE" --phu "RA-02" [--mat ...] [--dai 3] [--ra out.mp4]
 """
 import os, sys, math, argparse, subprocess
+_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # thu muc du an
 import numpy as np
 import cv2
 from PIL import Image, ImageOps
@@ -240,10 +241,10 @@ def main():
         if a.toi:
             rgb = darken(rgb, CS.cutout(img), nen=1 - a.toi, vat=1 - a.toi * 0.35)
         out = eye_glow(rgb, eyes, a.mau_mat, 1.0)
-        dst = a.ra or os.path.join(r"G:\anh mo hinh\ket qua", base + "_MAT_SANG.jpg")
+        dst = a.ra or os.path.join(os.path.join(_GOC, r"ket qua"), base + "_MAT_SANG.jpg")
         Image.fromarray(out).save(dst, quality=95)
     else:
-        dst = a.ra or os.path.join(r"G:\anh mo hinh\ket qua\video", base + "_MO_DAU.mp4")
+        dst = a.ra or os.path.join(os.path.join(_GOC, r"ket qua\video"), base + "_MO_DAU.mp4")
         _write(intro_frames(img, a.chu.split("|"), a.phu, a.dai, a.mau, a.font, a.bo_cuc, eyes, a.mau_mat,
                             a.toi, a.cx, a.cy), dst)
     print("Xong:", dst)
