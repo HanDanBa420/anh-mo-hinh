@@ -7,7 +7,7 @@ Làm được: dựng video tự cắt theo nhịp nhạc, chuyển cảnh, ch�
 ## Cần có
 
 - Windows 10 hoặc 11, bản 64-bit
-- Khoảng 5 GB trống
+- Khoảng 5 GB trống, ở ổ nào cũng được (lúc cài sẽ cho chọn)
 - **Python 3.9 đến 3.12**, bản 64-bit. Phần mềm được làm và thử trên 3.9, bản 3.13 trở lên chưa dùng được.
 
 ## Cài đặt (làm 1 lần)
@@ -15,7 +15,10 @@ Làm được: dựng video tự cắt theo nhịp nhạc, chuyển cảnh, ch�
 1. **Cài Python.** Vào [trang tải Python 3.9.13](https://www.python.org/downloads/release/python-3913/), kéo xuống cuối, bấm **Windows installer (64-bit)**. Mở file vừa tải, nhớ tích ô **Add Python 3.9 to PATH** rồi bấm **Install Now**.
 2. **Tải phần mềm.** Ở đầu trang này bấm nút xanh **Code**, chọn **Download ZIP**.
 3. **Giải nén** ra một thư mục, ví dụ `D:\anh mo hinh`. Đừng chạy ngay trong file ZIP.
-4. **Nhấp đúp `cai_dat.bat`** và chờ. Nó tải các gói cần thiết và mẫu AI (vài trăm MB). Thấy chữ `XONG` là được. Đang tải mà rớt mạng thì nhấp đúp lại, phần đã tải vẫn giữ.
+4. **Nhấp đúp `cai_dat.bat`**, chọn nơi lưu đồ tải về trong bảng hiện ra. Ổ C sắp đầy thì chọn ổ khác. Bấm OK luôn là lưu ngay trong thư mục phần mềm.
+5. **Chờ tải** các gói và mẫu AI (vài trăm MB). Cuối cùng máy hỏi có tải thêm phần tự nghe lời bài hát không (2 GB): gõ `C` để tải, Enter để bỏ qua. Thấy chữ `XONG` là được.
+
+Đang tải mà rớt mạng thì nhấp đúp lại, phần mẫu AI đã tải vẫn giữ. Muốn thêm phần nghe lời sau này cũng chạy lại file này.
 
 Windows hiện bảng xanh "Windows protected your PC" thì bấm **More info**, rồi **Run anyway**.
 
@@ -38,14 +41,6 @@ Windows hiện bảng xanh "Windows protected your PC" thì bấm **More info**,
 - Vệt sáng phủ lên video: không có thì phần mềm tự bỏ qua. Muốn có thì chép clip vệt sáng nền đen vào `_tools\lop_phu`, đặt tên `vet_sang_nhieu_mau.mp4`, `vet_sang_am_1.mp4`, `vet_sang_am_6.mp4`.
 - Lần đầu dựng video hoặc tách nền, máy tải thêm mẫu tách nền (khoảng 1 GB) nên lâu hơn hẳn. Các lần sau không phải tải lại.
 
-## Tự nghe lời bài hát (không bắt buộc)
-
-Cần thêm khoảng 2 GB. Mở thư mục phần mềm, gõ `cmd` vào thanh địa chỉ rồi Enter, dán dòng này:
-
-```
-.venv\Scripts\python.exe _tools\tai_mau.py --lyric
-```
-
 ## Hay gặp
 
 | Hiện tượng | Cách xử lý |
@@ -59,6 +54,16 @@ Cần thêm khoảng 2 GB. Mở thư mục phần mềm, gõ `cmd` vào thanh đ
 ## Cập nhật bản mới
 
 Tải ZIP mới, giải nén đè lên thư mục cũ. Ảnh, nhạc và video của bạn vẫn còn. Xong nhấp đúp `cai_dat.bat` một lần nữa.
+
+## Gỡ cài đặt
+
+Đóng phần mềm, nhấp đúp **`go_cai_dat.bat`**, gõ `XOA` rồi Enter. **Ảnh, nhạc, video và dự án của bạn được giữ nguyên.**
+
+Mọi thứ bộ cài tải về nằm trong một thư mục tên `xuong_mo_hinh_tai_ve`, ở nơi bạn đã chọn: Python riêng, các gói, mẫu AI. File gỡ chỉ xóa đồ trong đó.
+
+Muốn bỏ hẳn thì chép ảnh, nhạc và `ket qua` ra chỗ khác, rồi xóa cả thư mục phần mềm. Python cài ở bước 1 thì gỡ trong Cài đặt của Windows.
+
+Đổi nơi lưu: chạy `go_cai_dat.bat`, rồi chạy lại `cai_dat.bat` và chọn chỗ mới.
 
 ## Công cụ khác trong kho
 

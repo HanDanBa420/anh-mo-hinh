@@ -4,7 +4,7 @@ nhan 1 = giu (thuoc vat can khoanh), 0 = bo."""
 import os
 import numpy as np, cv2
 
-_D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models')
+_D = __import__("noi_luu").MODELS
 _enc = _dec = None
 
 

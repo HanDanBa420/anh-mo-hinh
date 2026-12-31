@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CASCADE = os.path.join(HERE, "models", "lbpcascade_animeface.xml")
+CASCADE = os.path.join(__import__("noi_luu").MODELS, "lbpcascade_animeface.xml")
 CACHE = os.path.join(os.path.dirname(HERE), "_work", "face_cache.json")
 _det = None
 

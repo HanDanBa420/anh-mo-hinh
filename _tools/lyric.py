@@ -19,8 +19,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAU = os.path.join(HERE, "models", "whisper-medium")
-GOI = os.path.join(HERE, "_goi_whisper")
+MAU = os.path.join(__import__("noi_luu").MODELS, "whisper-medium")
+GOI = __import__("noi_luu").GOI_WHISPER
 FD = r"C:\Windows\Fonts"
 KIEU = {"bung": "Chữ to bung từng từ", "sau": "Chữ nằm sau mô hình", "doc": "Chữ dọc hai bên", "xep": "Chữ đứng xếp từ trên xuống", "dai": "Dải màu trên dưới"}
 TAT = ["sau", "dai"]  # nguoi dung tat 02 (2026-12-22: dau mo hinh che mat chu) va 04 (2026-12-25: dai mau tren duoi); ham van giu, plan cu ghi 2 kieu nay thi ve bang chu bung

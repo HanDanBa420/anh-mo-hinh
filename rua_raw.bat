@@ -5,9 +5,7 @@ rem Truoc khi chay se hoi: keo sang/toi, lam net, khu nhieu, khu suong. Bam Ente
 rem Ban 2 (2026-12-17): bu toi goc theo bang cua may (GainMap trong DNG), keo sang/toi kieu Lightroom,
 rem tu dat diem den/trang theo histogram.
 rem Ket qua: ket qua\raw\<ten>_v2_<tuy chon>.jpg
-set "PY=%~dp0.venv\Scripts\python.exe"
-if not exist "%PY%" set "PY=C:\teo\AppData\Local\Programs\Python\Python39\python.exe"
-if not exist "%PY%" set "PY=python"
+call "%~dp0_tools\moi_truong.bat"
 set "OUT=%~dp0ket qua\raw"
 
 echo ==================== RUA RAW (ban 2) ====================

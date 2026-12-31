@@ -2,9 +2,7 @@
 chcp 65001 >nul
 rem Nhap dup de dung video tu TAT CA anh doc trong "anh lam edit" (theo thu tu ten file).
 rem Ket qua: ket qua\video\<TIEU_DE>_<giay>s.mp4 (+ ban _khong_nhac)
-set "PY=%~dp0.venv\Scripts\python.exe"
-if not exist "%PY%" set "PY=C:\teo\AppData\Local\Programs\Python\Python39\python.exe"
-if not exist "%PY%" set "PY=python"
+call "%~dp0_tools\moi_truong.bat"
 set "PYTHONPATH=%~dp0_tools\_du_phong"
 
 echo ==================== DUNG VIDEO ====================

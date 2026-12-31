@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Tai mau AI ve _tools/models (co doi chieu ma SHA-256) va tao san cac thu muc can dung.
+"""Tai mau AI ve noi luu da chon (xem noi_luu.py; co doi chieu ma SHA-256) va tao san cac thu muc can dung.
 Chay: python tai_mau.py            mau tach nen, do mat, xoa vat (khoang 250 MB)
       python tai_mau.py --lyric    them phan tu nghe loi bai hat (khoang 1,8 GB, khong bat buoc)"""
 import hashlib, os, subprocess, sys, urllib.request
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); MAU = os.path.join(HERE, "models"); HF = "https://huggingface.co/%s/resolve/main/%s"
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); MAU = __import__("noi_luu").MODELS; HF = "https://huggingface.co/%s/resolve/main/%s"
 CAN = [("lbpcascade_animeface.xml", "https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/master/lbpcascade_animeface.xml", "9376d30ac38db6bda2a68b88b3b76bbd7e6aa33af47f7f5c76bc88ca75f1ce30"),
        ("mobile_sam_image_encoder.onnx", HF % ("Acly/MobileSAM", "mobile_sam_image_encoder.onnx"), "580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749"),
        ("sam_mask_decoder_multi.onnx", HF % ("Acly/MobileSAM", "sam_mask_decoder_multi.onnx"), "8976b90a87ba50a6a72217a5ff994f7d25ce16f2229fcc1ed259e1294c622ffe"),
@@ -37,6 +37,6 @@ def tai(ten, url, h):
 if __name__ == "__main__":
     for d in THU_MUC: os.makedirs(os.path.join(ROOT, d), exist_ok=True)
     L = CAN + (LYRIC if "--lyric" in sys.argv else []); hong = [t for t, u, h in L if not tai(t, u, h)]
-    if "--lyric" in sys.argv and subprocess.call([sys.executable, "-m", "pip", "install", "--upgrade", "--target", os.path.join(HERE, "_goi_whisper"), "faster-whisper==1.2.1"]): hong.append("faster-whisper")
+    if "--lyric" in sys.argv and subprocess.call([sys.executable, "-m", "pip", "install", "--upgrade", "--target", __import__("noi_luu").GOI_WHISPER, "faster-whisper==1.2.1"]): hong.append("faster-whisper")
     if hong: sys.exit("Chua tai duoc: " + ", ".join(hong) + ". Kiem tra mang roi chay lai, phan da tai duoc giu nguyen.")
     print("Da du mau AI.")

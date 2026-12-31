@@ -7,6 +7,7 @@
 !/dung_video.bat
 !/mo_phan_mem.bat
 !/cai_dat.bat
+!/go_cai_dat.bat
 !/README.md
 !/.gitattributes
 !/requirements.txt
@@ -16,6 +17,7 @@
 /_tools/*
 !/_tools/*.py
 !/_tools/*.bat
+!/_tools/*.ps1
 !/_tools/*.md
 !/_tools/*.txt
 !/_tools/*.html

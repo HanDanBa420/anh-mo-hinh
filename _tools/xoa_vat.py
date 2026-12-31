@@ -12,7 +12,7 @@ import cv2
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL = os.path.join(ROOT, "_tools", "models", "lama_fp32.onnx")
+MODEL = os.path.join(__import__("noi_luu").MODELS, "lama_fp32.onnx")
 _sess = None
 
 

@@ -89,7 +89,7 @@ def raw():
 
 def lama():
     import onnxruntime as ort
-    p = os.path.join(HERE, "models", "lama_fp32.onnx")
+    p = os.path.join(__import__("noi_luu").MODELS, "lama_fp32.onnx")
     if not os.path.isfile(p):
         raise FileNotFoundError("thieu models/lama_fp32.onnx")
     ort.InferenceSession(p, providers=["CPUExecutionProvider"])
@@ -106,7 +106,7 @@ def tach():
 def sam():
     import onnxruntime as ort
     for n in ("mobile_sam_image_encoder.onnx", "sam_mask_decoder_multi.onnx"):
-        ort.InferenceSession(os.path.join(HERE, "models", n), providers=["CPUExecutionProvider"])
+        ort.InferenceSession(os.path.join(__import__("noi_luu").MODELS, n), providers=["CPUExecutionProvider"])
     return "MobileSAM"
 
 
