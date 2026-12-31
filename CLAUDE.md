@@ -4,6 +4,12 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 
 **CÁCH DÙNG GHI CHÚ:** file này chỉ giữ quy tắc đang có hiệu lực. Chi tiết từng công cụ (tên hàm, plan, số đo, lịch sử chọn / bỏ) nằm trong `ghi chu/CLAUDE day du.md`: TRƯỚC KHI SỬA hay dùng sâu một công cụ thì Grep tên công cụ / file / từ khóa trong đó (mỗi gạch đầu dòng là 1 dòng dài, ghi chú sau thay ghi chú trước). Hai bên khác nhau thì theo file này. Làm xong việc mới: chi tiết ghi thêm vào CUỐI `ghi chu/CLAUDE day du.md`; file này chỉ thêm hoặc sửa khi có QUY TẮC mới, tối đa 1–2 dòng.
 
+## Nhiều phiên làm chung thư mục này
+- Mỗi phiên một mảng: Dựng video · Chỉnh ảnh, Bàn thiết kế · Góc chụp · Game đấu thẻ · Pixel Maker. Việc thuộc mảng khác thì nhắc người dùng sang đúng phiên, đừng làm luôn.
+- `phan_mem.html`, `phan_mem.py`, `CLAUDE.md` là file chung: đọc lại ngay trước khi sửa, sửa đúng chỗ rồi commit liền. Chỉ `git add` từng file mình sửa, không `git add -A`, không `commit -a`, không hoàn tác thay đổi lạ.
+- Cổng chạy thử riêng: video 8766 (Wi-Fi 8768), ảnh 8776 (8778), game 8786 (8788).
+- Tiết kiệm token: Grep rồi chỉ đọc đoạn cần, không mở cả file lớn; ghép ảnh kiểm tra thành 1 tờ nhỏ (dưới 1600 px), xem ít lần; cắt ngắn kết quả lệnh; trả lời gọn. Chat dài hoặc sang việc khác hẳn thì nhắc người dùng mở chat mới.
+
 ## Thư mục
 - `anh lam edit` ảnh để edit (không sửa ảnh gốc trong này) · `clip lam edit` clip tự quay · `anh goc RAW` ảnh .dng/.jpg tự chụp · `clip game` clip CS2 gốc
 - `mau` ảnh mẫu, mỗi bài đăng 1 thư mục `tác giả - tiêu đề ngắn [id]`: `1 mecha - gundam` (cả Kamen Rider), `2 figure - nhan vat`, `3 cos - nguoi that`, `4 khac`. Bài tổng kết cuối năm toàn ảnh mô hình thì xếp theo loại nhiều nhất.
