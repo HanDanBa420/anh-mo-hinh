@@ -65,9 +65,13 @@ Muốn bỏ hẳn thì chép ảnh, nhạc và `ket qua` ra chỗ khác, rồi x
 
 Đổi nơi lưu: chạy `go_cai_dat.bat`, rồi chạy lại `cai_dat.bat` và chọn chỗ mới.
 
+## Phần mềm liên quan
+
+- [Góc chụp mô hình](https://github.com/HanDanBa420/goc-chup-mo-hinh): dựng thử cách đặt đèn, có app Android
+- [Pixel Maker GoPro](https://github.com/HanDanBa420/pixel-maker-gopro): vẽ pixel, làm ảnh động GIF
+
 ## Công cụ khác trong kho
 
-- `pixel gif\pixel_maker_gopro.html`: vẽ pixel, làm ảnh động GIF. Mở thẳng bằng trình duyệt, không cần cài gì.
 - `gif convert\index.html`: đổi ảnh, video sang GIF.
 - `preset`: màu LUT `.cube` và preset Lightroom `.xmp`.
 

@@ -53,10 +53,7 @@ __pycache__/
 # tool trich chu (13 MB, chua mau doc chu Tesseract ben trong) - khong luu
 /gif convert/trich-chu*.html
 
-# phan mem ve pixel, xuat GIF (rieng, khong lien quan phan edit)
-!/pixel gif/
-/pixel gif/*
-!/pixel gif/*.html
+# pixel gif co kho rieng (pixel-maker-gopro), khong luu o day
 
 # plan tam cua phan mem (moi lan bam dung / xem truoc) - khong luu
 /_work/plan_phan_mem_*.json

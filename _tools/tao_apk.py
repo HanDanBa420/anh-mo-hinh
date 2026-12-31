@@ -4,6 +4,7 @@ Bo cong cu o _tools/_android (jdk, bt = build-tools, pf = platform; khong luu gi
 KHOA KY o _tools/_android/khoa: MAT la ban moi khong cai de len ban cu duoc (phai go app, mat bo tri da luu)."""
 import os, sys, glob, shutil, subprocess, secrets, zipfile, time
 T = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(T); A = os.path.join(T, "_android")
+CK = "--cong_khai" in sys.argv      # ban dang cong khai: khong kem anh dang mau (anh cua nguoi khac)
 mot = lambda p: (glob.glob(os.path.join(A, p)) or sys.exit("Thieu " + p))[0]
 JDK = mot("jdk/*/bin"); BT = mot("bt/*"); JAR = mot("pf/*/android.jar")
 java, javac, keytool = [os.path.join(JDK, x + ".exe") for x in ("java", "javac", "keytool")]
@@ -125,9 +126,9 @@ def main():
     ghi("AndroidManifest.xml", MANIFEST); ghi("res/values/s.xml", STYLE); ghi("res/mipmap-anydpi-v26/icon.xml", ICON); ghi("src/Man.java", JAVA); icon()
     h = open(os.path.join(T, "goc_chup_dt.html"), encoding="utf-8").read()
     a = '<button class="nut dk" id="nin" onclick="print()">'; assert h.count(a) == 1   # app khong in duoc
-    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")).replace("<script>\n// canvas nam", '<script src="pose/ds.js"></script><script src="wifi_dt.js"></script><script src="so_tay.js"></script><script>\n// canvas nam', 1))
+    ghi("assets/index.html", h.replace(a, a.replace(">", " hidden style=\"display:none\">")).replace("<script>\n// canvas nam", ('' if CK else '<script src="pose/ds.js"></script>') + '<script src="wifi_dt.js"></script><script src="so_tay.js"></script><script>\n// canvas nam', 1))
     for f in ("wifi_dt.js", "so_tay.js"): shutil.copy(os.path.join(GOC, "_tools", f), os.path.join(W, "assets"))
-    if os.path.isdir(POSE): shutil.copytree(POSE, os.path.join(W, "assets", "pose"))   # anh dang mau: chi nam trong app, khong dua len link
+    if os.path.isdir(POSE) and not CK: shutil.copytree(POSE, os.path.join(W, "assets", "pose"))   # anh dang mau: chi nam trong app, khong dua len link
     p = lambda *x: os.path.join(W, *x)
     chay(os.path.join(BT, "aapt2.exe"), "compile", "--dir", p("res"), "-o", p("res.zip"))
     ma = int(time.time() // 60 - 29000000); ten = time.strftime("%Y.%m.%d")
@@ -141,7 +142,7 @@ def main():
     if not os.path.exists(ks):
         os.makedirs(KHOA, exist_ok=True); open(mk, "w").write(secrets.token_hex(16))
         chay(keytool, "-genkeypair", "-keystore", ks, "-storetype", "PKCS12", "-storepass:file", mk, "-alias", "gc", "-keyalg", "RSA", "-keysize", "2048", "-validity", "18000", "-dname", "CN=Goc chup mo hinh")
-    os.makedirs(RA, exist_ok=True); ra = os.path.join(RA, "goc_chup.apk"); ky = os.path.join(BT, "lib", "apksigner.jar")
+    os.makedirs(RA, exist_ok=True); ra = os.path.join(RA, "goc_chup_cong_khai.apk" if CK else "goc_chup.apk"); ky = os.path.join(BT, "lib", "apksigner.jar")
     chay(java, "-jar", ky, "sign", "--ks", ks, "--ks-pass", "file:" + mk, "--out", ra, p("b.apk"))
     print(chay(java, "-jar", ky, "verify", "--verbose", ra).strip()[:300])
     print(chay(os.path.join(BT, "aapt2.exe"), "dump", "badging", ra)[:900])

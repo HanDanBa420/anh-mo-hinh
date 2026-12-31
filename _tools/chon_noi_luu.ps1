@@ -27,7 +27,7 @@ while ($true) {
   } catch { $loi = "Khong ghi duoc vao thu muc nay: " + $_.Exception.Message }
   if (-not $loi) { break }
   Write-Host $loi
-  Remove-Item -LiteralPath (Join-Path $d "cua_xuong_mo_hinh.txt") -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath ([IO.Path]::Combine($d, "cua_xuong_mo_hinh.txt")) -ErrorAction SilentlyContinue
   if ((Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)) { Remove-Item -LiteralPath $d }
   if ($Thu) { exit 1 }
   Write-Host "Hay chon thu muc khac."
