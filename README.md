@@ -53,7 +53,9 @@ Windows hiện bảng xanh "Windows protected your PC" thì bấm **More info**,
 
 ## Cập nhật bản mới
 
-Tải ZIP mới, giải nén đè lên thư mục cũ. Ảnh, nhạc và video của bạn vẫn còn. Xong nhấp đúp `cai_dat.bat` một lần nữa.
+Trong phần mềm bấm nút **⚙** ở góc trên, tìm ô **Kiểm tra cập nhật** trong khung **Bảo trì**. Có bản mới thì bấm **Cập nhật ngay**, phần mềm tự tải, thay tệp cũ rồi mở lại. Ảnh, nhạc, video và dự án của bạn giữ nguyên. Tệp cũ được cất trong `_work\ban_cu`.
+
+**Bản tải trước ngày 1/1/2027 chưa có nút này**, cần làm tay một lần: đóng phần mềm, tải ZIP mới, giải nén đè lên thư mục cũ rồi mở lại. Mở lên báo thiếu gói thì nhấp đúp `cai_dat.bat`.
 
 ## Gỡ cài đặt
 

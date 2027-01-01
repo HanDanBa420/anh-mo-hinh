@@ -235,7 +235,7 @@ body.co_dock #viec{bottom:72px}
   <nav id="nav"></nav>
   <span style="flex:1"></span>
   <div id="tn_o"><input type="search" id="tn" placeholder="Tìm nhanh (Ctrl K)" aria-label="Tìm nhanh công cụ" autocomplete="off"><div id="tn_ds"></div></div>
-  <button class="b s" id="mn_khac" title="Công cụ khác: nhận nhạc, sao lưu, dọn bộ nhớ, tự kiểm tra" aria-label="Công cụ khác">⚙</button>
+  <button class="b s" id="mn_khac" title="Công cụ khác: cập nhật phần mềm, nhận nhạc, sao lưu, dọn bộ nhớ, tự kiểm tra" aria-label="Công cụ khác">⚙</button>
   <button class="b s" id="wf_nut" onclick="moWifi()" title="Gửi ảnh từ điện thoại vào máy tính, xem video trên điện thoại">📱 Nối điện thoại</button>
   <div class="small al_k" title="Âm lượng nghe nhạc / xem video trong phần mềm (không đổi âm lượng video xuất ra)">
     <button class="b s" id="al_tat" onclick="tatTieng()" style="min-width:34px">🔊</button>
@@ -567,6 +567,9 @@ body.co_dock #viec{bottom:72px}
     <div class="card" style="flex:1;min-width:320px">
       <h2>🛠 Bảo trì</h2>
       <div class="khg">
+        <div class="tool"><b>⬇ Kiểm tra cập nhật</b><span class="mu">So phần mềm trên máy này với bản mới nhất trên mạng. Ảnh, nhạc, video và dự án của bạn giữ nguyên.</span><span class="khi">Khi nào: muốn có tính năng mới mà không phải tải lại từ đầu.</span>
+          <div id="cn_ds" style="margin-top:6px"></div>
+          <div style="display:flex;gap:6px;margin-top:6px"><button class="b s" id="cn_xem" onclick="xemCapNhat()">Kiểm tra cập nhật</button><button class="b s p" id="cn_go" style="display:none" onclick="chayCapNhat()">Cập nhật ngay</button></div></div>
         <div class="tool"><b>🩺 Tự kiểm tra phần mềm</b><span class="mu">Thử từng thẻ trên chính Python của máy này, báo thẻ nào chạy được, thiếu gói nào. Không sửa gì.</span><span class="khi">Khi nào: thẻ nào đó báo lỗi, hoặc vừa cài sang máy mới.</span><button class="b s" style="margin-top:6px" onclick="ccDon('tu_kiem_tra','Tự kiểm tra phần mềm')">Chạy</button></div>
         <div class="tool"><b>💽 Sao lưu ra ổ khác</b><span class="mu">Chép ảnh, nhạc, video, dự án sang ổ khác. Chỉ chép file mới hoặc đã đổi, không xóa gì.</span><span class="khi">Khi nào: mỗi tuần 1 lần. GitHub chỉ giữ công cụ, không giữ ảnh và video.</span>
           <div id="sl_ds" style="margin-top:6px"></div>
@@ -1859,6 +1862,17 @@ async function dungAnhNhan(ps){ const a=ps.filter(p=>/\.(jpe?g|png|webp)$/i.test
   hoi(); setInterval(hoi,15000); addEventListener('focus',hoi); }
 
 // ================= CONG CU KHAC
+let CN=null; const cnNgay=s=>new Date(s).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+async function xemCapNhat(){ const o=$('cn_ds'), b=$('cn_xem'); b.disabled=true; $('cn_go').style.display='none'; o.innerHTML='<span class="mu small">Đang so với bản trên mạng…</span>'; const r=await api('/api/cap_nhat',{}); b.disabled=false; CN=null;
+  if(!r||r.loi||!r.sha){ o.innerHTML=`<span class="small">${esc(r&&r.loi||'Chưa kiểm tra được, bấm lại nhé.')}</span>`; return; }
+  if(r.may_goc){ o.innerHTML=`<span class="small">Đây là máy đang viết phần mềm nên không cần cập nhật. ${r.so?r.so+' tệp trên máy khác với bản trên mạng (chưa đẩy lên).':'Bản trên mạng giống hệt máy này.'}</span>`; return; }
+  if(!r.so){ o.innerHTML=`<span class="small">✓ Đang là bản mới nhất (${cnNgay(r.ngay)}).</span>`; return; }
+  CN=r; $('cn_go').style.display=''; o.innerHTML=`<span class="small"><b>Có bản mới</b>, ngày ${cnNgay(r.ngay)}. ${r.so} tệp sẽ được thay, tải khoảng 15 MB.</span>${r.moi.length?'<div class="small" style="margin-top:6px">Mới gần đây:<ul style="margin:4px 0 0;padding-left:18px">'+r.moi.map(x=>`<li>${esc(x.noi)} <span class="mu">${cnNgay(x.ngay)}</span></li>`).join('')+'</ul></div>':''}`; }
+async function chayCapNhat(){ if(!CN)return; const o=$('cn_ds'), g=$('cn_go'), b=$('cn_xem'); g.disabled=b.disabled=true; o.innerHTML='<span class="small">Đang tải và thay bản mới, đừng đóng cửa sổ đen…</span>'; const r=await api('/api/cap_nhat',{lam:'chep',sha:CN.sha}); g.disabled=b.disabled=false;
+  if(!r||r.loi||r.so===undefined){ o.innerHTML=`<span class="small">${esc(r&&r.loi||'Cập nhật chưa xong. Bấm lại nhé.')}</span>`; return; } g.style.display='none'; CN=null;
+  if(r.cai_lai){ o.innerHTML='<span class="small">✓ Đã có bản mới, nhưng bản này cần thêm gói. Đóng cửa sổ đen, nhấp đúp <b>cai_dat.bat</b>, xong mở lại <b>mo_phan_mem.bat</b>.</span>'; return; }
+  if(!r.mo_lai){ o.innerHTML='<span class="small">✓ Đã có bản mới. Đóng cửa sổ đen rồi nhấp đúp <b>mo_phan_mem.bat</b> để dùng.</span>'; return; }
+  o.innerHTML='<span class="small">✓ Đã có bản mới, đang tự mở lại phần mềm…</span>'; b.disabled=true; await new Promise(x=>setTimeout(x,2500)); for(let i=0;i<60;i++){ try{ if((await fetch('/api/ban',{cache:'no-store'})).ok)return location.reload(); }catch(e){} await new Promise(x=>setTimeout(x,1000)); } b.disabled=false; o.innerHTML='<span class="small">Đã có bản mới nhưng chưa tự mở lại được. Nhấp đúp <b>mo_phan_mem.bat</b> nhé.</span>'; }
 async function taiKhac(){ const vs=await api('/api/video'); if(Array.isArray(vs))$('k_vid').innerHTML=vs.map(v=>`<option value="${esc(v.p)}">${esc(v.file)}</option>`).join('');
   if(TL&&$('k_chuyen').options.length<2)$('k_chuyen').innerHTML+=nhomChuyen('');}
 async function ccDon(k,t){ const r=await api('/api/cong_cu',{cong_cu:k,ten_viec:t}); if(r.loi)return alert(r.loi); theoDoi(r.id,t,'khac_kq');}

@@ -1308,6 +1308,20 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/wifi":
                 import wifi_dt
                 self._json(wifi_dt.lenh(d))
+            elif u.path == "/api/cap_nhat":            # so voi kho GitHub, chep de ban moi roi tu mo lai
+                import cap_nhat
+                try:
+                    if d.get("lam") != "chep":
+                        return self._json(cap_nhat.kiem_tra())
+                    if any(j["trang_thai"] == "dang_chay" for j in list(JOBS.values())):
+                        return self._json({"loi": "Đang có việc chạy dở. Chờ xong hoặc bấm dừng rồi cập nhật nhé."})
+                    r = cap_nhat.cap_nhat(d.get("sha"))
+                    self._json(r)
+                    if r["mo_lai"]:
+                        self.wfile.flush()
+                        threading.Timer(1.0, lambda: os._exit(75)).start()      # mo_phan_mem.bat thay ma 75 thi mo lai
+                except ValueError as e:
+                    self._json({"loi": str(e)})
             elif u.path == "/api/thiet_ke_dong":
                 import thiet_ke_dong
                 self._json(thiet_ke_dong.lam(d, PY, env_con()))
