@@ -462,8 +462,8 @@ def main(plan_path):
     global FPS, W, H, FPS_PHU
     plan = json.load(open(plan_path, encoding="utf-8-sig"))
     src = plan["thu_muc"]
-    # 60 khung/giay cho hai thanh tren duoi (nguoi dung 2026-12-22 che giat); plan "fps": 30 | 60 de chon tay
-    FPS = int(plan.get("fps") or (60 if any(str((c or {}).get("chuyen", "")).startswith("hai_thanh") for c in plan.get("canh") or []) else 30))
+    # 60 khung/giay cho hai thanh tren duoi va 6 kieu mv_* (nguoi dung 2026-12-22 che giat); plan "fps": 30 | 60 de chon tay
+    FPS = int(plan.get("fps") or (60 if any(str((c or {}).get("chuyen", "")).startswith(("hai_thanh", "mv_")) for c in plan.get("canh") or []) else 30))
     if plan.get("nhap"):                      # ban nhap: 15 khung/giay, xuat 540x960 nen nhanh, bo kiem tra/bia/caption
         FPS = 30 if FPS > 30 else 15
         if not plan.get("mo_dau"):            # ghep thang o kho 540x960 (nhanh hon nhieu so voi ghep 1080 roi thu nho)
@@ -771,6 +771,7 @@ def main(plan_path):
         d = 0.0 if nm == "cat_thang" else TL.LIB[nm][1] * _td
         d = min(d, 0.8 * min(lens[c - 1], lens[c]))   # khong dai hon canh
         cut_name[c], cut_half[c] = nm, d / 2
+    mau_nho = {}                               # mau tam tu dong cua tung diem cat (kieu mv_*)
     ht_ve = {}                                 # hai thanh tren duoi: mau + chu rieng tung diem cat
     if not plan.get("xem_truoc") and any(v.startswith("hai_thanh") for v in cut_name.values()):
         import hai_thanh as HT
@@ -857,7 +858,7 @@ def main(plan_path):
               "canh": [{"t0": round(bounds[i], 3), "t1": round(bounds[i + 1], 3), "anh": shots[i][0]["file"], "kieu": shots[i][1],
                         "chuyen": cut_name.get(i, "") if i else "", "toc_do": round(2 * cut_half.get(i, 0) / TL.LIB[cut_name[i]][1], 2)
                         if i and cut_name.get(i, "cat_thang") != "cat_thang" else 1.0,
-                        "chuyen_dong": cd_canh[i] if cd else "kb", "lop_phu": lp_o.get(i, ""), "hai_thanh": (canh_tc[i] or {}).get("hai_thanh")} for i in range(n_shots)],
+                        "chuyen_dong": cd_canh[i] if cd else "kb", "lop_phu": lp_o.get(i, ""), "hai_thanh": (canh_tc[i] or {}).get("hai_thanh"), "mau_tam": (canh_tc[i] or {}).get("mau_tam") or ""} for i in range(n_shots)],
               "mat": {q["file"]: {"cx": q["cx"], "cy": q["cy"], "do_duoc": bool(q.get("_do_duoc")), "chu_the": bool(q.get("_chu_the")), "khoa": bool(q.get("khoa"))} for q in pics},
               "ds_chuyen": [{"ten": k, "dai": v[1], "nhom": v[2], "mo_ta": v[3] if len(v) > 3 else ""} for k, v in TL.LIB.items()],
               "ds_chuyen_dong": ["kb", "dung_yen"] + list(SO_CHUYEN_DONG), "so_chuyen_dong": SO_CHUYEN_DONG,
@@ -918,6 +919,20 @@ def main(plan_path):
             dao = plan.get("zoom_dao_chieu", True)   # 2026-12-19: nguoi dung thay zoom 1 chieu chan -> giu xen ke vao/ra
             return kenburns_at(bigs[j], q, *anchors[j], (1 if j % 2 == 0 else -1) if dao else 1)
 
+        def mau_tam(j):                  # "#rrggbb" | "mo_hinh" | "tuong_phan" (lay tu anh cua canh moi) | trong = mau goc
+            m_ = (canh_tc[j] or {}).get("mau_tam") or ""
+            if m_ in ("mo_hinh", "tuong_phan"):
+                if (j, m_) not in mau_nho:
+                    f_ = shots[j][0]["file"]
+                    if la_clip(f_):              # clip: khong tach mo hinh, lay phan giua khung hinh
+                        A_ = shot_frame(j, (bounds[j] + bounds[j + 1]) / 2); M_ = np.zeros(A_.shape[:2], np.uint8); M_[H // 5:H * 4 // 5, W // 4:W * 3 // 4] = 255
+                        c_ = TL._MV.mau_tu_anh(A_, M_)
+                    else:
+                        c_ = TL._MV.mau_file(os.path.join(src, f_))
+                    mau_nho[(j, m_)] = "#%02x%02x%02x" % tuple(c_[m_ == "tuong_phan"])
+                m_ = mau_nho[(j, m_)]
+            return m_
+
         frame = None
         # gan diem cat phia sau (dau canh i) hoac phia truoc (cuoi canh i)?
         if i > 0 and t - bounds[i] < cut_half[i]:
@@ -934,6 +949,8 @@ def main(plan_path):
             if ci in ht_ve:
                 ht_ve[ci].buoc = 1 / (2 * hh * FPS)      # 1 khung = bao nhieu p, de tinh nhoe chuyen dong
             fn = TL.LIB[cut_name[ci]][0] if cut_name[ci] != "cat_thang" else (lambda A, B, p: B)
+            if cut_name[ci].startswith("mv_"):
+                fn = TL._MV.to_mau(cut_name[ci], mau_tam(ci))
             if ci in ht_ve:
                 fn = lambda A, B, p, ci=ci: ht_ve[ci].chuyen_canh(cut_name[ci], A, B, p, anchors[ci - 1], anchors[ci])
             # dung khung DANG CHAY cua 2 canh (khong dong bang tai diem cat) -> dau/cuoi chuyen canh khong bi nhay

@@ -6,7 +6,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 
 ## Nhiều phiên làm chung thư mục này
 - Mỗi phiên một mảng: Dựng video · Chỉnh ảnh, Bàn thiết kế · Góc chụp · Game đấu thẻ · Pixel Maker. Việc thuộc mảng khác thì nhắc người dùng sang đúng phiên, đừng làm luôn.
-- `phan_mem.html`, `phan_mem.py`, `CLAUDE.md` là file chung: đọc lại ngay trước khi sửa, sửa đúng chỗ rồi commit liền. Chỉ `git add` từng file mình sửa, không `git add -A`, không `commit -a`, không hoàn tác thay đổi lạ.
+- `phan_mem.html`, `phan_mem.py`, `CLAUDE.md` là file chung: đọc lại ngay trước khi sửa, sửa đúng chỗ. Chỉ `git add` từng file mình sửa, không `git add -A`, không `commit -a`, không hoàn tác thay đổi lạ.
 - Cổng chạy thử riêng: video 8766 (Wi-Fi 8768), ảnh 8776 (8778), game 8786 (8788).
 - Tiết kiệm token: Grep rồi chỉ đọc đoạn cần, không mở cả file lớn; ghép ảnh kiểm tra thành 1 tờ nhỏ (dưới 1600 px), xem ít lần; cắt ngắn kết quả lệnh; trả lời gọn. Chat dài hoặc sang việc khác hẳn thì nhắc người dùng mở chat mới.
 
@@ -83,6 +83,7 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - Không đăng nhập hay tự lấy đơn từ Shopee / Facebook. Không tự xóa file của người dùng. Không chạy .exe / .bat trong D:\WORKSHOP.
 
 ## Góc chụp (web + app Android)
+- Kho công khai riêng `HanDanBa420/goc-chup-mo-hinh` là BẢN CHÉP: sửa ở `_tools` rồi chạy `_tools/day_kho_goc_chup.py "lời nhắn" --day`. APK công khai đóng bằng `tao_apk.py --cong_khai` (đăng ở Releases); link web handanba420.github.io/goc-chup-mo-hinh tự đổi theo kho; KHÔNG đăng `goc_chup.apk` vì kèm ảnh dáng của người khác.
 - Nguồn: `_tools/goc_chup_3d.html`, `goc_chup_dt_ve.js`, `goc_chup_dt_them.js/.css`, `goc_chup_dt_bt.js`. ĐỪNG sửa tay `goc_chup_dt.html`. Sửa xong: chạy `tao_ban_dt.py`, cập nhật trang claude.ai (slug `93cf26f8-971d-4cad-b60e-714587967b7c`, đăng `goc_chup_dt.html` tên `index.html`), chạy `tao_apk.py` rồi gửi `ket qua/app/goc_chup.apk`.
 - Điện thoại vivo iQOO Neo 10; có 1–2 đèn, không softbox, không phông giấy. Thế đèn mới: đúng số đèn của mục (đang 8 / 23 / 22 / 6), thêm vào `HOP`; loại đèn mới thêm `DOC`, vai trò mới thêm `CD`.
 - Bản điện thoại không dùng WebGL, không tự vẽ tranh nền, không cấp phát lại canvas khi kéo (từng làm Chrome văng).
@@ -91,8 +92,9 @@ Người dùng nói tiếng Việt, làm video TikTok/Douyin dọc 9:16, dài 15
 - `_tools/dau_the.html` (luật + phần chung giữa `/*#CHUNG*/`), `dau_the.py`; bản claude.ai `the_ai.html` do `tao_the_ai.py` sinh ra từ `dau_the.html` + `the_ai.js`, đừng sửa tay; slug `68f2fc92-e7a2-425f-93cb-4a8649c27ce7`. Đổi số, bảo vật, luật trùm thì mô phỏng lại cả 1 đấu 1 lẫn cả ván; thẻ cũ trong db phải đọc được.
 
 ## Pixel Maker GoPro (phần mềm riêng, do phiên khác làm)
+- Kho git RIÊNG ngay trong `pixel gif` (GitHub công khai `HanDanBa420/pixel-maker-gopro`, đẩy lên là link web handanba420.github.io/pixel-maker-gopro đổi theo): commit, push bằng `git -C "pixel gif"`, kho chính không lưu nữa.
 - `pixel gif/pixel_maker_gopro.html`, một file, không cần mạng, không gắn vào phần edit. Giữ nguyên đuôi `.pixelgif` và khóa lưu `pixelgif`. Phải thử cả Firefox. Việc lưu không được phụ thuộc phần hiển thị; không đè bản đang vẽ. Chữ mới thêm vào bảng dịch `EN`, phím mới vào `PT`, kiểm tra id không trùng. Đọc các dòng "Pixel GIF" trong bản đầy đủ trước khi sửa.
 
 ## Lưu lịch sử (git)
-- Mỗi lần sửa / thêm công cụ, plan, quy tắc thì commit ngay (lời nhắn tiếng Việt, ngắn) rồi `git push` (kho RIÊNG TƯ `HanDanBa420/anh-mo-hinh`, nhánh `main`). Không kèm dòng Co-Authored-By Claude.
+- KHÔNG commit, push sau mỗi lần sửa: gom khoảng 10–20 lượt chat mới commit (lời nhắn tiếng Việt, ngắn) và `git push` một lần (kho CÔNG KHAI từ 2026-12-31 `HanDanBa420/anh-mo-hinh`, nhánh `main`: ai cũng xem được, đừng ghi chuyện riêng, mật khẩu hay lời bài hát vào file được lưu). Không kèm dòng Co-Authored-By Claude.
 - `.gitignore` chỉ giữ công cụ, `CLAUDE.md`, LUT / preset, plan, `ghi chu`; KHÔNG lưu ảnh, video, nhạc, mẫu AI. `_work/plan_tu_chay.json` là của người dùng, để yên. `gh` ở `C:\Users\teo`\tools\gh\bin\gh.exe`.

@@ -1153,6 +1153,13 @@ class H(BaseHTTPRequestHandler):
                 self._json(ds_nhac())
             elif u.path == "/qt":                       # Chinh anh theo quy trinh: ve thu ca chuoi buoc (anh nho, khong luu)
                 self._qt(json.loads(q.get("q") or "{}"), q.get("w"))
+            elif u.path == "/api/mau_tam":              # mau theo mo hinh + mau tuong phan cua 1 anh (chuyen canh tam mau)
+                fp = trong_root(os.path.join(ROOT, q.get("p") or ""))
+                if not fp or not fp.lower().endswith(EXT_ANH) or not os.path.isfile(fp):
+                    return self._json({"loi": "Chỉ lấy trước được màu từ ảnh."}, 400)
+                r = subprocess.run([PY, os.path.join(TOOLS, "chuyen_mv.py"), "mau", fp], cwd=TOOLS, env=env_con(), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=0x08000000)
+                m = [x.split()[1:] for x in r.stdout.splitlines() if x.startswith("MAU ")]
+                self._json({"mo_hinh": m[0][0], "tuong_phan": m[0][1]} if m else {"loi": "Không lấy được màu ở ảnh này."})
             elif u.path == "/api/anh_mau":              # kho anh mau: moi bai dang 1 bia + cac anh con
                 out = []
                 for nhom in ("1 mecha - gundam", "2 figure - nhan vat"):

@@ -759,6 +759,10 @@ for _k, _d, _n, _m in (("hai_thanh_vao", 1.8, "tay", "01 Hai thanh khép, hình 
                        ("hai_thanh_zoom", 2.2, "tay", "03 Thanh khép thì zoom vào, thanh mở thì zoom ra"), ("hai_thanh_truot", 1.0, "tay", "06 Hai thanh khép, ảnh mới trượt ngang vào khe, mở ra (nhanh)"),
                        ("hai_thanh_doc", 1.5, "an", "Hai thanh khép, ảnh mới trượt dọc vào khe, mở ra"), ("hai_thanh", 1.0, "an", "Hai thanh khép, đổi ảnh trong khe, mở ra")):     # 2 kieu cuoi TAT 2026-12-22
     LIB[_k] = (_HT.chuyen_den(_k), _d, _n, _m)
+# 10 kieu tu MV do hoa (2026-12-31, nguoi dung duyet demo, bo dia quay): cung nhom "tay". Mau tam: plan "canh"[i]["mau_tam"] = "#rrggbb"
+import chuyen_mv as _MV
+for _k, _i in _MV.TEN.items():
+    LIB[_k] = (_MV.KIEU[_i][1], _MV.KIEU[_i][2], "an" if _k in ("mv_net_pixel",) else "tay", _MV.KIEU[_i][0])     # net muc TAT 2026-12-31 (nguoi dung)
 # Nhom "nhe" KHONG dung mac dinh (mac dinh "chuyen_canh": "manh"); chi dung khi nguoi dung keu
 # ("chuyen_canh": "nhe" / "chill" / "dien_anh" / "co_dien" / "tat_ca").
 
