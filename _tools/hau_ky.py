@@ -216,7 +216,7 @@ def main():
     ap.add_argument('--goc', type=float, default=0.0); ap.add_argument('--dai', type=float, default=0.08)
     ap.add_argument('--mot_phia', action='store_true'); ap.add_argument('--mat_na')
     ap.add_argument('--rong', type=float, default=0.02); ap.add_argument('--toi', action='store_true'); ap.add_argument('--xoa_them', action='append', default=[])
-    ap.add_argument('--duoi', default=''); ap.add_argument('--vung_file', default='')      # json: danh sach vung (tron, vuong, da giac...)
+    ap.add_argument('--duoi', default=''); ap.add_argument('--vung_file', default=''); ap.add_argument('--them', default='')      # json: danh sach vung (tron, vuong, da giac...)
     g = ap.parse_args()
     I = doc(g.anh)
     ten = os.path.splitext(os.path.basename(g.anh))[0][:40]
@@ -246,7 +246,7 @@ def main():
         A = mat_na(g.anh, I, g.mat_na)
         if g.vung_file:
             import xem_cc; A = xem_cc.sua_mat_na(A, json.load(open(g.vung_file, encoding='utf-8')))[0]
-        R = keo_vet(I, A, g.goc, g.dai, g.mot_phia)
+        import chinh_them as CT; t = CT.sach(g.them); R = np.asarray(CT.ca_anh(CT.tren_anh(keo_vet(I, A, g.goc, g.dai, g.mot_phia), A, t) * 255, t), np.float32) / 255
         ghi(R, out); so_sanh(I, R, os.path.join(RA, f'{ten}_{g.lenh}{g.duoi}_so_sanh.jpg'))
     else:
         if not g.vung: sys.exit('Can --vung quanh chan de / thanh do (ti le 0..1)')

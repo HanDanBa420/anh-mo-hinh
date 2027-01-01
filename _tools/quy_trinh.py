@@ -6,7 +6,7 @@ Q: {"goc","nguon" (ban da xoa vat, trong = goc), "cat":{"tl":"goc|9:16|3:4|4:5|1
 import os, sys, json, math, threading
 import numpy as np, cv2
 from PIL import Image
-import video_nho as V, lut as LUT, mau_phim as MP, rua_raw as RR
+import video_nho as V, lut as LUT, mau_phim as MP, rua_raw as RR, mau_sau as MS
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RA = os.path.join(GOC, "ket qua", "chinh anh"); TL = {"9:16": 9 / 16, "3:4": 3 / 4, "4:5": 4 / 5, "1:1": 1., "16:9": 16 / 9, "4:3": 4 / 3}
 _NHO, _TAM = {}, {}; KHOA_TAM = threading.Lock()
 class ThieuMatNa(Exception): pass
@@ -137,40 +137,12 @@ def anh_sang(I, a):
     if v["net"] > 0: L = RR.lum(X); d = L - cv2.GaussianBlur(L, (0, 0), max(max(H, W) / 2200, .7)); d = np.sign(d) * np.maximum(np.abs(d) - .006, 0); X = X + (d * 1.0 * v["net"])[..., None]
     return np.clip(X * 255 + .5, 0, 255).astype(np.uint8)
 
-def _cong(P):
-    """duong cong muot, khong vot (Fritsch-Carlson), qua cac diem [[x, y]..] 0..1 -> bang 256 muc. quy_trinh.html ve cung cong thuc (congT)"""
-    P = sorted({round(float(np.clip(x, 0, 1)), 3): float(np.clip(y, 0, 1)) for x, y in P}.items()); t = np.arange(256) / 255
-    if len(P) < 2: return t.astype(np.float32)
-    x, y = np.array(P).T; h = np.diff(x); d = np.diff(y) / h; m = np.r_[d[0], [0 if a * b <= 0 else 2 * a * b / (a + b) for a, b in zip(d[:-1], d[1:])], d[-1]]
-    i = np.clip(np.searchsorted(x, t, "right") - 1, 0, len(h) - 1); s = np.clip((t - x[i]) / h[i], 0, 1)
-    return np.clip((2 * s**3 - 3 * s**2 + 1) * y[i] + (s**3 - 2 * s**2 + s) * h[i] * m[i] + (3 * s**2 - 2 * s**3) * y[i + 1] + (s**3 - s**2) * h[i] * m[i + 1], 0, 1).astype(np.float32)
-
-MAU8 = {"do": 0, "cam": 30, "vang": 58, "luc": 120, "ngoc": 180, "lam": 222, "tim": 268, "hong": 320}      # quy_trinh.html: M8 cung so nay
-def _sac(h):
-    """sac 0..360 -> rgb dam nhat"""
-    h = np.asarray(h, np.float32)[..., None] / 60; return np.clip(np.abs((h + np.float32([0, 4, 2])) % 6 - 3) - 1, 0, 1)
-
 def mau_sau(I, a, tron, phan):
-    """diem trang / den + duong cong (a), tron tung mau {"do": [sac, dam, sang] -1..1}, phan mau {"toi": [sac 0..360, luc 0..1], "sang": [...]}"""
-    a = a or {}; C = a.get("cong") or {}; tr, de = so(a, "trang"), so(a, "den"); tron = {k: [float(np.clip(float(q), -1, 1)) for q in v] for k, v in (tron or {}).items() if k in MAU8 and len(v) == 3 and any(v)}; P = {k: v for k, v in (phan or {}).items() if k in ("toi", "sang") and float(v[1]) > 0}
-    if not (C or tr or de or tron or P): return I
-    t = np.arange(256) / 255; t = np.clip(t + .22 * tr * t ** 2.5, 0, 1); t = np.clip(t + .16 * de * (1 - t) ** 4, 0, 1); g = np.arange(256) / 255; cs = _cong(C["s"]) if C.get("s") else None; B = []
-    for k in "rgb": b = np.interp(t, g, cs) if cs is not None else t; B.append((np.interp(b, g, _cong(C[k])) if C.get(k) else b).astype(np.float32))
-    if tron:
-        ks = list(MAU8); x = [MAU8[k] for k in ks]; x = [x[-1] - 360] + x + [360]; v = np.array([tron.get(k, [0, 0, 0]) for k in ks]); v = np.vstack([v[-1:], v, v[:1]]); hh = np.arange(721) / 2; i = np.clip(np.searchsorted(x, hh, "right") - 1, 0, len(x) - 2); q = (hh - np.array(x)[i]) / np.diff(x)[i]; q = (q * q * (3 - 2 * q))[:, None]; T = (v[i] * (1 - q) + v[i + 1] * q).astype(np.float32)
-    o = np.empty_like(I); mem = lambda q: q * q * (3 - 2 * q)
-    for y in range(0, I.shape[0], 400):
-        s = I[y:y + 400]; X = np.stack([B[i][s[..., i]] for i in range(3)], -1)
-        if tron:
-            mx, mn = X.max(2), X.min(2); c = mx - mn; d = np.maximum(c, 1e-5); r, gg, b = X[..., 0], X[..., 1], X[..., 2]; h = np.where(mx == r, ((gg - b) / d) % 6, np.where(mx == gg, (b - r) / d + 2, (r - gg) / d + 4)) * 60
-            w = (mem(np.clip((c / np.maximum(mx, 1e-3) - .04) / .2, 0, 1)) * np.clip(mx / .1, 0, 1))[..., None]; D = T[np.clip(np.round(h * 2), 0, 720).astype(np.int32)] * w; L = (X @ _L)[..., None]      # xam, den thi khong dung toi
-            if T[:, 0].any(): X2 = mn[..., None] + c[..., None] * _sac((h + D[..., 0] * 32) % 360); X = np.clip(X2 + L - (X2 @ _L)[..., None], 0, 1)
-            X = L + (X - L) * (1 + D[..., 1:2] * np.where(D[..., 1:2] > 0, .9, 1)); X = X * 2 ** (D[..., 2:3] * .9)
-        if P:
-            L = np.clip(X @ _L, 0, 1)[..., None]; e = np.clip(L / .05, 0, 1) * np.clip((1 - L) / .05, 0, 1)
-            for k, W in (("toi", (1 - L) ** 2), ("sang", L ** 2)):
-                if k in P: m = _sac(float(P[k][0]) % 360); X = X + W * e * (m - m @ _L) * min(float(P[k][1]), 1) * .3
-        o[y:y + 400] = np.clip(X * 255 + .5, 0, 255)
+    """diem trang / den + duong cong, tron tung mau, phan mau tren anh uint8 (cong thuc trong mau_sau.py, dung chung voi mau_video.py)"""
+    K = MS.chuan(a, tron, phan)
+    if not K: return I
+    o = np.empty_like(I)
+    for y in range(0, I.shape[0], 400): s = I[y:y + 400]; o[y:y + 400] = np.clip(MS.mau(np.stack([K["B"][i][s[..., i]] for i in range(3)], -1), K) * 255 + .5, 0, 255)
     return o
 
 def ve(Q, w=None, tao=False):

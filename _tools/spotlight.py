@@ -145,7 +145,8 @@ def main():
     ap.add_argument("--net", type=float, default=1.0, help="tuong phan cuc bo + chi tiet chat lieu (khong lam net tan cao)")
     ap.add_argument("--khu_nhieu", type=float, default=2.5, help="khu nhieu mo hinh (NLMeans h), 0 = tat")
     ap.add_argument("--vung_file", default="", help="json cac cho nguoi dung bam sua / cho roi den")
-    a_ = ap.parse_args()
+    ap.add_argument("--them", default="", help="json cac thanh chinh them, xem chinh_them.py")
+    a_ = ap.parse_args(); import chinh_them as CT; them = CT.sach(a_.them)
 
     img = ImageOps.exif_transpose(Image.open(a_.anh)).convert("RGB")
     I = np.asarray(img).astype(np.float32) / 255
@@ -164,8 +165,9 @@ def main():
     if a_.vung_file:
         import json, xem_cc
         V = json.load(open(a_.vung_file, encoding="utf-8")); A = xem_cc.sua_mat_na(A, V)[0]; tam = xem_cc.diem_den(V)
-    out = lam(I, A, a_.mo, a_.toi, a_.den, a_.goc_den, a_.sang, a_.bong, a_.net, a_.khu_nhieu, a_.chan, tam)
-    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(a_.ra, quality=95, subsampling=0)
+    out = lam(I, A, a_.mo, a_.toi, them.get("den", a_.den), a_.goc_den, a_.sang, a_.bong, a_.net, a_.khu_nhieu, a_.chan, tam)
+    out = CT.ca_anh(CT.tren_anh(out, A, them) * 255, them)
+    Image.fromarray(np.clip(out + (0.5 if out.dtype != np.uint8 else 0), 0, 255).astype(np.uint8)).save(a_.ra, quality=95, subsampling=0)
     print("xong", a_.ra)
 
 

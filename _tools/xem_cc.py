@@ -50,12 +50,16 @@ def diem_den(vungs):
 
 def lam(fp, ten, tc, vungs, w):
     I = anh(fp, w); H, W = I.shape[:2]; A, dau = sua_mat_na(mat_na(fp, H, W), vungs); F = I.astype(np.float32) / 255
+    import chinh_them as CT; t = CT.sach(tc.get("them"))
     if ten == "spotlight":
-        import spotlight; o = spotlight.lam(F, A, mo=float(tc.get("mo", .3)), toi=float(tc.get("toi", .42)), khu_nhieu=0, tam=diem_den(vungs)) * 255
+        import spotlight; o = spotlight.lam(F, A, den=t.get("den", 1.), mo=float(tc.get("mo", .3)), toi=float(tc.get("toi", .42)), khu_nhieu=0, tam=diem_den(vungs)) * 255
     elif ten == "keo_vet": o = hau_ky.keo_vet(F, A, float(tc.get("goc", 0)), float(tc.get("dai", .08))) * 255
     elif ten == "doi_nen":
-        import doi_nen; o = np.asarray(doi_nen.replace(Image.fromarray(I), tc.get("nen", "studio"), alpha=doi_nen.gon(A)))
+        import doi_nen, tu_dong; k = str(tc.get("nen") or "studio"); f = tu_dong.anh_nen(k)
+        if not f and not (k in doi_nen.KIEU or k.startswith("mau:")): raise ValueError("Không thấy ảnh làm nền nữa. Chọn ảnh khác nhé.")
+        o = np.asarray(doi_nen.replace(Image.fromarray(I), f or k, alpha=doi_nen.gon(A), them=t))
     else: raise ValueError("Công cụ này chưa có xem trước")
+    if ten != "doi_nen": o = CT.ca_anh(CT.tren_anh(o / 255, A, t) * 255, t)
     return jpg(o), dau
 
 def jpg(o, q=90):

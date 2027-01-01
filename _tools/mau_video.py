@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Doi mau CA VIDEO bang LUT (.cube) + chinh sang, tuong phan, dam mau, am lanh. Ban goc giu nguyen.
+"""Doi mau CA VIDEO bang LUT (.cube) + chinh sang, tuong phan, dam mau, am lanh, duong cong, tron mau, phan mau. Ban goc giu nguyen.
   python mau_video.py <viec.json>    {"ds": [duong dan...], "C": {"lut": "G" | "", "manh": 0..1, "sang","tp","dam","am": -1..1}, "kem": true}
   python mau_video.py <video..> --lut G [--manh 0.8] [--sang 0] [--tp 0] [--dam 0] [--am 0]
 Ket qua: ket qua/video/<ten>_mau_<LUT>.mp4: giu do phan giai, so khung/giay, tieng. Moi chinh sua gop thanh 1 bang mau 33^3 (bang()),
 trang mau_video.html dung DUNG cong thuc nay (bangJS) nen xem truoc = video xuat ra: doi cong thuc thi doi ca hai."""
 import os, sys, re, json, time, hashlib, shutil, argparse, subprocess
 import numpy as np
-import clip_fx as CF, lut as LUT
+import clip_fx as CF, lut as LUT, mau_sau as MS
 TOOLS = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(TOOLS); RA = os.path.join(ROOT, "ket qua", "video"); TAM = os.path.join(ROOT, "_work", "mau_video")
 KHONG_CS = getattr(subprocess, "CREATE_NO_WINDOW", 0); N = 33
 HDR = "zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:param=0.7:desat=0:peak=4.9,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"
@@ -16,11 +16,21 @@ def so(C, k, md=0.0, a=-1.0, b=1.0):
     except (TypeError, ValueError): v = md
     return min(max(v if v == v else md, a), b)
 
+def sach(C):
+    """chi giu thu dung dang tu trang web gui len"""
+    C = C if isinstance(C, dict) else {}; o = {k: so(C, k) for k in ("sang", "tp", "dam", "am", "vt", "vs", "trang", "den")}; o["manh"] = so(C, "manh", 1.0, 0.0)
+    try: o["cong"] = {k: [[float(x), float(y)] for x, y in C["cong"][k][:12]] for k in "srgb" if k in (C.get("cong") or {})} or None; o["tron"] = {k: [float(x) for x in v][:3] for k, v in (C.get("tron") or {}).items() if k in MS.MAU8} or None; o["phan"] = {k: [float(x) for x in v][:2] for k, v in (C.get("phan") or {}).items() if k in ("toi", "sang")} or None; MS.chuan(o, o["tron"], o["phan"])
+    except (TypeError, ValueError, KeyError, IndexError, AttributeError): o.update(cong=None, tron=None, phan=None)
+    return o
+
 def bang(C):
     """bang mau [r][g][b] -> rgb, 0..1"""
     g = np.stack(np.meshgrid(*[np.linspace(0, 1, N)] * 3, indexing="ij"), -1); s, tp, dam, am = so(C, "sang"), so(C, "tp"), so(C, "dam"), so(C, "am")
     x = np.clip(g * np.array([1 + .14 * am, 1.0, 1 - .14 * am]), 0, 1); x = x ** (2 ** (-.9 * s)); x = x + tp * 1.6 * (x - .5) * 2 * x * (1 - x)
-    y = x[..., :1] * .2126 + x[..., 1:2] * .7152 + x[..., 2:3] * .0722; x = np.clip(y + (x - y) * (1 + dam), 0, 1); m = so(C, "manh", 1.0, 0.0)
+    y = x[..., :1] * .2126 + x[..., 1:2] * .7152 + x[..., 2:3] * .0722; x = np.clip(y + (x - y) * (1 + dam), 0, 1); m = so(C, "manh", 1.0, 0.0); vt, vs = so(C, "vt"), so(C, "vs")
+    if vt or vs: L = x @ np.array([.2126, .7152, .0722]); x = np.clip(x * (2 ** (vt * 1.5 * np.clip(1 - L / .55, 0, 1) ** 1.2 * np.clip(L / .04, .25, 1) + vs * .9 * np.clip((L - .45) / .5, 0, 1)))[..., None], 0, 1)
+    K = MS.chuan(C, C.get("tron"), C.get("phan"))
+    if K: x = np.clip(MS.mau(np.stack([np.interp(x[..., i], np.arange(256) / 255, K["B"][i]) for i in range(3)], -1), K), 0, 1)
     if C.get("lut") and m > 0:
         t = LUT.load(C["lut"]); n = t.shape[0]; q = x * (n - 1); i = np.clip(np.floor(q).astype(int), 0, n - 2); f = q - i; o = 0
         for a in (0, 1):

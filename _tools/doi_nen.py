@@ -174,11 +174,13 @@ def bg_phong(h, w, col, box, am=False, seed=7):
     return out + refl
 
 
-def bg_image(h, w, path):
+def bg_image(h, w, path, z=0., dx=0., dy=0., lat=False):
+    """z 0..1 = phong 1..2.5 lan; dx, dy -1..1 = doi cho trong phan thua"""
     im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-    s = max(w / im.width, h / im.height)
+    if lat: im = ImageOps.mirror(im)
+    s = max(w / im.width, h / im.height) * (1 + 1.5 * z)
     im = im.resize((int(im.width * s + 1), int(im.height * s + 1)), Image.LANCZOS)
-    x0, y0 = (im.width - w) // 2, (im.height - h) // 2
+    x0, y0 = int((im.width - w) * (1 - dx) / 2), int((im.height - h) * (1 - dy) / 2)
     return np.asarray(im.crop((x0, y0, x0 + w, y0 + h))).astype(np.float32)
 
 
@@ -201,7 +203,9 @@ def contact_shadow(a, box, strength):
     return np.clip(sh + soft, 0, 1) * strength
 
 
-def replace(img, nen="studio", mau="tu_dong", bong=0.6, alpha=None, light_wrap=0.35, hoa_mau=0.15):
+def replace(img, nen="studio", mau="tu_dong", bong=0.6, alpha=None, light_wrap=0.35, hoa_mau=0.15, them=None):
+    import chinh_them as CT
+    them = CT.sach(them); mau = them.get("mau", mau); bong = them.get("bong", bong)
     img = img.convert("RGB")
     rgb = np.asarray(img)
     h, w = rgb.shape[:2]
@@ -224,11 +228,12 @@ def replace(img, nen="studio", mau="tu_dong", bong=0.6, alpha=None, light_wrap=0
     elif nen in ("phong_xanh", "phong_am"):
         B = bg_phong(h, w, col, box, am=(nen == "phong_am"))
     elif nen.startswith("mau:"):
-        B = np.zeros((h, w, 3), np.float32) + hexrgb(nen[4:])
+        B = np.zeros((h, w, 3), np.float32) + hexrgb(them.get("mau", nen[4:]))
     else:
         p = nen if os.path.isfile(nen) else os.path.join(NEN_DIR, nen)
-        B = bg_image(h, w, p)
-    B = np.clip(B, 0, 255)
+        B = bg_image(h, w, p, them.get("nz", 0), them.get("nx", 0), them.get("ny", 0), them.get("lat", 0) > .5)
+        hoa_mau = them.get("khop", hoa_mau)
+    B = CT.nen(np.clip(B, 0, 255), them)
     if bong and nen not in ("mo",):
         B = B * (1 - contact_shadow(a, box, bong))[..., None]
     # hoa mau: dua do sang/sac mo hinh nhe ve phia nen
@@ -246,7 +251,7 @@ def replace(img, nen="studio", mau="tu_dong", bong=0.6, alpha=None, light_wrap=0
         fg = fg + (blurB - fg) * inner * light_wrap * (blurB.mean() / 255 + 0.3)
     A = a[..., None]
     out = fg * A + B * (1 - A)
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+    return Image.fromarray(np.clip(CT.ca_anh(out, them), 0, 255).astype(np.uint8))
 
 
 def main():
@@ -257,11 +262,14 @@ def main():
     ap.add_argument("--bong", type=float, default=0.6)
     ap.add_argument("--ra", default=None)
     ap.add_argument("--vung_file", default="")
+    ap.add_argument("--them", default="", help="json cac thanh chinh them, xem chinh_them.py")
     a = ap.parse_args()
     files = [a.vao] if os.path.isfile(a.vao) else [os.path.join(a.vao, f) for f in sorted(os.listdir(a.vao))
                                                      if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
     out_dir = a.ra or os.path.join(os.path.join(_GOC, r"ket qua"), "doi nen")
     os.makedirs(out_dir, exist_ok=True)
+    import tu_dong
+    a.nen = tu_dong.anh_nen(a.nen) or a.nen
     for f in files:
         img = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
         import mat_na_chu                       # kho mat na chung (BiRefNet, giu duoc sung, phu kien)
@@ -273,7 +281,7 @@ def main():
         kinds = KIEU if a.nen == "tat_ca" else [a.nen]
         outs = []
         for k in kinds:
-            res = replace(img, k, a.mau, a.bong, alpha=alpha)
+            res = replace(img, k, a.mau, a.bong, alpha=alpha, them=a.them)
             tag = k if not os.path.isfile(k) else os.path.splitext(os.path.basename(k))[0]
             dst = os.path.join(out_dir, os.path.splitext(os.path.basename(f))[0][:40] + f"_NEN_{tag.replace(':', '')}.jpg")
             res.save(dst, quality=95)

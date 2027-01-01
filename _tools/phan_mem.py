@@ -766,6 +766,8 @@ def cong_cu(d):
     fs = [f for f in fs if f and os.path.isfile(f)]
     T = lambda s: os.path.join(TOOLS, s)
     cmds, ra = [], []
+    import chinh_them, tu_dong
+    them = json.dumps(chinh_them.sach(tc.get("them")))      # thanh Chinh them cua Doi nen, Spotlight, Vet
     if ten in ("lut", "bo_cuc", "spotlight", "phat_sang", "keo_vet", "doi_nen", "lam_net", "lr_so_sanh", "hoc_lut_demo") and not fs:
         raise ValueError("Chọn ít nhất 1 ảnh")
     if ten == "lut":
@@ -792,7 +794,7 @@ def cong_cu(d):
         for f in fs:
             st = os.path.splitext(os.path.basename(f))[0]
             cmds.append([PY, T("spotlight.py"), f, "chung", os.path.join(od, st + "_spotlight.jpg"),
-                         "--mo", str(tc.get("mo", 0.3)), "--toi", str(tc.get("toi", 0.42))]
+                         "--mo", str(tc.get("mo", 0.3)), "--toi", str(tc.get("toi", 0.42)), "--them=" + them]
                         + (["--vung_file", ghi_vung(tc["vung"])] if f == fs[0] and tc.get("vung") else []))
         ra = [od]
     elif ten in ("phat_sang", "keo_vet"):
@@ -807,14 +809,14 @@ def cong_cu(d):
                     c += ["--mau", tc["mau"]]
                 c += ["--manh", str(tc.get("manh", 1.0))]
             else:
-                c += ["--goc", str(tc.get("goc", 0)), "--dai", str(tc.get("dai", 0.08))]
+                c += ["--goc", str(tc.get("goc", 0)), "--dai", str(tc.get("dai", 0.08)), "--them=" + them]
                 if f == fs[0] and tc.get("vung"):       # cho bam sua chi dung cho anh dang xem (anh so 1)
                     c += ["--vung_file", ghi_vung(tc["vung"])]
             cmds.append(c)
         ra = [os.path.join(KQ, "hau ky")]
     elif ten == "doi_nen":
         for f in fs:
-            cmds.append([PY, T("doi_nen.py"), f, "--nen", tc.get("nen", "studio")]
+            cmds.append([PY, T("doi_nen.py"), f, "--nen", tu_dong.anh_nen(tc.get("nen")) or str(tc.get("nen") or "studio"), "--them=" + them]
                         + (["--vung_file", ghi_vung(tc["vung"])] if f == fs[0] and tc.get("vung") else []))
         ra = [os.path.join(KQ, "doi nen")]
     elif ten == "poster":
@@ -1459,6 +1461,18 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"loi": "Chọn đủ ảnh để xem trước"}, 400)
                 import xem_cc
                 self._json(xem_cc.sang_tao(d["ten"], fs, d.get("tuy_chon") or {}, d.get("trang")))
+            elif u.path == "/api/tu_dong":             # nut Tu dong: do anh roi tra muc nen dat
+                fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
+                if not fp or not os.path.isfile(fp):
+                    return self._json({"loi": "không thấy ảnh"}, 404)
+                import tu_dong
+                try:
+                    if d.get("ten") == "raw":
+                        self._json(tu_dong.raw(fp))
+                    else:
+                        self._json(tu_dong.lam(fp, d.get("ten"), d.get("tuy_chon")))
+                except ValueError as e:
+                    self._json({"loi": str(e)})
             elif u.path == "/api/xem_cc":              # xem truoc ngay: spotlight, vet, doi nen, bo cuc, lam net
                 fp = trong_root(os.path.join(ROOT, str(d.get("anh", ""))))
                 if not fp or not os.path.isfile(fp):
@@ -1524,8 +1538,7 @@ class H(BaseHTTPRequestHandler):
                     o = mau_video.mo(fs[0])
                     o["p"] = tuong_doi(o["p"])
                     return self._json(o)
-                C = {k: mau_video.so(d.get("C") or {}, k) for k in ("sang", "tp", "dam", "am")}
-                C["manh"] = mau_video.so(d.get("C") or {}, "manh", 1.0, 0.0)
+                C = mau_video.sach(d.get("C"))
                 C["lut"] = next((x["ma"] for x in ds_lut() if x["ma"] == (d.get("C") or {}).get("lut")), "")
                 os.makedirs(mau_video.TAM, exist_ok=True)
                 vf = os.path.join(mau_video.TAM, "viec.json")
