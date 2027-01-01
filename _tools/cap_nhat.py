@@ -19,7 +19,7 @@ CAN_CAI = ("requirements.txt", "_tools/tai_mau.py")
 
 
 def _tai(url, lau=30):
-    r = urllib.request.Request(url, headers={"User-Agent": "xuong-edit-mo-hinh", "Accept": "application/vnd.github+json"})
+    r = urllib.request.Request(url, headers={"User-Agent": "xuong-edit-mo-hinh", "Accept": "application/vnd.github+json", "Cache-Control": "no-cache"})
     try:
         with urllib.request.urlopen(r, timeout=lau) as f:
             return f.read()
@@ -83,16 +83,18 @@ def _doc(goc):
         return {}
 
 
-def _luu(goc, sha):
+def _luu(goc, sha, ngay):
     fp = os.path.join(goc, GHI)
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     with open(fp, "w", encoding="utf-8") as f:
-        json.dump({"sha": sha, "luc": time.strftime("%Y-%m-%d %H:%M")}, f)
+        json.dump({"sha": sha, "ngay": ngay, "luc": time.strftime("%Y-%m-%d %H:%M")}, f)
 
 
 def kiem_tra(goc=ROOT):
-    cm = json.loads(_tai(API + "commits?sha=main&per_page=15"))
+    cm = json.loads(_tai(API + "commits?sha=main&per_page=15&_=%d" % time.time()))      # so la o cuoi: GitHub nho ket qua cu ca phut
     sha, cu = cm[0]["sha"], _doc(goc)
+    if cm[0]["commit"]["committer"]["date"] < cu.get("ngay", ""):
+        raise ValueError("GitHub chưa kịp hiện bản mới nhất. Chờ một phút rồi bấm lại nhé.")      # khong bao gio chep lui
     ds = _doi(goc, sha)
     moi = []
     for c in cm:
@@ -100,7 +102,7 @@ def kiem_tra(goc=ROOT):
             break
         moi.append({"ngay": c["commit"]["committer"]["date"], "noi": c["commit"]["message"].split("\n")[0]})
     if not ds and not may_goc(goc):
-        _luu(goc, sha)
+        _luu(goc, sha, cm[0]["commit"]["committer"]["date"])
     return {"sha": sha, "so": len(ds), "tep": sorted(ds)[:200], "moi": moi[:6], "ngay": cm[0]["commit"]["committer"]["date"],
             "may_goc": may_goc(goc), "lan_truoc": cu.get("luc")}
 
@@ -110,9 +112,10 @@ def cap_nhat(sha, goc=ROOT):
         raise ValueError("Đây là máy đang viết phần mềm nên không chép đè bản trên mạng vào.")
     if not re.fullmatch(r"[0-9a-f]{40}", str(sha or "")):
         raise ValueError("Bấm Kiểm tra cập nhật trước đã.")
+    ngay = json.loads(_tai(API + "git/commits/" + sha))["committer"]["date"]
     ds = _doi(goc, sha)
     if not ds:
-        _luu(goc, sha)
+        _luu(goc, sha, ngay)
         return {"so": 0, "cai_lai": False, "mo_lai": False}
     # tai va kiem tra du het roi moi dung toi tep tren may
     z = zipfile.ZipFile(io.BytesIO(_tai("https://codeload.github.com/%s/zip/%s" % (KHO, sha), 180)))
@@ -151,7 +154,7 @@ def cap_nhat(sha, goc=ROOT):
             else:
                 os.remove(_cho(goc, p))
         raise ValueError("Không chép được tệp (%s). Đã trả lại bản cũ, đóng chương trình đang mở tệp đó rồi bấm lại nhé." % (e.strerror or e))
-    _luu(goc, sha)
+    _luu(goc, sha, ngay)
     for d in sorted(x for x in os.listdir(kho_cu) if re.fullmatch(r"\d{8}_\d{6}", x))[:-3] if os.path.isdir(kho_cu) else []:
         shutil.rmtree(os.path.join(kho_cu, d), ignore_errors=True)      # chi giu 3 ban cu gan nhat
     cai = any(p in ds for p in CAN_CAI)
